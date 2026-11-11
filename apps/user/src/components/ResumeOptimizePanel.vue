@@ -11,6 +11,7 @@ import {
 
 import { resumeApi } from '@/api/resume'
 import { useSlowTask } from '@/composables/useSlowTask'
+import AiThinkingStream from './AiThinkingStream.vue'
 
 const props = defineProps<{
   resumeId: string
@@ -146,18 +147,16 @@ function onApply(item: ResumeOptimizeItem, idx: number): void {
       description="AI 优化要基于结构化后的内容做，先点上面的「解析」。"
     />
 
-    <!-- 100 秒的接口，必须让用户知道它在动 -->
-    <div v-else-if="running" class="waiting">
-      <span class="waiting__spinner" />
-      <div>
-        <p class="waiting__title">正在分析，已经等了 {{ elapsed }} 秒</p>
-        <p class="waiting__sub">
-          这个接口要跑 1~2 分钟（要读完整份简历再逐条给建议），请别关页面。
-        </p>
-      </div>
-    </div>
+    <!-- AI 深度思考推理流可视化（CoT 步骤链 + 实时打字机推演） -->
+    <AiThinkingStream
+      v-if="running || result"
+      :running="running"
+      :elapsed="elapsed"
+      mode="optimize"
+      :show-completed-summary="true"
+    />
 
-    <template v-else-if="result">
+    <template v-if="result">
       <!-- 总评 -->
       <div class="overall">
         <p v-if="result.summary" class="overall__text">{{ result.summary }}</p>
@@ -261,7 +260,11 @@ function onApply(item: ResumeOptimizeItem, idx: number): void {
       </div>
     </template>
 
-    <el-empty v-else :image-size="70" description="点「开始分析」，让 AI 逐条给你建议" />
+    <el-empty
+      v-else-if="!running && !disabled"
+      :image-size="70"
+      description="点「开始分析」，让 AI 逐条给你建议"
+    />
   </section>
 </template>
 

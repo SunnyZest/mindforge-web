@@ -25,6 +25,7 @@ import {
 } from '@mindforge/shared'
 
 import { interviewApi } from '@/api/interview'
+import AiThinkingStream from '@/components/AiThinkingStream.vue'
 import InterviewAnalysisView from '@/components/InterviewAnalysisView.vue'
 import { useSlowTask } from '@/composables/useSlowTask'
 import { useThemeStore } from '@/stores/theme'
@@ -418,23 +419,28 @@ onUnmounted(() => {
       </div>
     </header>
 
-    <!-- 慢接口的等待提示。三个接口共用一套文案，但秒表是各自的 -->
-    <div
-      v-if="generateTask.running.value || answerTask.running.value || finishTask.running.value"
-      class="waiting"
-    >
+    <!-- AI 深度思考推理流可视化（出题阶段） -->
+    <AiThinkingStream
+      v-if="generateTask.running.value"
+      :running="generateTask.running.value"
+      :elapsed="generateTask.elapsed.value"
+      mode="interview_generate"
+    />
+
+    <!-- AI 深度思考推理流可视化（生成报告阶段） -->
+    <AiThinkingStream
+      v-else-if="finishTask.running.value"
+      :running="finishTask.running.value"
+      :elapsed="finishTask.elapsed.value"
+      mode="interview_report"
+    />
+
+    <!-- 单题作答评分等待提示（快接口，数秒内） -->
+    <div v-else-if="answerTask.running.value" class="waiting">
       <span class="waiting__spinner" />
       <div>
-        <p class="waiting__title">
-          {{
-            generateTask.running.value
-              ? `正在检索官方智库真题并定制考卷，已经等了 ${generateTask.elapsed.value} 秒`
-              : answerTask.running.value
-                ? `正在评分，已经等了 ${answerTask.elapsed.value} 秒`
-                : `正在生成报告，已经等了 ${finishTask.elapsed.value} 秒`
-          }}
-        </p>
-        <p class="waiting__sub">AI 要现跑，通常几十秒到两分钟，请别关页面。</p>
+        <p class="waiting__title">正在深度评析作答内容，已用时 {{ answerTask.elapsed.value }} 秒</p>
+        <p class="waiting__sub">AI 面试官正在综合评分并准备下一道针对性考题，请稍候...</p>
       </div>
     </div>
 

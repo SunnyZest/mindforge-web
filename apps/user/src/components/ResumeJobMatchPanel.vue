@@ -14,6 +14,7 @@ import {
 
 import { resumeApi } from '@/api/resume'
 import { useSlowTask } from '@/composables/useSlowTask'
+import AiThinkingStream from './AiThinkingStream.vue'
 
 const props = defineProps<{
   jobId: string
@@ -260,26 +261,24 @@ onMounted(async () => {
       </div>
     </header>
 
-    <!-- 运行中的秒表加载态 -->
-    <div v-if="running" class="running-box">
-      <el-progress type="circle" :percentage="Math.min(95, Math.floor((elapsed / 120) * 100))" />
-      <div class="running-text">
-        <p class="running-title">AI 正在深度比对简历与 JD 的每项要求...</p>
-        <p class="running-hint">
-          已耗时 {{ elapsed }} 秒。通常需要 1~2 分钟，请稍候（不会覆盖你的原始简历与 JD）。
-        </p>
-      </div>
-    </div>
+    <!-- AI 深度思考推理流可视化（CoT 步骤链 + 实时打字机推演） -->
+    <AiThinkingStream
+      v-if="running || analysis"
+      :running="running"
+      :elapsed="elapsed"
+      mode="match"
+      :show-completed-summary="true"
+    />
 
     <!-- 未分析过的引导空状态 -->
-    <div v-else-if="!analysis" class="empty-box">
+    <div v-if="!running && !analysis" class="empty-box">
       <el-empty
         description="暂无匹配分析报告。选择一份已解析的简历，点击「开始匹配分析」即可诊断。"
       />
     </div>
 
     <!-- 匹配报告主体 -->
-    <div v-else v-loading="loadingAnalysis" class="report-body">
+    <div v-else-if="analysis" v-loading="loadingAnalysis" class="report-body">
       <!-- 概览总结区 -->
       <section class="summary-card">
         <div class="summary-head">
