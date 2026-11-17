@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MagicStick, Back, Edit, Link, Promotion } from '@element-plus/icons-vue'
+import { MagicStick, Back, Edit, Link, Promotion, Aim } from '@element-plus/icons-vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -131,6 +131,13 @@ const safeSourceUrl = computed(() => {
   return url && /^https?:\/\//i.test(url) ? url : null
 })
 
+function scrollToMatch(): void {
+  const el = document.getElementById('job-match-section')
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
 watch(id, () => {
   highlight.value = ''
   missNote.value = ''
@@ -156,6 +163,17 @@ onMounted(load)
       </div>
 
       <div class="head__actions">
+        <!-- 锚点直达：一键跳转至下方简历与岗位的双向匹配分析 -->
+        <el-button
+          type="success"
+          plain
+          :icon="Aim"
+          :disabled="!detail"
+          @click="scrollToMatch"
+        >
+          匹配我的简历 ▾
+        </el-button>
+
         <el-button
           type="primary"
           plain
@@ -300,11 +318,13 @@ onMounted(load)
     </div>
 
     <!-- ---------- 简历与岗位智能匹配分析 ---------- -->
-    <ResumeJobMatchPanel
-      :job-id="id"
-      :job-title="detail?.title ?? ''"
-      :job-parsed="detail?.parseStatus === 'SUCCESS'"
-    />
+    <div id="job-match-section">
+      <ResumeJobMatchPanel
+        :job-id="id"
+        :job-title="detail?.title ?? ''"
+        :job-parsed="detail?.parseStatus === 'SUCCESS'"
+      />
+    </div>
 
     <!-- 编辑弹窗。传 detail 就行 —— JobDetailVO 结构上包含 JobVO 的全部字段。
          保存后重新拉一次，让左边的原文和右边的结构化都跟着更新。 -->

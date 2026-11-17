@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Refresh, Back, EditPen } from '@element-plus/icons-vue'
+import { Refresh, Back, EditPen, MagicStick, TrendCharts } from '@element-plus/icons-vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -200,6 +200,13 @@ async function locate(value: string | null | undefined): Promise<void> {
   rawRef.value?.querySelector('mark')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
+function scrollToSection(sectionId: string): void {
+  const el = document.getElementById(sectionId)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
 // 换简历时清掉高亮，否则会残留上一份的定位
 watch(id, () => {
   highlight.value = ''
@@ -229,6 +236,27 @@ onMounted(load)
           {{ exhausted ? '自动刷新已暂停' : '解析中…' }}
           <el-button v-if="exhausted" link type="primary" @click="resume">继续</el-button>
         </span>
+
+        <!-- 锚点直达按钮：避免新用户在长篇简历中上下翻找核心 AI 诊断与打分 -->
+        <el-button
+          text
+          type="primary"
+          :icon="MagicStick"
+          :disabled="!detail || detail.parseStatus !== 'SUCCESS'"
+          @click="scrollToSection('resume-optimize-section')"
+        >
+          AI 诊断改写 ▾
+        </el-button>
+
+        <el-button
+          text
+          type="primary"
+          :icon="TrendCharts"
+          :disabled="!detail || detail.parseStatus !== 'SUCCESS'"
+          @click="scrollToSection('resume-ats-section')"
+        >
+          ATS 评分 ▾
+        </el-button>
 
         <el-button
           type="primary"
@@ -431,14 +459,18 @@ onMounted(load)
     </div>
 
     <!-- ---------- AI 优化 ---------- -->
-    <ResumeOptimizePanel
-      :resume-id="id"
-      :disabled="detail?.parseStatus !== 'SUCCESS'"
-      @apply-rewrite="onApplyRewrite"
-    />
+    <div id="resume-optimize-section">
+      <ResumeOptimizePanel
+        :resume-id="id"
+        :disabled="detail?.parseStatus !== 'SUCCESS'"
+        @apply-rewrite="onApplyRewrite"
+      />
+    </div>
 
     <!-- ---------- ATS 关键词跑分（机器初筛视角，和上面的「能力评估」是两回事）---------- -->
-    <ResumeAtsPanel v-if="detail?.parseStatus === 'SUCCESS'" :resume-id="id" />
+    <div id="resume-ats-section">
+      <ResumeAtsPanel v-if="detail?.parseStatus === 'SUCCESS'" :resume-id="id" />
+    </div>
 
     <!-- ---------- 在线精修与 A4 PDF 导出工作台 ---------- -->
     <ResumeStudioDialog

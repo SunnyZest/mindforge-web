@@ -3,7 +3,7 @@ import {
   Aim,
   ArrowRight,
   Briefcase,
-
+  Calendar,
   ChatDotRound,
   Check,
   CircleCheck,
@@ -264,6 +264,65 @@ function scrollToFeatures(): void {
     block: 'start',
   })
 }
+
+/* ========== 高频快捷操作中心 (Quick Actions) ========== */
+interface QuickAction {
+  title: string
+  desc: string
+  icon: Component
+  to: string
+  accentColor: string
+  badge?: string
+}
+
+const QUICK_ACTIONS: QuickAction[] = [
+  {
+    title: '简历 AI 精修',
+    desc: '逐段量化改写建议 · PDF 导出',
+    icon: EditPen,
+    to: '/resumes',
+    accentColor: '#007aff',
+    badge: '高频',
+  },
+  {
+    title: '岗位精准匹配',
+    desc: '硬技能重叠度与胜任力诊断',
+    icon: Aim,
+    to: '/jobs?view=grid',
+    accentColor: '#5856d6',
+    badge: '推荐',
+  },
+  {
+    title: '实战模拟面试',
+    desc: '真题命制 · 追问拟真面',
+    icon: Microphone,
+    to: '/interviews',
+    accentColor: '#ff9500',
+    badge: '核心',
+  },
+  {
+    title: '邀约截图识别',
+    desc: 'OCR 自动提取面试日程',
+    icon: Calendar,
+    to: '/jobs?view=calendar',
+    accentColor: '#30b0c7',
+    badge: '特色',
+  },
+  {
+    title: '面试错题特训',
+    desc: '针对薄弱分类单题刷分重练',
+    icon: TrendCharts,
+    to: '/interviews?view=mistakes',
+    accentColor: '#ff2d55',
+  },
+  {
+    title: '知识中枢追问',
+    desc: '私域 RAG 检索 · 零幻觉溯源',
+    icon: ChatDotRound,
+    to: '/chat',
+    accentColor: '#34c759',
+  },
+]
 
 /* ========== 核心求职链路 ========== */
 
@@ -640,55 +699,113 @@ const lateCare = computed(() => {
       </div>
     </div>
 
-    <!-- ========== 平台特色与差异化展示 ========== -->
-    <section class="ws__section ws__section--features">
+    <!-- ========== 核心流程 3 步闭环 ========== -->
+    <section class="ws__section">
       <div class="section__header">
         <div class="section__title-wrap">
           <div class="section__tag-row">
-            <h2 class="section__title">为什么选择 MindForge AI？</h2>
-            <span class="differentiator-badge">核心技术与差异化优势</span>
+            <h2 class="section__title">求职核心链路</h2>
+            <span class="pipeline-badge">3 步通关飞轮</span>
           </div>
           <span class="section__sub">
-            对比传统求职招聘平台与泛通用 AI 助手，我们为技术求职者量身打造的六大专精能力
+            循序渐进构建求职飞轮，每一步环环相扣，面试通过率显著提升
           </span>
         </div>
       </div>
 
-      <div class="diff-grid">
-        <div
-          v-for="d in DIFFERENTIATORS"
-          :key="d.title"
-          class="diff-card mf-glass-card-interactive"
+      <div class="pipeline-grid">
+        <router-link
+          v-for="s in visibleFlowSteps"
+          :key="s.step"
+          :to="s.to"
+          class="step-card mf-glass-card-interactive"
         >
-          <div class="diff-card__head">
-            <div class="diff-card__icon" :style="{ color: d.accentColor }">
-              <el-icon><component :is="d.icon" /></el-icon>
-            </div>
+          <div class="step-card__top">
+            <div class="step-card__badge">{{ s.step }}</div>
+            <span class="step-card__tag">{{ s.tag }}</span>
             <span
-              class="diff-card__badge"
-              :style="{ color: d.accentColor, borderColor: d.accentColor }"
+              v-if="s.step === '01' && stats.resumeCount > 0"
+              class="step-card__status step-card__status--done"
             >
-              {{ d.badge }}
+              已就绪 ({{ stats.resumeCount }} 份)
             </span>
+            <span
+              v-else-if="s.step === '02' && stats.totalTracked > 0"
+              class="step-card__status step-card__status--done"
+            >
+              已追踪 ({{ stats.totalTracked }} 个)
+            </span>
+            <span
+              v-else-if="s.step === '03' && stats.totalAnswered > 0"
+              class="step-card__status step-card__status--done"
+            >
+              已实战 {{ stats.totalAnswered }} 题
+            </span>
+            <span v-else class="step-card__status step-card__status--todo">待开启</span>
           </div>
 
-          <h3 class="diff-card__title">{{ d.title }}</h3>
-
-          <div class="diff-card__block diff-card__block--vs">
-            <span class="diff-label diff-label--vs">传统工具 / 通用 AI 痛点</span>
-            <p class="diff-text diff-text--vs">{{ d.vsTraditional }}</p>
+          <div class="step-card__icon-box" :style="{ background: s.accentColor }">
+            <el-icon class="step-card__icon"><component :is="s.icon" /></el-icon>
           </div>
 
-          <div class="diff-card__block diff-card__block--pro">
-            <div class="diff-label diff-label--pro">
-              <el-icon><CircleCheck /></el-icon>
-              <span>MindForge 专属优势</span>
+          <div class="step-card__content">
+            <h3 class="step-card__title">{{ s.title }}</h3>
+            <p class="step-card__desc">{{ s.desc }}</p>
+
+            <ul class="step-card__highlights">
+              <li v-for="h in s.highlights" :key="h">
+                <el-icon class="highlight-check"><Check /></el-icon>
+                <span>{{ h }}</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="step-card__footer">
+            <span class="step-card__action">进入步骤 {{ s.step }}</span>
+            <div class="step-card__arrow-circle">
+              <el-icon><ArrowRight /></el-icon>
             </div>
-            <p class="diff-text diff-text--pro">{{ d.mindforgeAdvantage }}</p>
           </div>
-        </div>
+        </router-link>
       </div>
     </section>
+
+    <!-- ========== 高频快捷操作中心 (无需翻找，一键触达) ========== -->
+    <section class="ws__section">
+      <div class="section__header">
+        <div class="section__title-wrap">
+          <div class="section__tag-row">
+            <h2 class="section__title">高频快捷中心</h2>
+            <span class="quick-badge">直达工具</span>
+          </div>
+          <span class="section__sub">常用核心功能一触即发，无需层层翻找</span>
+        </div>
+      </div>
+
+      <div class="quick-grid">
+        <router-link
+          v-for="q in QUICK_ACTIONS"
+          :key="q.title"
+          :to="q.to"
+          class="quick-card mf-glass-card-interactive"
+        >
+          <div class="quick-card__icon" :style="{ color: q.accentColor }">
+            <el-icon><component :is="q.icon" /></el-icon>
+          </div>
+          <div class="quick-card__info">
+            <div class="quick-card__title-row">
+              <span class="quick-card__title">{{ q.title }}</span>
+              <span v-if="q.badge" class="quick-card__badge" :style="{ borderColor: q.accentColor, color: q.accentColor }">
+                {{ q.badge }}
+              </span>
+            </div>
+            <p class="quick-card__desc">{{ q.desc }}</p>
+          </div>
+          <el-icon class="quick-card__arrow"><ArrowRight /></el-icon>
+        </router-link>
+      </div>
+    </section>
+
     <!-- ========== 实时数据仪表盘 ========== -->
     <section class="ws__section">
       <div class="section__header">
@@ -721,11 +838,6 @@ const lateCare = computed(() => {
               之后这里的数字会跟着你的求职进展实时动起来。
             </p>
           </div>
-          <!--
-            整张卡就是链接，这里只是「可以点」的视觉信号。
-            刻意不放真 button —— <a> 里嵌 <button> 是非法嵌套，
-            键盘 Tab 和读屏会把它当成两个独立焦点，重复播报。
-          -->
           <span class="metrics-empty__cta">
             上传第一份简历
             <el-icon><ArrowRight /></el-icon>
@@ -733,8 +845,7 @@ const lateCare = computed(() => {
         </router-link>
 
         <!--
-          ★ 有数据时用【统计条】而不是卡片网格：数字需要一眼扫过，横向紧凑条比
-          六张卡片轻得多，也能和后面几块卡片网格拉开形态差异（打破节奏重复）。
+          ★ 有数据时用【统计条】而不是卡片网格
         -->
         <div v-else-if="!statsLoading" class="stats-strip">
           <router-link
@@ -752,58 +863,6 @@ const lateCare = computed(() => {
             </span>
           </router-link>
         </div>
-      </div>
-    </section>
-
-    <!-- ========== 核心流程 3 步闭环 ========== -->
-    <section class="ws__section">
-      <div class="section__header">
-        <div class="section__title-wrap">
-          <div class="section__tag-row">
-            <h2 class="section__title">求职核心链路</h2>
-            <span class="pipeline-badge">3 步核心闭环</span>
-          </div>
-          <span class="section__sub">
-            循序渐进构建求职飞轮，每一步环环相扣，面试通过率显著提升
-          </span>
-        </div>
-      </div>
-
-      <div class="pipeline-grid">
-        <router-link
-          v-for="s in visibleFlowSteps"
-          :key="s.step"
-          :to="s.to"
-          class="step-card mf-glass-card-interactive"
-        >
-          <div class="step-card__top">
-            <div class="step-card__badge">{{ s.step }}</div>
-            <span class="step-card__tag">{{ s.tag }}</span>
-          </div>
-
-          <div class="step-card__icon-box" :style="{ background: s.accentColor }">
-            <el-icon class="step-card__icon"><component :is="s.icon" /></el-icon>
-          </div>
-
-          <div class="step-card__content">
-            <h3 class="step-card__title">{{ s.title }}</h3>
-            <p class="step-card__desc">{{ s.desc }}</p>
-
-            <ul class="step-card__highlights">
-              <li v-for="h in s.highlights" :key="h">
-                <el-icon class="highlight-check"><Check /></el-icon>
-                <span>{{ h }}</span>
-              </li>
-            </ul>
-          </div>
-
-          <div class="step-card__footer">
-            <span class="step-card__action">进入步骤 {{ s.step }}</span>
-            <div class="step-card__arrow-circle">
-              <el-icon><ArrowRight /></el-icon>
-            </div>
-          </div>
-        </router-link>
       </div>
     </section>
 
@@ -896,6 +955,56 @@ const lateCare = computed(() => {
             <el-icon class="tool-card__arrow"><ArrowRight /></el-icon>
           </div>
         </router-link>
+      </div>
+    </section>
+
+    <!-- ========== 平台特色与差异化展示 (作为能力背书置于底部) ========== -->
+    <section class="ws__section ws__section--features">
+      <div class="section__header">
+        <div class="section__title-wrap">
+          <div class="section__tag-row">
+            <h2 class="section__title">为什么选择 MindForge AI？</h2>
+            <span class="differentiator-badge">核心技术与差异化优势</span>
+          </div>
+          <span class="section__sub">
+            对比传统求职招聘平台与泛通用 AI 助手，我们为技术求职者量身打造的六大专精能力
+          </span>
+        </div>
+      </div>
+
+      <div class="diff-grid">
+        <div
+          v-for="d in DIFFERENTIATORS"
+          :key="d.title"
+          class="diff-card mf-glass-card-interactive"
+        >
+          <div class="diff-card__head">
+            <div class="diff-card__icon" :style="{ color: d.accentColor }">
+              <el-icon><component :is="d.icon" /></el-icon>
+            </div>
+            <span
+              class="diff-card__badge"
+              :style="{ color: d.accentColor, borderColor: d.accentColor }"
+            >
+              {{ d.badge }}
+            </span>
+          </div>
+
+          <h3 class="diff-card__title">{{ d.title }}</h3>
+
+          <div class="diff-card__block diff-card__block--vs">
+            <span class="diff-label diff-label--vs">传统工具 / 通用 AI 痛点</span>
+            <p class="diff-text diff-text--vs">{{ d.vsTraditional }}</p>
+          </div>
+
+          <div class="diff-card__block diff-card__block--pro">
+            <div class="diff-label diff-label--pro">
+              <el-icon><CircleCheck /></el-icon>
+              <span>MindForge 专属优势</span>
+            </div>
+            <p class="diff-text diff-text--pro">{{ d.mindforgeAdvantage }}</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1447,6 +1556,130 @@ const lateCare = computed(() => {
   background-color: var(--mf-glass-tint-strong);
   border: 1px solid var(--mf-glass-border-soft);
   border-radius: var(--mf-radius-pill);
+}
+
+.step-card__status {
+  padding: 2px 8px;
+  font-size: var(--mf-font-xs);
+  font-weight: 500;
+  border-radius: var(--mf-radius-pill);
+}
+
+.step-card__status--done {
+  color: var(--mf-success-text, #10b981);
+  background: var(--mf-success-subtle, rgba(16, 185, 129, 0.12));
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.step-card__status--todo {
+  color: var(--mf-primary);
+  background: var(--mf-primary-subtle, rgba(0, 122, 255, 0.1));
+  border: 1px solid rgba(0, 122, 255, 0.2);
+}
+
+/* ---------- 高频快捷中心 ---------- */
+.quick-badge {
+  padding: 2px 8px;
+  font-size: var(--mf-font-xs);
+  font-weight: 600;
+  color: #007aff;
+  background: rgba(0, 122, 255, 0.1);
+  border: 1px solid rgba(0, 122, 255, 0.25);
+  border-radius: var(--mf-radius-pill);
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media (width <= 960px) {
+  .quick-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (width <= 600px) {
+  .quick-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.quick-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--mf-radius-lg);
+  transition:
+    transform var(--mf-duration-fast) var(--mf-ease-out),
+    box-shadow var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.quick-card:hover {
+  transform: translateY(-2px);
+}
+
+.quick-card__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  font-size: 20px;
+  background: var(--mf-bg-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--mf-radius-md);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.quick-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.quick-card__title {
+  font-size: var(--mf-font-sm);
+  font-weight: 600;
+  color: var(--mf-text-primary);
+}
+
+.quick-card__badge {
+  padding: 1px 6px;
+  font-size: 11px;
+  border: 1px solid;
+  border-radius: var(--mf-radius-pill);
+  line-height: 1.2;
+}
+
+.quick-card__desc {
+  margin: 0;
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-card__arrow {
+  flex: none;
+  font-size: 14px;
+  color: var(--mf-text-tertiary);
+  transition: transform var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.quick-card:hover .quick-card__arrow {
+  transform: translateX(3px);
+  color: var(--mf-text-primary);
 }
 
 .step-card__icon-box {
