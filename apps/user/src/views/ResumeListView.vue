@@ -175,7 +175,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">我的简历</h1>
         <p class="page__sub">上传后点「解析」，AI 会读出你的经历、技能和项目</p>
@@ -211,7 +211,12 @@ onMounted(load)
     </header>
 
     <div v-loading="loading" class="grid">
-      <article v-for="r in rows" :key="r.id" class="card">
+      <article
+        v-for="(r, idx) in rows"
+        :key="r.id"
+        v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
+        class="card"
+      >
         <div class="card__head">
           <el-icon class="card__icon"><Document /></el-icon>
           <div class="card__main">
@@ -370,10 +375,12 @@ onMounted(load)
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-3);
   padding: var(--mf-space-5);
+  overflow: hidden;
   background-color: var(--mf-glass-card);
   border: 1px solid var(--mf-glass-border-soft);
   border-radius: var(--mf-radius-lg);

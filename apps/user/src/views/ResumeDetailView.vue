@@ -291,7 +291,7 @@ onMounted(load)
     <!-- ---------- 对照区 ---------- -->
     <div class="split">
       <!-- 左：原文 -->
-      <section class="pane">
+      <section v-reveal="{ duration: 420 }" class="pane">
         <h2 class="pane__title">简历原文</h2>
         <pre ref="rawRef" class="raw">{{ rawParts.before }}<mark
             v-if="rawParts.hit"
@@ -304,7 +304,7 @@ onMounted(load)
       </section>
 
       <!-- 右：结构化 -->
-      <section class="pane">
+      <section v-reveal="{ delay: 60, duration: 420 }" class="pane">
         <h2 class="pane__title">
           结构化结果
           <span v-if="!detail?.structuredJson" class="pane__hint">（还没解析）</span>

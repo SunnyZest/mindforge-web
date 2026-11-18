@@ -20,18 +20,17 @@
      三个层次：页面底 / 卡片面 / 次级块（表头、代码块）。
      ⚠️ bg-page 现在只是【兜底】—— 页面真正的底色是 body 上的多层径向渐变
         （见 apps/admin/src/styles/index.css），那是玻璃要模糊的东西。 */
-  --mf-bg-page: #dde5f4;
+  --mf-bg-page: #f4f7fc;
   --mf-bg-surface: #ffffff;
-  --mf-bg-subtle: #f4f6fa;
-  --mf-bg-hover: #e9edf5;
+  --mf-bg-subtle: #f3f5fa;
+  --mf-bg-hover: #e9eef7;
   --mf-bg-elevated: #ffffff; /* 浮在页面上的小色块、chip */
 
   /* ---------- 文字 ----------
-     Apple 的灰阶：主文字接近纯黑但不纯黑；次级用带透明度的灰 ——
-     这样文字叠在玻璃上会「透」出一点底色，比实色灰自然。 */
-  --mf-text-primary: #1d1d1f;
-  --mf-text-secondary: rgb(60 60 67 / 62%);
-  --mf-text-tertiary: rgb(60 60 67 / 36%);
+     兼顾玻璃通透感与长文可读性：适度提高次级与表头文字对比度，避免叠在浅彩背景上发灰发飘。 */
+  --mf-text-primary: #111827;
+  --mf-text-secondary: rgb(30 41 59 / 74%);
+  --mf-text-tertiary: rgb(51 65 85 / 54%);
   --mf-text-inverse: #ffffff;
 
   /* ---------- 边框 ---------- */
@@ -74,14 +73,12 @@
        白玻璃叠近白背景，怎么调都是白。
        所以浅色下正确做法是：背景给足色彩，着色保持在合理区间，别动 brightness。 */
 
-  /* 玻璃层（侧边栏 / 顶栏 / 浮层）—— 最透，让背景色彩明显透出来 */
-  --mf-glass-tint: rgb(255 255 255 / 30%);
-  --mf-glass-tint-strong: rgb(255 255 255 / 62%);
+  /* 玻璃层（侧边栏 / 顶栏 / 浮层）—— 清透柔和，透出背景柔光但不显脏 */
+  --mf-glass-tint: rgb(255 255 255 / 56%);
+  --mf-glass-tint-strong: rgb(255 255 255 / 84%);
 
-  /* ★ 内容层卡片 —— 比玻璃层更实，保证表格 / 表单的可读性。
-     这是「分层原则」在 token 上的体现：功能层可以很透，内容层不行。
-     合成一个变量就只能二选一 —— 要么侧边栏不够玻璃，要么卡片读不清。 */
-  --mf-glass-card: rgb(255 255 255 / 50%);
+  /* ★ 内容层卡片 —— 76% 柔白通透玻璃，保证表格与长文锐利清晰 */
+  --mf-glass-card: rgb(255 255 255 / 76%);
 
   /* ⚠️ 浅色下【必须】关掉提亮：本来底就亮，再 brightness(1.06) 会把
      背景色彩彻底洗掉，玻璃就成白块了。深色下相反，提亮能增加「通透感」。 */

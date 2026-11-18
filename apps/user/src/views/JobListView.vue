@@ -239,7 +239,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">目标职位</h1>
         <p class="page__sub">把想投的 JD 粘进来，AI 会读出它真正看重什么</p>
@@ -303,8 +303,9 @@ onMounted(load)
 
     <div v-loading="loading" class="grid">
       <article
-        v-for="j in rows"
+        v-for="(j, idx) in rows"
         :key="j.id"
+        v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
         class="card"
         :class="{ 'card--selected': selectedIds.includes(j.id), 'card--selectable': batchMode }"
         @click="batchMode ? toggleSelect(j.id) : undefined"
@@ -466,6 +467,7 @@ onMounted(load)
   flex-direction: column;
   gap: var(--mf-space-3);
   padding: var(--mf-space-5);
+  overflow: hidden;
   background-color: var(--mf-glass-card);
   border: 1px solid var(--mf-glass-border-soft);
   border-radius: var(--mf-radius-lg);

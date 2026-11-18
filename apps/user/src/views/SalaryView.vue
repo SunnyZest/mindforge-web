@@ -135,7 +135,7 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h2 class="page__title">薪酬测算</h2>
         <p class="page__desc">
@@ -146,7 +146,7 @@ onMounted(() => {
       </div>
     </header>
 
-    <el-card class="page__card" shadow="never">
+    <el-card v-reveal="{ delay: 60, duration: 500 }" class="page__card" shadow="never">
       <el-form :model="form" label-width="88px" @submit.prevent>
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="8">
@@ -217,7 +217,7 @@ onMounted(() => {
       </el-form>
     </el-card>
 
-    <el-card v-if="result" v-loading="loading" class="page__card" shadow="never">
+    <el-card v-if="result" v-loading="loading" v-reveal="{ delay: 40, duration: 520, beam: true }" class="page__card" shadow="never">
       <div class="result__head">
         <div>
           <h3 class="result__title">

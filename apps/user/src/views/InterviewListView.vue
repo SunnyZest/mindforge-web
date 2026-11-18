@@ -228,7 +228,7 @@ watch(activeView, (view) => {
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">模拟面试与错题特训</h1>
         <p class="page__sub">
@@ -298,8 +298,9 @@ watch(activeView, (view) => {
 
       <div v-loading="loading" class="grid">
         <article
-          v-for="it in rows"
+          v-for="(it, idx) in rows"
           :key="it.id"
+          v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
           class="card"
           :class="{ 'card--selected': selectedIds.includes(it.id), 'card--selectable': batchMode }"
           @click="batchMode ? toggleSelect(it.id) : undefined"
@@ -501,6 +502,7 @@ watch(activeView, (view) => {
   flex-direction: column;
   gap: var(--mf-space-3);
   padding: var(--mf-space-5);
+  overflow: hidden;
   background-color: var(--mf-glass-card);
   border: 1px solid var(--mf-glass-border-soft);
   border-radius: var(--mf-radius-lg);

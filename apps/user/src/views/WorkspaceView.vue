@@ -14,6 +14,7 @@ import {
   EditPen,
   Lightning,
   Lock,
+  MagicStick,
   Microphone,
   Promotion,
   Star,
@@ -29,6 +30,7 @@ import { interviewApi } from '@/api/interview'
 import { jobApi } from '@/api/job'
 import { resumeApi } from '@/api/resume'
 import { systemApi } from '@/api/system'
+import AnimatedNumber from '@/components/AnimatedNumber.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -316,11 +318,12 @@ const QUICK_ACTIONS: QuickAction[] = [
     accentColor: '#ff2d55',
   },
   {
-    title: '知识中枢追问',
-    desc: '私域 RAG 检索 · 零幻觉溯源',
-    icon: ChatDotRound,
-    to: '/chat',
+    title: '求职 Agent 问答',
+    desc: '多工具自主调度 · 双路混合检索',
+    icon: MagicStick,
+    to: '/chat?agent=1',
     accentColor: '#34c759',
+    badge: 'Agent',
   },
 ]
 
@@ -636,12 +639,13 @@ const lateCare = computed(() => {
 <template>
   <div class="ws">
     <!-- ========== 顶部 Hero ==========
-         居中单列：胶囊 → 超大标题 → 导语 → 动作 → 实力指标。
-         ★ 刻意【不套卡片背景】—— 内容直接浮在背景壁纸上，视觉重心全给标题；
-           一旦套上玻璃卡片，那层「一屏一件事」的开放感就没了。 -->
+         居中单列：穹顶柔光 + 微网格 → 胶囊 → 逐行遮罩升起标题 → 导语 → 动作 → 数字递增实力指标。 -->
     <header class="ws__hero">
+      <div class="ws__hero-aura" aria-hidden="true" />
+      <div class="ws__hero-grid" aria-hidden="true" />
+
       <div class="ws__hero-inner">
-        <div class="ws__badge-bar">
+        <div v-reveal="{ delay: 0, duration: 700 }" class="ws__badge-bar">
           <!-- 状态由 /app/ai/status 真实探测，不再是永远绿的装饰点 -->
           <span class="ws__pill mf-glass--chip" :class="`ws__pill--${aiBadge.tone}`">
             <span class="ws__dot" />
@@ -650,18 +654,28 @@ const lateCare = computed(() => {
         </div>
 
         <h1 class="ws__hello">
-          {{ greeting }}，<span class="ws__name">{{ auth.displayName || '求职探索者' }}</span>
+          <span class="mf-line-mask">
+            <span class="mf-line-rise" style="--mf-rise-delay: 110ms">
+              {{ greeting }}，<span class="ws__name">{{ auth.displayName || '求职探索者' }}</span>
+            </span>
+          </span>
         </h1>
 
         <!-- 深夜关怀：白天 lateCare 是空串，整行不渲染，不会占位也不会留白 -->
-        <p v-if="lateCare" class="ws__care">{{ lateCare }}</p>
+        <p v-if="lateCare" v-reveal="{ delay: 220, duration: 760 }" class="ws__care">{{ lateCare }}</p>
 
-        <p class="ws__sub">简历、职位、面试、知识库 —— 把求职全流程收进一条 AI 闭环</p>
+        <p v-reveal="{ delay: 250, duration: 780 }" class="ws__sub">
+          简历、职位、面试、知识库与求职 Agent —— 把求职全流程收进一条智能闭环
+        </p>
 
-        <div class="ws__actions">
+        <div v-reveal="{ delay: 350, duration: 760 }" class="ws__actions">
           <router-link class="ws__btn ws__btn--primary" to="/resumes">
             开始使用
             <el-icon><ArrowRight /></el-icon>
+          </router-link>
+          <router-link class="ws__btn ws__btn--agent" to="/chat?agent=1">
+            <el-icon><MagicStick /></el-icon>
+            求职 Agent
           </router-link>
           <button type="button" class="ws__btn ws__btn--ghost" @click="scrollToFeatures">
             浏览核心能力
@@ -672,10 +686,10 @@ const lateCare = computed(() => {
           实力指标：数字全部来自上面 onMounted 已经拉过的那几个接口，没有新增请求。
           全 0（新用户）时整排不渲染，Hero 就干净地收在按钮那里。
         -->
-        <div v-if="!statsLoading && showHeroVitals" class="ws__vitals">
+        <div v-if="!statsLoading && showHeroVitals" v-reveal="{ delay: 440, duration: 780 }" class="ws__vitals">
           <div v-for="v in heroVitals" :key="v.label" class="vital">
             <span class="vital__value">
-              {{ v.raw ?? 0 }}<em v-if="v.suffix">{{ v.suffix }}</em>
+              <AnimatedNumber :value="v.raw" :duration="1000" /><em v-if="v.suffix">{{ v.suffix }}</em>
             </span>
             <span class="vital__label">{{ v.label }}</span>
           </div>
@@ -683,10 +697,8 @@ const lateCare = computed(() => {
       </div>
     </header>
 
-    <!-- ========== 高效通关建议 ==========
-         ★ 原先挤在 Hero 右侧 300px 的窄栏里，一行只排得下十来个字。
-         挪成横条后文案能舒展铺开，也不再和居中的标题抢视觉重心。 -->
-    <div class="tip-strip">
+    <!-- ========== 高效通关建议 ========== -->
+    <div v-reveal="{ delay: 120, beam: true }" class="tip-strip">
       <div class="tip-strip__icon">
         <el-icon><Star /></el-icon>
       </div>
@@ -701,7 +713,7 @@ const lateCare = computed(() => {
 
     <!-- ========== 核心流程 3 步闭环 ========== -->
     <section class="ws__section">
-      <div class="section__header">
+      <div v-reveal="{ delay: 0, duration: 720 }" class="section__header">
         <div class="section__title-wrap">
           <div class="section__tag-row">
             <h2 class="section__title">求职核心链路</h2>
@@ -715,8 +727,9 @@ const lateCare = computed(() => {
 
       <div class="pipeline-grid">
         <router-link
-          v-for="s in visibleFlowSteps"
+          v-for="(s, idx) in visibleFlowSteps"
           :key="s.step"
+          v-reveal="{ delay: idx * 110, beam: true }"
           :to="s.to"
           class="step-card mf-glass-card-interactive"
         >
@@ -772,7 +785,7 @@ const lateCare = computed(() => {
 
     <!-- ========== 高频快捷操作中心 (无需翻找，一键触达) ========== -->
     <section class="ws__section">
-      <div class="section__header">
+      <div v-reveal="{ delay: 0, duration: 720 }" class="section__header">
         <div class="section__title-wrap">
           <div class="section__tag-row">
             <h2 class="section__title">高频快捷中心</h2>
@@ -784,8 +797,9 @@ const lateCare = computed(() => {
 
       <div class="quick-grid">
         <router-link
-          v-for="q in QUICK_ACTIONS"
+          v-for="(q, idx) in QUICK_ACTIONS"
           :key="q.title"
+          v-reveal="{ delay: (idx % 3) * 80, beam: true }"
           :to="q.to"
           class="quick-card mf-glass-card-interactive"
         >
@@ -808,7 +822,7 @@ const lateCare = computed(() => {
 
     <!-- ========== 实时数据仪表盘 ========== -->
     <section class="ws__section">
-      <div class="section__header">
+      <div v-reveal="{ delay: 0, duration: 720 }" class="section__header">
         <div class="section__title-wrap">
           <div class="section__tag-row">
             <h2 class="section__title">数据总览</h2>
@@ -825,6 +839,7 @@ const lateCare = computed(() => {
       <div v-loading="statsLoading" class="metrics-body">
         <router-link
           v-if="!statsLoading && isEmptyStats"
+          v-reveal="{ delay: 90, beam: true }"
           to="/resumes"
           class="metrics-empty mf-glass-card-interactive"
         >
@@ -847,7 +862,7 @@ const lateCare = computed(() => {
         <!--
           ★ 有数据时用【统计条】而不是卡片网格
         -->
-        <div v-else-if="!statsLoading" class="stats-strip">
+        <div v-else-if="!statsLoading" v-reveal="{ delay: 90, beam: true }" class="stats-strip">
           <router-link
             v-for="m in visibleMetrics"
             :key="m.key"
@@ -855,7 +870,7 @@ const lateCare = computed(() => {
             class="stats-cell"
           >
             <span class="stats-cell__value" :style="{ color: m.color }">
-              {{ stats[m.key] ?? 0 }}<em v-if="m.suffix" class="metric-card__suffix">{{ m.suffix }}</em>
+              <AnimatedNumber :value="stats[m.key]" :duration="1050" /><em v-if="m.suffix" class="metric-card__suffix">{{ m.suffix }}</em>
             </span>
             <span class="stats-cell__label">
               <el-icon><component :is="m.icon" /></el-icon>
@@ -868,7 +883,7 @@ const lateCare = computed(() => {
 
     <!-- ========== 三大新功能亮点 ========== -->
     <section v-if="visibleSpotlights.length" class="ws__section">
-      <div class="section__header">
+      <div v-reveal="{ delay: 0, duration: 720 }" class="section__header">
         <div class="section__title-wrap">
           <div class="section__tag-row">
             <h2 class="section__title">新功能亮点</h2>
@@ -882,8 +897,9 @@ const lateCare = computed(() => {
 
       <div class="spotlight-grid">
         <router-link
-          v-for="f in visibleSpotlights"
+          v-for="(f, idx) in visibleSpotlights"
           :key="f.title"
+          v-reveal="{ delay: idx * 110, beam: true }"
           :to="f.to"
           class="spotlight-card mf-glass-card-interactive"
         >
@@ -915,7 +931,7 @@ const lateCare = computed(() => {
 
     <!-- ========== 辅助智囊与知识中枢 ========== -->
     <section class="ws__section">
-      <div class="section__header">
+      <div v-reveal="{ delay: 0, duration: 720 }" class="section__header">
         <div class="section__title-wrap">
           <h2 class="section__title">知识中枢与工具箱</h2>
           <span class="section__sub">沉淀私域技术笔记与真题，随时向 AI 发起段落级溯源提问</span>
@@ -924,8 +940,9 @@ const lateCare = computed(() => {
 
       <div class="tools-grid">
         <router-link
-          v-for="t in visibleTools"
+          v-for="(t, idx) in visibleTools"
           :key="t.title"
+          v-reveal="{ delay: idx * 100, beam: true }"
           :to="t.to"
           class="tool-card mf-glass-card-interactive"
         >
@@ -960,7 +977,7 @@ const lateCare = computed(() => {
 
     <!-- ========== 平台特色与差异化展示 (作为能力背书置于底部) ========== -->
     <section class="ws__section ws__section--features">
-      <div class="section__header">
+      <div v-reveal="{ delay: 0, duration: 720 }" class="section__header">
         <div class="section__title-wrap">
           <div class="section__tag-row">
             <h2 class="section__title">为什么选择 MindForge AI？</h2>
@@ -974,8 +991,9 @@ const lateCare = computed(() => {
 
       <div class="diff-grid">
         <div
-          v-for="d in DIFFERENTIATORS"
+          v-for="(d, idx) in DIFFERENTIATORS"
           :key="d.title"
+          v-reveal="{ delay: (idx % 3) * 100, beam: true }"
           class="diff-card mf-glass-card-interactive"
         >
           <div class="diff-card__head">
@@ -1015,10 +1033,10 @@ const lateCare = computed(() => {
 .ws {
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 54px;
   max-width: 1180px;
   margin: 0 auto;
-  padding-bottom: 48px;
+  padding-bottom: 64px;
 }
 
 /* ---------- 顶部 Hero 区域 ----------
@@ -1026,11 +1044,57 @@ const lateCare = computed(() => {
    上下给足留白（上 56 / 下 12），是「一屏一件事」那种排场感的关键；
    若补上卡片背景，这层开放感立刻被框死，不要再加回来。 */
 .ws__hero {
-  padding: 56px var(--mf-space-6) 12px;
+  position: relative;
+  padding: 58px var(--mf-space-6) 16px;
   text-align: center;
+  overflow: hidden;
+  border-radius: var(--mf-radius-xl);
+}
+
+/* Linear 风格穹顶柔光：缓慢点亮，保留多彩吸引力但不抢文字 */
+.ws__hero-aura {
+  position: absolute;
+  inset: -24px -10% auto;
+  height: 260px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 68% 60% at 50% 0%,
+    color-mix(in srgb, var(--mf-primary) 20%, transparent),
+    rgb(139 92 246 / 10%) 45%,
+    transparent 74%
+  );
+  animation: ws-dome-in 1350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ws__hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--mf-border) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--mf-border) 60%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 72% 70% at 50% 10%, #000 10%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 10%, #000 10%, transparent 78%);
+  opacity: 0.65;
+  animation: ws-dome-in 1500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ws-dome-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .ws__hero-inner {
+  position: relative;
+  z-index: 1;
   /* 收窄到 760px —— 太宽时标题与导语会散开，失去汇聚感 */
   max-width: 760px;
   margin: 0 auto;
@@ -1099,18 +1163,23 @@ const lateCare = computed(() => {
 }
 
 .ws__hello {
-  margin: 0 0 16px;
-  /* clamp 免断点：小屏贴住 --mf-font-xl(28px)，大屏封顶 48px */
-  font-size: clamp(var(--mf-font-xl), 5.5vw, var(--mf-font-display));
-  font-weight: var(--mf-weight-semibold);
-  line-height: 1.15;
+  margin: 0 0 18px;
+  /* 旗舰官网大字号：小屏 34px，大屏 58px，视觉重心更稳更有冲击力 */
+  font-size: clamp(34px, 5.2vw, 58px);
+  font-weight: 700;
+  line-height: 1.24;
   letter-spacing: -0.03em;
   color: var(--mf-text-primary);
 }
 
-/* 名字用主色 —— 超大字里唯一的彩色落点，视线自然先落在这里 */
+/* 名字用清透蓝紫渐变 —— 留出底部安全留白，防止 g/y/p/q 等下沉字母尾巴被背景裁剪 */
 .ws__name {
-  color: var(--mf-primary);
+  display: inline-block;
+  padding-bottom: 0.06em;
+  background: linear-gradient(135deg, var(--mf-primary) 0%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* 深夜关怀。和导语同档（16px / 次要色）而不是做成一枚小字徽标 ——
@@ -1125,8 +1194,8 @@ const lateCare = computed(() => {
 
 .ws__sub {
   margin: 0;
-  font-size: var(--mf-font-sub);
-  line-height: 1.6;
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.65;
   color: var(--mf-text-secondary);
 }
 
@@ -1170,6 +1239,26 @@ const lateCare = computed(() => {
 
 .ws__btn--primary:hover {
   background: var(--mf-primary-hover);
+}
+
+/* 求职 Agent 专属入口：柔和蓝紫光感按钮 */
+.ws__btn--agent {
+  color: var(--mf-primary-text);
+  text-decoration: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mf-primary) 14%, transparent),
+    rgb(139 92 246 / 14%)
+  );
+  border: 1px solid color-mix(in srgb, var(--mf-primary) 34%, transparent);
+}
+
+.ws__btn--agent:hover {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mf-primary) 22%, transparent),
+    rgb(139 92 246 / 22%)
+  );
 }
 
 /* 次要动作：透明底 + 描边。放这里是为了让主按钮独占视觉重量 */
@@ -1224,10 +1313,12 @@ const lateCare = computed(() => {
 
 /* ---------- 高效通关建议（横条） ---------- */
 .tip-strip {
+  position: relative;
   display: flex;
   gap: 14px;
   align-items: flex-start;
   padding: 16px 20px;
+  overflow: hidden;
   background: var(--mf-glass-card);
   border: 1px solid var(--mf-glass-border-soft);
   border-radius: var(--mf-radius-lg);
@@ -1371,6 +1462,7 @@ const lateCare = computed(() => {
 
 /* ---------- 实时数据仪表盘（统计条） ---------- */
 .stats-strip {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   background-color: var(--mf-glass-card);
@@ -1395,8 +1487,8 @@ const lateCare = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 16px 10px;
+  gap: 8px;
+  padding: 22px 12px;
   text-align: center;
   text-decoration: none;
   color: inherit;
@@ -1414,9 +1506,9 @@ const lateCare = computed(() => {
 }
 
 .stats-cell__value {
-  font-size: var(--mf-font-xl);
+  font-size: clamp(30px, 3vw, 40px);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   font-family: var(--mf-font-mono, monospace);
   line-height: 1.1;
 }
@@ -1424,9 +1516,10 @@ const lateCare = computed(() => {
 .stats-cell__label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--mf-text-secondary);
 }
 
 /* 「这张卡可以点」的暗示 */
@@ -1452,11 +1545,11 @@ const lateCare = computed(() => {
   margin-left: 2px;
 }
 
-/* ---------- 分区排版 ---------- */
+/* ---------- 分区排版（旗舰官网大标题层级） ---------- */
 .ws__section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
 }
 
 .section__header {
@@ -1468,33 +1561,37 @@ const lateCare = computed(() => {
 .section__title-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .section__tag-row {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 14px;
   align-items: center;
 }
 
 .section__title {
   margin: 0;
-  font-size: var(--mf-font-lg);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--mf-text-primary);
 }
 
 .section__sub {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--mf-text-secondary);
 }
 
 .pipeline-badge,
 .differentiator-badge,
 .spotlight-badge {
   display: inline-flex;
-  padding: 3px 12px;
-  font-size: var(--mf-font-xs);
+  padding: 4px 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--mf-primary-text);
   background-color: var(--mf-primary-subtle);
@@ -1579,8 +1676,8 @@ const lateCare = computed(() => {
 
 /* ---------- 高频快捷中心 ---------- */
 .quick-badge {
-  padding: 2px 8px;
-  font-size: var(--mf-font-xs);
+  padding: 4px 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #007aff;
   background: rgba(0, 122, 255, 0.1);
@@ -1648,23 +1745,23 @@ const lateCare = computed(() => {
 }
 
 .quick-card__title {
-  font-size: var(--mf-font-sm);
+  font-size: 16px;
   font-weight: 600;
   color: var(--mf-text-primary);
 }
 
 .quick-card__badge {
-  padding: 1px 6px;
+  padding: 1px 7px;
   font-size: 11px;
   border: 1px solid;
   border-radius: var(--mf-radius-pill);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .quick-card__desc {
   margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
+  font-size: 13px;
+  color: var(--mf-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1707,16 +1804,16 @@ const lateCare = computed(() => {
 }
 
 .step-card__title {
-  margin: 0 0 8px;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .step-card__desc {
-  margin: 0 0 14px;
-  font-size: var(--mf-font-xs);
-  line-height: 1.6;
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--mf-text-secondary);
 }
 
@@ -1726,15 +1823,15 @@ const lateCare = computed(() => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .step-card__highlights li {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--mf-text-tertiary);
+  gap: 7px;
+  font-size: 13px;
+  color: var(--mf-text-secondary);
 }
 
 .highlight-check {
@@ -1829,14 +1926,14 @@ const lateCare = computed(() => {
 
 .spotlight-card__title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .spotlight-card__subtitle {
   padding: 2px 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--mf-text-secondary);
   background-color: var(--mf-glass-tint-strong);
@@ -1845,9 +1942,9 @@ const lateCare = computed(() => {
 }
 
 .spotlight-card__desc {
-  margin: 0 0 10px;
-  font-size: var(--mf-font-xs);
-  line-height: 1.55;
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--mf-text-secondary);
 }
 
@@ -1859,7 +1956,7 @@ const lateCare = computed(() => {
 
 .spotlight-tag {
   padding: 2px 10px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 500;
   border: 1px solid;
   border-radius: var(--mf-radius-pill);
@@ -1953,13 +2050,14 @@ const lateCare = computed(() => {
 }
 
 .tool-card__title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .tool-card__tag {
-  padding: 1px 7px;
-  font-size: 10px;
+  padding: 2px 8px;
+  font-size: 11.5px;
   color: var(--mf-text-secondary);
   background-color: var(--mf-glass-tint-strong);
   border-radius: var(--mf-radius-pill);
@@ -1975,8 +2073,8 @@ const lateCare = computed(() => {
 
 .tool-card__desc {
   display: block;
-  font-size: var(--mf-font-xs);
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--mf-text-secondary);
 }
 
@@ -2075,9 +2173,9 @@ const lateCare = computed(() => {
 
 .diff-card__title {
   margin: 0 0 12px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 17.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .diff-card__block {
@@ -2116,10 +2214,10 @@ const lateCare = computed(() => {
 
 .diff-text {
   margin: 0;
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.55;
   /* 统一卡片高度：clamp 只限最大行数，短文案的卡还是矮 —— 再补一个 3 行的最小高度 */
-  min-height: calc(3 * 1.5em);
+  min-height: calc(3 * 1.55em);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

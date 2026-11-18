@@ -91,7 +91,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 460 }" class="page__head">
       <div>
         <h2 class="page__title">最近删除</h2>
         <p class="page__desc">
@@ -101,7 +101,7 @@ onMounted(load)
       </div>
     </header>
 
-    <el-card class="page__card" shadow="never">
+    <el-card v-reveal="{ delay: 60, duration: 500, beam: true }" class="page__card" shadow="never">
       <el-table v-loading="loading" :data="records" empty-text="回收站是空的">
         <el-table-column label="类型" width="110">
           <template #default="{ row }">

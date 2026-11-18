@@ -385,7 +385,7 @@ onUnmounted(() => {
 
 <template>
   <div v-loading="loading" class="page">
-    <header class="head">
+    <header v-reveal="{ duration: 400 }" class="head">
       <el-button text :icon="Back" @click="router.push({ name: 'interviews' })">返回列表</el-button>
 
       <div class="head__main">

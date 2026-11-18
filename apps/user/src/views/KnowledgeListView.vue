@@ -93,7 +93,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">知识库</h1>
         <p class="page__sub">把资料传进来，问答时 AI 会引用原文出处</p>
@@ -113,7 +113,12 @@ onMounted(load)
     </header>
 
     <div v-loading="loading" class="grid">
-      <article v-for="kb in rows" :key="kb.id" class="card">
+      <article
+        v-for="(kb, idx) in rows"
+        :key="kb.id"
+        v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
+        class="card"
+      >
         <div class="card__head">
           <el-icon class="card__icon"><Collection /></el-icon>
           <div class="card__main">
@@ -219,10 +224,12 @@ onMounted(load)
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-3);
   padding: var(--mf-space-5);
+  overflow: hidden;
   background-color: var(--mf-glass-card);
   border: 1px solid var(--mf-glass-border-soft);
   border-radius: var(--mf-radius-lg);

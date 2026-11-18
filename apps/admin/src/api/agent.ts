@@ -1,4 +1,5 @@
 import type {
+  AgentRuntimeStatusVO,
   AgentSkillCreateDTO,
   AgentSkillUpdateDTO,
   AgentSkillVO,
@@ -22,6 +23,11 @@ import { http } from './index'
  *    列表接口永远只返回 `hasAuthHeaders` 与脱敏后的 `authHeadersHint`。
  */
 export const agentApi = {
+  // ---------- 运行态同步快照 ----------
+  status: () => http.get<AgentRuntimeStatusVO>('/admin/agent/status'),
+
+  refreshRuntime: () => http.post<AgentRuntimeStatusVO>('/admin/agent/refresh'),
+
   // ---------- 工具箱 ----------
   listTools: (params?: { toolType?: AgentToolType; status?: number }) =>
     http.get<AgentToolVO[]>('/admin/agent/tools', { params }),

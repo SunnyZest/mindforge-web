@@ -42,14 +42,14 @@ body {
   background-repeat: no-repeat;
 }
 
-/* 切到浅色时的背景壁纸 —— 浅色下渐变要【铺满视口】、中心别留白，
-   否则白玻璃叠近白背景 = 还是白，玻璃感全没（这个坑管理端踩过）。 */
+/* 切到浅色时的背景壁纸 —— 清透「晨曦极光」：柔彩集中在四角与顶缘，
+   中心保持清澈通透，既保留灵动色彩吸引力，又彻底消除脏灰雾感。 */
 [data-theme='light'] body {
   background-image:
-    radial-gradient(82% 72% at 4% -10%, rgb(96 150 255 / 68%), transparent 74%),
-    radial-gradient(76% 66% at 100% -8%, rgb(168 132 255 / 62%), transparent 72%),
-    radial-gradient(80% 70% at 96% 108%, rgb(255 168 128 / 48%), transparent 74%),
-    radial-gradient(76% 68% at -2% 106%, rgb(96 208 202 / 52%), transparent 72%);
+    radial-gradient(66% 52% at 6% -6%, rgb(96 165 250 / 26%), transparent 68%),
+    radial-gradient(60% 48% at 96% -4%, rgb(167 139 250 / 22%), transparent 66%),
+    radial-gradient(62% 52% at 94% 106%, rgb(251 191 146 / 18%), transparent 68%),
+    radial-gradient(60% 50% at 2% 104%, rgb(94 234 212 / 20%), transparent 66%);
 }
 
 /* 滚动条也跟主题走 —— 不处理的话深色页面里会挂一条亮色滚动条，很扎眼 */

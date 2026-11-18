@@ -208,7 +208,7 @@ onMounted(load)
 
 <template>
   <div v-loading="loading" class="profile">
-    <el-card class="profile__card">
+    <el-card v-reveal="{ duration: 480, beam: true }" class="profile__card">
       <template #header>
         <span class="profile__title">基本信息</span>
       </template>

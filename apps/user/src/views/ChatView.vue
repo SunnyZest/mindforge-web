@@ -31,8 +31,8 @@ import { conversationApi, promptApi, ragApi, streamChat } from '@/api/chat'
 import AgentToolTraceCard from '@/components/AgentToolTraceCard.vue'
 import { renderMarkdown } from '@/utils/markdown'
 
-/** 本地展示消息类型：在 MessageVO 基础上附带当前会话产生的 Agent 工具调度轨迹 */
-type ChatMessageItem = MessageVO & {
+/** 本地展示消息类型：归一化 sources 与持久化/实时 Agent 工具调度轨迹 */
+type ChatMessageItem = Omit<MessageVO, 'toolTrace'> & {
   toolTrace?: ChatToolTraceItem[]
 }
 
@@ -134,7 +134,11 @@ async function openConversation(id: string): Promise<void> {
      *    后端的 sources 对用户消息是 null（见 MessageVO.sources 的说明），
      *    直接 `m.sources.length` 会让打开历史会话时整页白屏。
      */
-    messages.value = d.messages.map((m) => ({ ...m, sources: m.sources ?? [] }))
+    messages.value = d.messages.map((m) => ({
+      ...m,
+      sources: m.sources ?? [],
+      toolTrace: m.toolTrace?.length ? m.toolTrace : undefined,
+    }))
     await scrollToBottom()
   } catch (e) {
     fail(e, '加载对话失败')
@@ -171,7 +175,7 @@ async function openNew(): Promise<void> {
   // 深链带过来的 kb 优先（从知识库页点「问答」进来）
   const preset = typeof route.query.kb === 'string' ? route.query.kb : ''
   newForm.knowledgeBaseId = preset
-  newForm.title = preset ? '' : '与通用顾问的对话'
+  newForm.title = preset ? '' : enableAgent.value ? '求职 Agent 对话' : '与通用顾问的对话'
   newVisible.value = true
 
   if (!kbs.value.length) {
@@ -198,7 +202,7 @@ async function onCreateConversation(): Promise<void> {
     await loadConversations()
     await openConversation(c.conversationId)
     // 深链参数用完就清掉，免得刷新页面又弹一次
-    if (route.query.kb) await router.replace({ name: 'chat' })
+    if (route.query.kb || route.query.agent) await router.replace({ name: 'chat' })
   } catch (e) {
     fail(e, '创建失败')
   } finally {
@@ -406,6 +410,19 @@ async function onFeedback(m: MessageVO, rating: string): Promise<void> {
 }
 
 // ---------- 生命周期 ----------
+function syncAgentQuery(): void {
+  if (route.query.agent === '1') {
+    enableAgent.value = true
+  }
+}
+
+watch(
+  () => route.query.agent,
+  () => {
+    syncAgentQuery()
+  },
+)
+
 watch(
   () => route.query.kb,
   (kb) => {
@@ -415,12 +432,13 @@ watch(
 )
 
 onMounted(async () => {
+  syncAgentQuery()
   void loadPromptOptions()
   await loadConversations()
   // 默认打开最近一个会话
   const first = conversations.value[0]
   if (first) await openConversation(first.conversationId)
-  else if (route.query.kb) await openNew()
+  else if (route.query.kb || route.query.agent === '1') await openNew()
 })
 
 // ⚠️ 组件卸载要中断正在跑的流，否则它会一直读下去（用户已经切走了）
@@ -477,7 +495,7 @@ onUnmounted(() => abortController?.abort())
           <div
             v-for="m in messages"
             :key="m.messageId"
-            class="msg"
+            class="msg mf-bubble-in"
             :class="`msg--${m.role.toLowerCase()}`"
           >
             <div class="msg__bubble">

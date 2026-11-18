@@ -163,7 +163,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h2 class="page__title">Offer 对比</h2>
         <p class="page__desc">
@@ -177,7 +177,7 @@ onMounted(load)
       </el-button>
     </header>
 
-    <el-card class="page__card" shadow="never">
+    <el-card v-reveal="{ delay: 60, duration: 520, beam: true }" class="page__card" shadow="never">
       <div class="filters">
         <el-input
           v-model="query.keyword"
@@ -283,7 +283,7 @@ onMounted(load)
     </el-card>
 
     <!-- 对比区：勾选 2~5 个才出现 -->
-    <el-card v-if="canCompare" class="page__compare" shadow="never">
+    <el-card v-if="canCompare" v-reveal="{ delay: 80, duration: 500, beam: true }" class="page__compare" shadow="never">
       <template #header>
         <div class="compare__head">
           <el-icon><Trophy /></el-icon>

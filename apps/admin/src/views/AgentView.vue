@@ -9,6 +9,7 @@ import { computed, onMounted, ref } from 'vue'
 
 import {
   BizError,
+  type AgentRuntimeStatusVO,
   type AgentSkillVO,
   type AgentToolType,
   type AgentToolVO,
@@ -44,6 +45,21 @@ const skills = ref<AgentSkillVO[]>([])
 const togglingSkillId = ref<string | null>(null)
 const skillFormVisible = ref(false)
 const editingSkill = ref<AgentSkillVO | null>(null)
+
+// ---------- AI 引擎运行态同步快照 ----------
+const runtimeLoading = ref(false)
+const runtimeRefreshing = ref(false)
+const runtimeStatus = ref<AgentRuntimeStatusVO | null>(null)
+const runtimeError = ref<string | null>(null)
+
+const runtimeHasDrift = computed(() => {
+  if (!runtimeStatus.value || toolsLoading.value || skillsLoading.value) return false
+  return (
+    runtimeStatus.value.source !== 'java' ||
+    runtimeStatus.value.toolCount !== toolStats.value.enabled ||
+    runtimeStatus.value.skillCount !== skillStats.value.enabled
+  )
+})
 
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
@@ -106,9 +122,49 @@ async function loadSkills(): Promise<void> {
   }
 }
 
+async function loadRuntimeStatus(): Promise<void> {
+  runtimeLoading.value = true
+  try {
+    runtimeStatus.value = await agentApi.status()
+    runtimeError.value = null
+  } catch (e) {
+    runtimeStatus.value = null
+    runtimeError.value = e instanceof BizError ? e.message : '无法连接 AI 引擎获取运行态快照'
+  } finally {
+    runtimeLoading.value = false
+  }
+}
+
+async function onSyncRuntime(): Promise<void> {
+  runtimeRefreshing.value = true
+  try {
+    const snap = await agentApi.refreshRuntime()
+    runtimeStatus.value = snap
+    runtimeError.value = null
+    ElMessage.success(`已同步到 AI 引擎：${snap.toolCount} 个工具 / ${snap.skillCount} 项技能生效`)
+  } catch (e) {
+    const msg = e instanceof BizError ? e.message : '同步到 AI 引擎失败，请确认 Python 服务正常运行'
+    runtimeError.value = msg
+    ElMessage.error(msg)
+  } finally {
+    runtimeRefreshing.value = false
+  }
+}
+
 function reloadAll(): void {
   void loadTools()
   void loadSkills()
+  void loadRuntimeStatus()
+}
+
+async function onToolsChanged(): Promise<void> {
+  await loadTools()
+  void loadRuntimeStatus()
+}
+
+async function onSkillsChanged(): Promise<void> {
+  await loadSkills()
+  void loadRuntimeStatus()
 }
 
 // ---------- 工具操作 ----------
@@ -134,6 +190,7 @@ async function onToggleToolStatus(row: AgentToolVO, nextStatus: number): Promise
     row.status = updated.status
     row.updatedAt = updated.updatedAt
     ElMessage.success(nextStatus === 1 ? `已启用「${row.name}」` : `已停用「${row.name}」`)
+    void loadRuntimeStatus()
   } catch (e) {
     fail(e, '状态更新失败')
   } finally {
@@ -152,7 +209,7 @@ async function onDeleteTool(row: AgentToolVO): Promise<void> {
   try {
     await agentApi.deleteTool(row.id)
     ElMessage.success('已删除并热刷新生效')
-    await loadTools()
+    await onToolsChanged()
   } catch (e) {
     fail(e, '删除工具失败')
   }
@@ -176,6 +233,7 @@ async function onToggleSkillStatus(row: AgentSkillVO, nextStatus: number): Promi
     row.status = updated.status
     row.updatedAt = updated.updatedAt
     ElMessage.success(nextStatus === 1 ? `已启用技能「${row.name}」` : `已停用技能「${row.name}」`)
+    void loadRuntimeStatus()
   } catch (e) {
     fail(e, '状态更新失败')
   } finally {
@@ -194,7 +252,7 @@ async function onDeleteSkill(row: AgentSkillVO): Promise<void> {
   try {
     await agentApi.deleteSkill(row.id)
     ElMessage.success('已删除并热刷新生效')
-    await loadSkills()
+    await onSkillsChanged()
   } catch (e) {
     fail(e, '删除技能失败')
   }
@@ -213,11 +271,77 @@ onMounted(reloadAll)
 
 <template>
   <div class="agent-page">
+    <!-- AI 引擎运行态异常告警（不阻塞下方 MySQL 列表维护） -->
+    <el-alert
+      v-if="runtimeError"
+      type="error"
+      :closable="false"
+      show-icon
+      class="runtime-alert"
+      title="读不到 AI 引擎当前的 Agent 内存运行态"
+    >
+      {{ runtimeError }}（仍可维护下方数据库配置，AI 引擎恢复后点击「立即同步」即可生效）
+    </el-alert>
+    <el-alert
+      v-else-if="runtimeStatus?.lastError"
+      type="warning"
+      :closable="false"
+      show-icon
+      class="runtime-alert"
+      title="AI 引擎上次拉取 Agent 配置失败"
+    >
+      {{ runtimeStatus.lastError }} —— 当前可能仍在沿用旧缓存，可点击下方「立即同步到 AI 引擎」重试。
+    </el-alert>
+
+    <!-- AI 引擎内存运行态同步条 -->
+    <div class="runtime-strip">
+      <div class="runtime-strip__left">
+        <span
+          class="runtime-dot"
+          :class="{
+            'runtime-dot--ok': !runtimeError && runtimeStatus?.source === 'java' && !runtimeHasDrift,
+            'runtime-dot--warn': !runtimeError && (runtimeStatus?.source !== 'java' || runtimeHasDrift),
+            'runtime-dot--err': !!runtimeError,
+          }"
+        />
+        <span class="runtime-strip__label">AI 引擎内存生效</span>
+        <template v-if="runtimeStatus">
+          <strong class="runtime-strip__count">
+            {{ runtimeStatus.toolCount }} 个工具 · {{ runtimeStatus.skillCount }} 项技能
+          </strong>
+          <StatusTag :tone="runtimeStatus.source === 'java' ? 'success' : 'warning'">
+            {{ runtimeStatus.source === 'java' ? '管理端配置' : '内置兜底' }}
+          </StatusTag>
+          <StatusTag v-if="runtimeHasDrift" tone="warning">
+            有待同步变更
+          </StatusTag>
+          <span class="runtime-strip__time">
+            上次同步 {{ runtimeStatus.refreshedAt ? formatDateTime(runtimeStatus.refreshedAt) : '尚未同步' }}
+          </span>
+        </template>
+        <span v-else-if="runtimeLoading" class="runtime-strip__time">正在读取 AI 引擎状态…</span>
+        <span v-else class="runtime-strip__time">暂未获取到运行态快照</span>
+      </div>
+
+      <div class="runtime-strip__actions">
+        <el-button
+          size="small"
+          type="primary"
+          plain
+          :icon="Refresh"
+          :loading="runtimeRefreshing"
+          @click="onSyncRuntime"
+        >
+          立即同步到 AI 引擎
+        </el-button>
+      </div>
+    </div>
+
     <!-- 顶部说明与统计 -->
     <div class="agent-bar">
       <div class="agent-bar__info">
         <span class="agent-bar__hint">
-          统一管理求职助手 Agent 可调度的内置工具、外部 HTTP 接口、MCP Server 工具与渐进式领域技能（Skills）。变更实时通知 Python AI 引擎热刷新，无需重启服务。
+          统一管理求职助手 Agent 可调度的内置工具、外部 HTTP 接口、MCP Server 工具与渐进式领域技能（Skills）。变更提交后自动推送热刷新，也可随时手动触发同步。
         </span>
         <div class="agent-bar__stats">
           <span class="stat-pill">工具 {{ toolStats.enabled }}/{{ toolStats.total }} 启用</span>
@@ -230,10 +354,10 @@ onMounted(reloadAll)
       <el-button
         link
         :icon="Refresh"
-        :loading="toolsLoading || skillsLoading"
+        :loading="toolsLoading || skillsLoading || runtimeLoading"
         @click="reloadAll"
       >
-        刷新
+        刷新列表
       </el-button>
     </div>
 
@@ -457,11 +581,11 @@ onMounted(reloadAll)
     <AgentToolFormDialog
       v-model="toolFormVisible"
       :tool="editingTool"
-      @saved="loadTools"
+      @saved="onToolsChanged"
     />
     <AgentMcpImportDialog
       v-model="mcpDialogVisible"
-      @imported="loadTools"
+      @imported="onToolsChanged"
     />
     <AgentToolTestDialog
       v-model="testDialogVisible"
@@ -471,12 +595,79 @@ onMounted(reloadAll)
       v-model="skillFormVisible"
       :skill="editingSkill"
       :available-tools="tools"
-      @saved="loadSkills"
+      @saved="onSkillsChanged"
     />
   </div>
 </template>
 
 <style scoped>
+.runtime-alert {
+  margin-bottom: var(--mf-space-3);
+}
+
+.runtime-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--mf-space-5);
+  margin-bottom: var(--mf-space-3);
+  background-color: var(--mf-bg-surface);
+  border: 1px solid var(--mf-border-subtle);
+  border-radius: var(--mf-radius-lg);
+}
+
+.runtime-strip__left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  font-size: var(--mf-font-sm);
+}
+
+.runtime-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--mf-text-tertiary);
+}
+
+.runtime-dot--ok {
+  background-color: var(--mf-success-text, #22c55e);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mf-success-text, #22c55e) 18%, transparent);
+}
+
+.runtime-dot--warn {
+  background-color: var(--mf-warning-text, #f59e0b);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mf-warning-text, #f59e0b) 18%, transparent);
+}
+
+.runtime-dot--err {
+  background-color: var(--mf-danger-text, #ef4444);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mf-danger-text, #ef4444) 18%, transparent);
+}
+
+.runtime-strip__label {
+  color: var(--mf-text-secondary);
+}
+
+.runtime-strip__count {
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.runtime-strip__time {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+}
+
+.runtime-strip__actions {
+  display: inline-flex;
+  gap: var(--mf-space-2);
+  align-items: center;
+}
+
 .agent-bar {
   display: flex;
   gap: var(--mf-space-4);

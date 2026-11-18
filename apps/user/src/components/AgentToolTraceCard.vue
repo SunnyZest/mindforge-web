@@ -20,7 +20,7 @@ const props = withDefaults(
   { streaming: false },
 )
 
-const expanded = ref(true)
+const expanded = ref(props.streaming)
 const openArgIds = ref<Record<string, boolean>>({})
 
 watch(
@@ -105,7 +105,7 @@ function formatArgs(args: Record<string, unknown>): string {
       <div
         v-for="item in items"
         :key="item.callId"
-        class="trace__item"
+        class="trace__item mf-bubble-in"
         :class="`trace__item--${item.status}`"
       >
         <div class="trace__row">

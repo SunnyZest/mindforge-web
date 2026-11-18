@@ -137,7 +137,7 @@ onMounted(loadKbs)
 
 <template>
   <div class="page">
-    <header class="page__head">
+    <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h2 class="page__title">知识库搜索</h2>
         <p class="page__sub">
@@ -148,7 +148,7 @@ onMounted(loadKbs)
     </header>
 
     <!-- ---------- 搜索条件 ---------- -->
-    <section class="search mf-glass">
+    <section v-reveal="{ delay: 60, duration: 500 }" class="search mf-glass">
       <div class="search__row">
         <el-input
           v-model="query"
@@ -209,7 +209,12 @@ onMounted(loadKbs)
         <el-empty v-if="!hasResults" description="没有找到相关内容，换个说法试试" />
 
         <ul v-else class="hits">
-          <li v-for="hit in hits" :key="hit.chunkId" class="hit mf-glass-card-interactive">
+          <li
+            v-for="(hit, idx) in hits"
+            :key="hit.chunkId"
+            v-reveal="{ delay: Math.min(idx, 5) * 55, duration: 460, direction: 'left' }"
+            class="hit mf-glass-card-interactive"
+          >
             <div class="hit__head">
               <div class="hit__source">
                 <span class="hit__doc">{{ hit.documentName }}</span>

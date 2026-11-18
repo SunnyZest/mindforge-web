@@ -253,7 +253,11 @@ async function onCommand(command: string): Promise<void> {
     <!-- 主区域保持透明 —— 卡片自己就是玻璃，浮在页面渐变上。
          ⚠️ 这里不能再刷一层实色底，否则整页玻璃全被盖住。 -->
     <main class="layout__main">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <transition name="mf-page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </router-view>
     </main>
   </div>
 </template>
@@ -283,17 +287,18 @@ async function onCommand(command: string): Promise<void> {
   align-items: center;
 }
 
-/* 和 favicon 同一套视觉：品牌蓝渐变方章 */
+/* 品牌蓝紫渐变方章 —— 呼应首页与 Agent 视觉语言 */
 .layout__logo {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   font-size: 15px;
-  font-weight: var(--mf-weight-medium);
+  font-weight: var(--mf-weight-semibold);
   color: #fff;
-  background: linear-gradient(160deg, #4a9eff, #0071e3);
+  background: linear-gradient(145deg, var(--mf-primary), #6366f1);
   border-radius: 8px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--mf-primary) 28%, transparent);
 }
 
 .layout__name {
@@ -322,16 +327,24 @@ async function onCommand(command: string): Promise<void> {
   position: relative;
   display: flex;
   flex: none;
-  gap: var(--mf-space-1);
+  gap: 6px;
   align-items: center;
-  padding: var(--mf-space-2) var(--mf-space-3);
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
+  padding: 6px 12px;
+  font-size: 14.5px;
+  font-weight: var(--mf-weight-medium);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--mf-text-primary) 80%, transparent);
   text-decoration: none;
+  border: 1px solid transparent;
   border-radius: var(--mf-radius-pill);
   transition:
     background-color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out),
     color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.nav__item .el-icon {
+  font-size: 15px;
 }
 
 .nav__item:hover {
@@ -340,8 +353,10 @@ async function onCommand(command: string): Promise<void> {
 }
 
 .nav__item--active {
+  font-weight: var(--mf-weight-semibold);
   color: var(--mf-primary-text);
   background-color: var(--mf-primary-subtle);
+  border-color: color-mix(in srgb, var(--mf-primary) 20%, transparent);
 }
 
 /* 未开放的菜单项：压暗但仍可点（点进去是一页「建设中」的说明，
@@ -422,7 +437,9 @@ async function onCommand(command: string): Promise<void> {
   gap: var(--mf-space-2);
   align-items: center;
   padding: var(--mf-space-1) var(--mf-space-3) var(--mf-space-1) var(--mf-space-1);
-  color: var(--mf-text-secondary);
+  font-size: 14px;
+  font-weight: var(--mf-weight-medium);
+  color: color-mix(in srgb, var(--mf-text-primary) 84%, transparent);
   cursor: pointer;
   border-radius: var(--mf-radius-pill);
   transition:
@@ -440,13 +457,14 @@ async function onCommand(command: string): Promise<void> {
   flex: none;
   font-size: 13px;
   color: #fff;
-  background: linear-gradient(160deg, #4a9eff, #0071e3);
+  background: linear-gradient(145deg, var(--mf-primary), #6366f1);
 }
 
-/* 昵称太长时截断 —— 顶栏是 flex 容器，不给 min-width: 0 的话省略号不生效 */
+/* 昵称太长时截断 —— 预留 line-height 避免 g/y/p/q 等下沉字母被 overflow: hidden 裁掉底部 */
 .layout__user-text {
   min-width: 0;
   max-width: 8em;
+  line-height: 1.45;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

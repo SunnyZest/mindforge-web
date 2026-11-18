@@ -1288,6 +1288,8 @@ export interface MessageVO {
    *    所以这里必须按可空处理 —— 直接 `.length` 会让「打开带历史的会话」整页白屏。
    */
   sources: SourceVO[] | null
+  /** Agent 模式助手消息的持久化工具调度轨迹（非 Agent 模式或老数据为 null/undefined） */
+  toolTrace?: ChatToolTraceItem[] | null
   createdAt: string | null
 }
 
@@ -1320,6 +1322,7 @@ export interface SendMessageResultVO {
   messageId: string
   answer: string
   sources: SourceVO[]
+  toolTrace?: ChatToolTraceItem[] | null
   /** 知识库里有没有检索到相关内容 */
   hasContext: boolean
   /** 模型有没有给出回答 */
@@ -2303,4 +2306,16 @@ export interface AgentSkillUpdateDTO {
   recommendedTools?: string
   status?: number
   sortOrder?: number
+}
+
+/** AI 引擎内存当前生效的 Agent 运行态快照（Java 的 `AiServiceClient.AgentRuntimeStatusData`） */
+export interface AgentRuntimeStatusVO {
+  toolCount: number
+  skillCount: number
+  /** java = 来自管理端数据库配置；fallback = 回退 Python 内置默认 */
+  source: 'java' | 'fallback' | string
+  /** 上一次成功同步的时间（ISO 带时区），从未成功过为 null */
+  refreshedAt: string | null
+  /** 上一次拉取失败的错误信息，正常时为 null */
+  lastError: string | null
 }

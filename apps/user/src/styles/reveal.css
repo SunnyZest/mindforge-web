@@ -1,0 +1,187 @@
+/**
+ * Linear 级「内容慢慢呈现」渐现动效基元。
+ *
+ * 设计原则：
+ * 1. 基于 @keyframes + 动画结束后卸载播放类 —— 绝不残留 transform / filter / will-change，
+ *    避免破坏子元素 backdrop-filter（液态玻璃）或覆盖卡片 hover 上浮交互；
+ * 2. 统一使用 Apple / Linear 招牌减速曲线 cubic-bezier(0.16, 1, 0.3, 1)；
+ * 3. 严格遵守 prefers-reduced-motion: reduce 无障碍降级。
+ */
+
+.mf-reveal-pending {
+  opacity: 0;
+  transform: translateY(20px) scale(0.986);
+  filter: blur(7px);
+}
+
+.mf-reveal-pending--left {
+  transform: translateX(-14px);
+  filter: blur(5px);
+}
+
+.mf-reveal-play {
+  animation: mf-reveal-up var(--mf-reveal-dur, 780ms) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--mf-reveal-delay, 0ms) both;
+  will-change: opacity, transform, filter;
+}
+
+.mf-reveal-play--left {
+  animation: mf-reveal-left var(--mf-reveal-dur, 620ms) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--mf-reveal-delay, 0ms) both;
+  will-change: opacity, transform, filter;
+}
+
+@keyframes mf-reveal-up {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.986);
+    filter: blur(7px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes mf-reveal-left {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+    filter: blur(5px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+/* 标题逐行遮罩升起（Linear 官网最经典的字效）
+   ⚠️ 预留上下安全边距并用负 margin 抵消，避免英文字母下沉部（g / y / p / q / j）被 overflow: hidden 裁切 */
+.mf-line-mask {
+  display: inline-block;
+  padding: 0.08em 0.03em 0.22em;
+  margin: -0.08em -0.03em -0.22em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.mf-line-rise {
+  display: inline-block;
+  animation: mf-line-rise-in var(--mf-rise-dur, 860ms) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--mf-rise-delay, 0ms) both;
+}
+
+@keyframes mf-line-rise-in {
+  0% {
+    opacity: 0;
+    transform: translateY(105%);
+    filter: blur(6px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+    filter: blur(0);
+  }
+}
+
+/* 卡片顶部 1px 流光扫边（随渐现触发一次） */
+.mf-beam-play::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -45%;
+  z-index: 2;
+  width: 45%;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--mf-primary) 70%, #ffffff 30%) 50%,
+    transparent 100%
+  );
+  animation: mf-beam-sweep 1150ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--mf-reveal-delay, 0ms) + 180ms) 1 both;
+}
+
+@keyframes mf-beam-sweep {
+  0% {
+    left: -45%;
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.95;
+  }
+
+  100% {
+    left: 115%;
+    opacity: 0;
+  }
+}
+
+/* ---------- 一档：全站路由丝滑衔接（240ms 轻快 Blur-Fade） ---------- */
+.mf-page-enter-active {
+  transition:
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-page-leave-active {
+  transition: opacity 130ms ease-out;
+}
+
+.mf-page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+}
+
+.mf-page-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 三档：专注交互页轻柔微动效（消息气泡 / 工具轨迹项） ---------- */
+.mf-bubble-in {
+  animation: mf-bubble-fade 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mf-bubble-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-reveal-pending,
+  .mf-reveal-pending--left {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  .mf-reveal-play,
+  .mf-reveal-play--left,
+  .mf-line-rise,
+  .mf-beam-play::after,
+  .mf-bubble-in {
+    animation: none !important;
+  }
+
+  .mf-page-enter-active,
+  .mf-page-leave-active {
+    transition: none !important;
+  }
+}

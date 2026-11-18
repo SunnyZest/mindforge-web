@@ -5,11 +5,13 @@ import { createApp } from 'vue'
 //    详见 apps/admin/src/main.ts 的说明。
 import '@mindforge/shared/styles'
 import './styles/index.css'
+import './styles/reveal.css'
 
 import { setupAmbientBackground } from '@mindforge/shared'
 
 import { tokenStore } from './api'
 import App from './App.vue'
+import { vReveal } from './directives/reveal'
 import router from './router'
 import { useAuthStore } from './stores/auth'
 import { useThemeStore } from './stores/theme'
@@ -21,6 +23,7 @@ async function bootstrap(): Promise<void> {
   const pinia = createPinia()
   app.use(pinia)
   app.use(router)
+  app.directive('reveal', vReveal)
 
   useThemeStore(pinia)
 
