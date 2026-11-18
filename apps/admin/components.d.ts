@@ -7,6 +7,10 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AgentMcpImportDialog: typeof import('./src/components/AgentMcpImportDialog.vue')['default']
+    AgentSkillFormDialog: typeof import('./src/components/AgentSkillFormDialog.vue')['default']
+    AgentToolFormDialog: typeof import('./src/components/AgentToolFormDialog.vue')['default']
+    AgentToolTestDialog: typeof import('./src/components/AgentToolTestDialog.vue')['default']
     AiModelFormDialog: typeof import('./src/components/AiModelFormDialog.vue')['default']
     ChangePasswordDialog: typeof import('./src/components/ChangePasswordDialog.vue')['default']
     DocumentChunksDialog: typeof import('./src/components/DocumentChunksDialog.vue')['default']
@@ -51,6 +55,8 @@ declare module 'vue' {
     ElSwitch: typeof import('element-plus/es')['ElSwitch']
     ElTable: typeof import('element-plus/es')['ElTable']
     ElTableColumn: typeof import('element-plus/es')['ElTableColumn']
+    ElTabPane: typeof import('element-plus/es')['ElTabPane']
+    ElTabs: typeof import('element-plus/es')['ElTabs']
     ElTag: typeof import('element-plus/es')['ElTag']
     ElUpload: typeof import('element-plus/es')['ElUpload']
     PromptEditDialog: typeof import('./src/components/PromptEditDialog.vue')['default']

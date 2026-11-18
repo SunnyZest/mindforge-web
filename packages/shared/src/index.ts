@@ -135,6 +135,9 @@ export type {
   SearchHitVO,
   RagFeedbackDTO,
   ChatStreamSourcesEvent,
+  ChatStreamToolCallEvent,
+  ChatStreamToolResultEvent,
+  ChatToolTraceItem,
   ChatStreamDeltaEvent,
   ChatStreamDoneEvent,
   ChatStreamErrorEvent,
@@ -194,6 +197,22 @@ export type {
   RecycleBinVO,
   RecycleResourceType,
   RecycleRestoreResultVO,
+  // 管理端：Agent 工具箱 / MCP 导入 / Skills
+  AgentToolType,
+  AgentToolHttpMethod,
+  AgentToolVO,
+  AgentToolCreateDTO,
+  AgentToolUpdateDTO,
+  AgentToolTestDTO,
+  AgentToolTestResultVO,
+  McpDiscoverDTO,
+  McpDiscoveredToolVO,
+  McpDiscoverResultVO,
+  McpImportToolItemDTO,
+  McpImportDTO,
+  AgentSkillVO,
+  AgentSkillCreateDTO,
+  AgentSkillUpdateDTO,
 } from './types'
 
 // ⚠️ 这两个是【运行时值】（const 映射表，模板里直接要用），不能放进上面的 export type 块

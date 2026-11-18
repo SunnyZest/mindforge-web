@@ -85,6 +85,17 @@ const router = createRouter({
           meta: { title: 'AI 配置', icon: 'Cpu', order: 6, permission: 'admin:ai:manage' },
         },
         {
+          path: 'agent',
+          name: 'agent',
+          component: lazyView(() => import('@/views/AgentView.vue')),
+          meta: {
+            title: 'Agent 工具箱',
+            icon: 'Connection',
+            order: 6.5,
+            permission: 'admin:agent:manage',
+          },
+        },
+        {
           path: 'audit-logs',
           name: 'audit-logs',
           component: lazyView(() => import('@/views/AuditLogListView.vue')),

@@ -1310,6 +1310,8 @@ export interface SendMessageDTO {
   topK?: number
   /** 是否重排，默认 false */
   enableRerank?: boolean
+  /** 是否启用求职助手 Agent（Function Calling 多工具调度 + Skills），默认 false */
+  enableAgent?: boolean
   promptId?: string
 }
 
@@ -1383,12 +1385,48 @@ export interface RagFeedbackDTO {
 
 /**
  * SSE 流式返回的事件（Java 的 `ChatStreamEvents`）。
- * 事件名固定四个：sources / delta / done / error。
+ * 标准 RAG 推送 sources / delta / done / error；
+ * 开启 Agent 模式（enableAgent=true）时还会穿插推送 tool_call / tool_result。
  */
 export interface ChatStreamSourcesEvent {
   sources: SourceVO[]
   hasContext: boolean
   contextTruncated: boolean
+}
+
+/** Agent 工具开始调用事件（event: tool_call） */
+export interface ChatStreamToolCallEvent {
+  callId: string
+  toolName: string
+  displayName: string
+  /** BUILTIN / HTTP_API / MCP_HTTP / SKILL */
+  toolType: string
+  arguments: Record<string, unknown>
+  step: number
+}
+
+/** Agent 工具执行完成事件（event: tool_result） */
+export interface ChatStreamToolResultEvent {
+  callId: string
+  toolName: string
+  displayName: string
+  success: boolean
+  durationMs: number
+  summary: string
+  step: number
+}
+
+/** 前端渲染用的单条 Agent 工具调度轨迹（由 tool_call + tool_result 合并而成） */
+export interface ChatToolTraceItem {
+  callId: string
+  toolName: string
+  displayName: string
+  toolType: string
+  arguments: Record<string, unknown>
+  step: number
+  status: 'running' | 'success' | 'error'
+  durationMs: number | null
+  summary: string | null
 }
 
 /** 增量文本 —— 每次拿一小段，拼起来才是完整回答 */
@@ -2114,4 +2152,155 @@ export interface RecycleRestoreResultVO {
   complete: boolean
   /** 不完整时的说明；完整时为 null */
   warning: string | null
+}
+
+// ============================================================================
+//  管理端 —— Agent 工具箱 / MCP 导入 / 渐进式领域技能（Skills）
+//  对着 Java 的 AdminAgentController / AgentToolVO / AgentSkillVO / DTO 核过。
+// ============================================================================
+
+/** Agent 工具类型 */
+export type AgentToolType = 'BUILTIN' | 'HTTP_API' | 'MCP_HTTP'
+
+/** 自定义 HTTP 工具请求方法 */
+export type AgentToolHttpMethod = 'GET' | 'POST' | 'PUT'
+
+/** Agent 工具信息（Java 的 `AgentToolVO` —— 绝不含明文鉴权头） */
+export interface AgentToolVO {
+  id: string
+  code: string
+  name: string
+  description: string
+  toolType: AgentToolType
+  parametersSchema: string | null
+  httpUrl: string | null
+  httpMethod: AgentToolHttpMethod | string | null
+  mcpToolName: string | null
+  hasAuthHeaders: boolean
+  authHeadersHint: string | null
+  timeoutSeconds: number
+  /** 1 启用 / 0 禁用 */
+  status: number
+  sortOrder: number
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+/** 管理端新增自定义 HTTP / MCP 工具（Java 的 `AgentToolCreateDTO`） */
+export interface AgentToolCreateDTO {
+  code: string
+  name: string
+  description: string
+  toolType: 'HTTP_API' | 'MCP_HTTP'
+  parametersSchema?: string
+  httpUrl: string
+  httpMethod?: AgentToolHttpMethod
+  mcpToolName?: string
+  authHeaders?: Record<string, string>
+  timeoutSeconds?: number
+  status?: number
+  sortOrder?: number
+}
+
+/** 管理端修改工具配置或启停状态（Java 的 `AgentToolUpdateDTO`） */
+export interface AgentToolUpdateDTO {
+  name?: string
+  description?: string
+  parametersSchema?: string
+  httpUrl?: string
+  httpMethod?: AgentToolHttpMethod
+  mcpToolName?: string
+  /** 不传/undefined 保持原加密头不变；传 {} 清空；传非空对象重新加密覆盖 */
+  authHeaders?: Record<string, string>
+  timeoutSeconds?: number
+  status?: number
+  sortOrder?: number
+}
+
+/** 在线试运行单个工具入参（Java 的 `AgentToolTestDTO`） */
+export interface AgentToolTestDTO {
+  arguments?: Record<string, unknown>
+  knowledgeBaseId?: string
+}
+
+/** 在线试运行单个工具结果（Java 的 `AiServiceClient.AgentToolTestData`） */
+export interface AgentToolTestResultVO {
+  success: boolean
+  durationMs: number
+  summary: string
+  output: string
+}
+
+/** 探测外部 MCP Server 入参（Java 的 `McpDiscoverDTO`） */
+export interface McpDiscoverDTO {
+  serverUrl: string
+  authHeaders?: Record<string, string>
+  timeoutSeconds?: number
+}
+
+/** 探测到的单个远端 MCP 工具 */
+export interface McpDiscoveredToolVO {
+  name: string
+  description: string
+  inputSchema: Record<string, unknown> | null
+}
+
+/** MCP Server 探测结果 */
+export interface McpDiscoverResultVO {
+  tools: McpDiscoveredToolVO[]
+  total: number
+}
+
+/** 批量导入 MCP 工具单项 */
+export interface McpImportToolItemDTO {
+  remoteName: string
+  displayName?: string
+  description: string
+  parametersSchema?: string
+}
+
+/** 批量导入 MCP 工具入参（Java 的 `McpImportDTO`） */
+export interface McpImportDTO {
+  serverUrl: string
+  authHeaders?: Record<string, string>
+  codePrefix?: string
+  timeoutSeconds?: number
+  tools: McpImportToolItemDTO[]
+}
+
+/** Agent 领域技能信息（Java 的 `AgentSkillVO`） */
+export interface AgentSkillVO {
+  id: string
+  code: string
+  name: string
+  description: string
+  instructionMarkdown: string
+  recommendedTools: string | null
+  isBuiltin: boolean
+  /** 1 启用 / 0 禁用 */
+  status: number
+  sortOrder: number
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+/** 管理端新增 Agent 领域技能（Java 的 `AgentSkillCreateDTO`） */
+export interface AgentSkillCreateDTO {
+  code: string
+  name: string
+  description: string
+  instructionMarkdown: string
+  recommendedTools?: string
+  status?: number
+  sortOrder?: number
+}
+
+/** 管理端修改 Agent 领域技能（Java 的 `AgentSkillUpdateDTO`） */
+export interface AgentSkillUpdateDTO {
+  name?: string
+  description?: string
+  instructionMarkdown?: string
+  recommendedTools?: string
+  status?: number
+  sortOrder?: number
 }

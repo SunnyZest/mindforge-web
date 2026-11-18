@@ -57,6 +57,7 @@ export type AdminPermission =
   | 'admin:ai:manage'
   | 'admin:prompt:manage'
   | 'admin:alert:list'
+  | 'admin:agent:manage'
 
 /** 用户端权限码（对齐 sys_permission 里 `app:%` 的全部 31 条） */
 export type AppPermission =

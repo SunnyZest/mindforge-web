@@ -4,6 +4,8 @@ import {
   type ChatStreamDoneEvent,
   type ChatStreamErrorEvent,
   type ChatStreamSourcesEvent,
+  type ChatStreamToolCallEvent,
+  type ChatStreamToolResultEvent,
   type ConversationDetailVO,
   type ConversationVO,
   type CreateConversationDTO,
@@ -19,8 +21,12 @@ import {
 
 import { http, tokenStore } from './index'
 
-/** SSE 回调 —— 四个事件对应后端 ChatStreamEvents 的四种 */
+/** SSE 回调 —— 对应后端 ChatStreamEvents 的六种事件 */
 export interface ChatStreamHandlers {
+  /** Agent 工具开始调用（仅 enableAgent=true 时推送） */
+  onToolCall?: (e: ChatStreamToolCallEvent) => void
+  /** Agent 工具执行完成（仅 enableAgent=true 时推送） */
+  onToolResult?: (e: ChatStreamToolResultEvent) => void
   /** 检索到的引用来源，回答开始前先到 */
   onSources?: (e: ChatStreamSourcesEvent) => void
   /** 增量文本 —— 每次一小段，拼起来才是完整回答 */
@@ -139,7 +145,9 @@ export async function streamChat(
 
     try {
       const payload = JSON.parse(data)
-      if (event === 'sources') handlers.onSources?.(payload as ChatStreamSourcesEvent)
+      if (event === 'tool_call') handlers.onToolCall?.(payload as ChatStreamToolCallEvent)
+      else if (event === 'tool_result') handlers.onToolResult?.(payload as ChatStreamToolResultEvent)
+      else if (event === 'sources') handlers.onSources?.(payload as ChatStreamSourcesEvent)
       else if (event === 'delta') handlers.onDelta?.(payload as ChatStreamDeltaEvent)
       else if (event === 'done') {
         receivedDone = true

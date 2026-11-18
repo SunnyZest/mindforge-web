@@ -15,13 +15,13 @@ import { offerApi } from '@/api/offer'
  * 也没有 loading 转圈等待 —— 交互重点在「拖权重滑块 → 排名实时变」。
  */
 
-/** 五个维度的短标签（表格里放不下长名，详细说明在对比区和表单里有） */
+/** 五个维度的表格列配置（清晰的两字短名 + 表头悬停完整说明） */
 const SCORE_HEADS = [
-  { key: 'salaryScore', label: '薪' },
-  { key: 'techScore', label: '技' },
-  { key: 'brandScore', label: '牌' },
-  { key: 'wlbScore', label: '眠' },
-  { key: 'commuteScore', label: '通' },
+  { key: 'salaryScore', label: '薪资', tooltip: '薪资包满意度（1~10 分）' },
+  { key: 'techScore', label: '技术', tooltip: '技术栈发展（1~10 分）' },
+  { key: 'brandScore', label: '平台', tooltip: '平台背书（1~10 分）' },
+  { key: 'wlbScore', label: '作息', tooltip: '加班强度 / WLB（分越高越轻松）' },
+  { key: 'commuteScore', label: '通勤', tooltip: '通勤距离（分越高越方便）' },
 ] as const
 
 const STATUS_META: Record<OfferStatus, { label: string; type: 'warning' | 'success' | 'info' }> = {
@@ -226,22 +226,16 @@ onMounted(load)
         <el-table-column
           v-for="h in SCORE_HEADS"
           :key="h.key"
-          :label="h.label"
-          width="48"
+          width="72"
           align="center"
         >
+          <template #header>
+            <el-tooltip effect="dark" placement="top" :content="h.tooltip">
+              <span class="score-head">{{ h.label }}</span>
+            </el-tooltip>
+          </template>
           <template #default="{ row }">
-            <el-tooltip
-              effect="dark"
-              placement="top"
-              :content="{
-                salaryScore: '薪资包',
-                techScore: '技术栈发展',
-                brandScore: '平台背书',
-                wlbScore: '加班强度（越高越轻松）',
-                commuteScore: '通勤距离（越高越方便）',
-              }[h.key]"
-            >
+            <el-tooltip effect="dark" placement="top" :content="h.tooltip">
               <span class="cell__score">{{ row[h.key] }}</span>
             </el-tooltip>
           </template>
@@ -255,16 +249,18 @@ onMounted(load)
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="176" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status !== 'ACCEPTED'" link type="primary" @click="setStatus(asOffer(row), 'ACCEPTED')">
-              接受
-            </el-button>
-            <el-button v-if="row.status !== 'DECLINED'" link type="primary" @click="setStatus(asOffer(row), 'DECLINED')">
-              拒绝
-            </el-button>
-            <el-button link type="primary" @click="openEdit(asOffer(row))">编辑</el-button>
-            <el-button link type="danger" @click="remove(asOffer(row))">删除</el-button>
+            <div class="cell__actions">
+              <el-button v-if="row.status !== 'ACCEPTED'" link type="primary" @click="setStatus(asOffer(row), 'ACCEPTED')">
+                接受
+              </el-button>
+              <el-button v-if="row.status !== 'DECLINED'" link type="primary" @click="setStatus(asOffer(row), 'DECLINED')">
+                拒绝
+              </el-button>
+              <el-button link type="primary" @click="openEdit(asOffer(row))">编辑</el-button>
+              <el-button link type="danger" @click="remove(asOffer(row))">删除</el-button>
+            </div>
           </template>
         </el-table-column>
 
@@ -364,10 +360,29 @@ onMounted(load)
   color: var(--mf-text-tertiary);
 }
 
+.score-head {
+  cursor: help;
+  border-bottom: 1px dashed var(--mf-border-subtle);
+  padding-bottom: 1px;
+  white-space: nowrap;
+}
+
 .cell__score {
   font-variant-numeric: tabular-nums;
   color: var(--mf-text-primary);
   cursor: help;
+}
+
+.cell__actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cell__actions :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 
 .page__pager {

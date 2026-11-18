@@ -9,6 +9,7 @@ import {
   Loading,
   CircleCheck,
   CircleClose,
+  MagicStick,
 } from '@element-plus/icons-vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -16,6 +17,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   BizError,
   formatDateTime,
+  type ChatToolTraceItem,
   type ChunkVO,
   type ConversationVO,
   type KnowledgeBaseVO,
@@ -26,7 +28,21 @@ import {
 
 import { chunkApi, knowledgeApi } from '@/api/knowledge'
 import { conversationApi, promptApi, ragApi, streamChat } from '@/api/chat'
+import AgentToolTraceCard from '@/components/AgentToolTraceCard.vue'
 import { renderMarkdown } from '@/utils/markdown'
+
+/** 本地展示消息类型：在 MessageVO 基础上附带当前会话产生的 Agent 工具调度轨迹 */
+type ChatMessageItem = MessageVO & {
+  toolTrace?: ChatToolTraceItem[]
+}
+
+const AGENT_STORAGE_KEY = 'mf_chat_enable_agent'
+
+const AGENT_STARTER_PROMPTS = [
+  '帮我看一下我最近投了哪些岗位，并针对其中一个岗位出一道高频面试题',
+  '复盘一下我最近的面试错题薄弱项，给我制定一份本周复习冲刺计划',
+  '对比我的简历和最近投递的岗位，指出最需要突击补齐的技术短板',
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -38,17 +54,24 @@ const activeId = ref('')
 const activeConv = computed(() => conversations.value.find((c) => c.conversationId === activeId.value))
 
 // ---------- 当前会话 ----------
-const messages = ref<MessageVO[]>([])
+const messages = ref<ChatMessageItem[]>([])
 const loadingDetail = ref(false)
 
 // ---------- 发消息 ----------
 const input = ref('')
 const sending = ref(false)
+/** 是否启用求职助手 Agent（多工具调度 + MCP + Skills），记住用户偏好 */
+const enableAgent = ref(localStorage.getItem(AGENT_STORAGE_KEY) === '1')
+watch(enableAgent, (val) => {
+  localStorage.setItem(AGENT_STORAGE_KEY, val ? '1' : '0')
+})
 /** 流式接收中的回答（拼起来就是完整文本） */
 const streamingText = ref('')
 /** 本次回答的引用来源 —— sources 事件先到 */
 const streamingSources = ref<SourceVO[]>([])
-/** 检索阶段（还没开始吐字） */
+/** 本次 Agent 流式工具调用轨迹 */
+const streamingToolTrace = ref<ChatToolTraceItem[]>([])
+/** 检索/规划阶段（还没开始吐字） */
 const retrieving = ref(true)
 let abortController: AbortController | null = null
 
@@ -195,11 +218,13 @@ async function onSend(): Promise<void> {
   if (!canSend.value) return
 
   const text = input.value.trim()
+  const useAgent = enableAgent.value
   input.value = ''
   sending.value = true
   retrieving.value = true
   streamingText.value = ''
   streamingSources.value = []
+  streamingToolTrace.value = []
 
   // 先把用户消息放进列表 —— 不等后端返回，交互上更跟手
   messages.value.push({
@@ -219,14 +244,57 @@ async function onSend(): Promise<void> {
       activeId.value,
       {
         message: text,
+        enableAgent: useAgent,
         promptId: selectedPromptId.value || undefined,
       },
       {
+        onToolCall: (e) => {
+          const existing = streamingToolTrace.value.find((item) => item.callId === e.callId)
+          if (!existing) {
+            streamingToolTrace.value.push({
+              callId: e.callId,
+              toolName: e.toolName,
+              displayName: e.displayName || e.toolName,
+              toolType: e.toolType || 'BUILTIN',
+              arguments: e.arguments ?? {},
+              step: e.step ?? 1,
+              status: 'running',
+              durationMs: null,
+              summary: null,
+            })
+          }
+          void scrollToBottom()
+        },
+        onToolResult: (e) => {
+          const target =
+            streamingToolTrace.value.find((item) => item.callId === e.callId) ??
+            [...streamingToolTrace.value]
+              .reverse()
+              .find((item) => item.toolName === e.toolName && item.status === 'running')
+          if (target) {
+            target.status = e.success ? 'success' : 'error'
+            target.durationMs = e.durationMs ?? 0
+            target.summary = e.summary || (e.success ? '调用完成' : '调用失败')
+          } else {
+            streamingToolTrace.value.push({
+              callId: e.callId || `res-${Date.now()}`,
+              toolName: e.toolName,
+              displayName: e.displayName || e.toolName,
+              toolType: 'BUILTIN',
+              arguments: {},
+              step: e.step ?? 1,
+              status: e.success ? 'success' : 'error',
+              durationMs: e.durationMs ?? 0,
+              summary: e.summary || '',
+            })
+          }
+          void scrollToBottom()
+        },
         onSources: (e) => {
           streamingSources.value = e.sources
           // 来源到了就说明检索完了，接下来是模型吐字
           retrieving.value = false
-          if (!e.hasContext && activeConv.value?.knowledgeBaseId) {
+          if (!useAgent && !e.hasContext && activeConv.value?.knowledgeBaseId) {
             ElMessage.info('未在知识库中检索到直接相关资料，已为您提供通用专业解答')
           }
         },
@@ -243,22 +311,28 @@ async function onSend(): Promise<void> {
             content: e.answer || streamingText.value,
             modelName: null,
             sources: streamingSources.value,
+            toolTrace: streamingToolTrace.value.length ? [...streamingToolTrace.value] : undefined,
             createdAt: new Date().toISOString(),
           })
           streamingText.value = ''
+          streamingToolTrace.value = []
         },
         onError: (e) => {
           ElMessage.error(e.message || '生成回答失败')
-          if (streamingText.value) {
+          if (streamingText.value || streamingToolTrace.value.length) {
             messages.value.push({
               messageId: `partial-${Date.now()}`,
               role: 'ASSISTANT',
-              content: `${streamingText.value}\n\n（生成中断：${e.message || '服务异常'}）`,
+              content: streamingText.value
+                ? `${streamingText.value}\n\n（生成中断：${e.message || '服务异常'}）`
+                : `（工具调用后生成中断：${e.message || '服务异常'}）`,
               modelName: null,
               sources: streamingSources.value,
+              toolTrace: streamingToolTrace.value.length ? [...streamingToolTrace.value] : undefined,
               createdAt: new Date().toISOString(),
             })
             streamingText.value = ''
+            streamingToolTrace.value = []
           }
         },
       },
@@ -270,13 +344,16 @@ async function onSend(): Promise<void> {
       fail(e, '发送失败，请重试')
     }
     // 中途取消时把已经收到的部分留下来 —— 比整段丢掉有用
-    if (streamingText.value) {
+    if (streamingText.value || streamingToolTrace.value.length) {
       messages.value.push({
         messageId: `partial-${Date.now()}`,
         role: 'ASSISTANT',
-        content: streamingText.value + '\n\n（已停止生成）',
+        content: streamingText.value
+          ? streamingText.value + '\n\n（已停止生成）'
+          : '（已停止生成）',
         modelName: null,
         sources: streamingSources.value,
+        toolTrace: streamingToolTrace.value.length ? [...streamingToolTrace.value] : undefined,
         createdAt: new Date().toISOString(),
       })
     }
@@ -285,10 +362,18 @@ async function onSend(): Promise<void> {
     retrieving.value = true
     streamingText.value = ''
     streamingSources.value = []
+    streamingToolTrace.value = []
     abortController = null
     await scrollToBottom()
     await loadConversations()
   }
+}
+
+function onUseAgentStarter(prompt: string): void {
+  if (sending.value) return
+  enableAgent.value = true
+  input.value = prompt
+  void onSend()
 }
 
 function onStop(): void {
@@ -396,6 +481,12 @@ onUnmounted(() => abortController?.abort())
             :class="`msg--${m.role.toLowerCase()}`"
           >
             <div class="msg__bubble">
+              <!-- Agent 工具调度轨迹（仅当本条消息经过 Agent 工具调用时渲染） -->
+              <AgentToolTraceCard
+                v-if="m.role === 'ASSISTANT' && m.toolTrace?.length"
+                :items="m.toolTrace"
+              />
+
               <!--
                 ⚠️ 助手消息是 Markdown（实测输出里有 **加粗** 和列表），
                    所以要渲染；**用户消息保持纯文本** —— 他打的字不该被当语法解析。
@@ -441,10 +532,30 @@ onUnmounted(() => abortController?.abort())
           <!-- 流式回答 -->
           <div v-if="sending" class="msg msg--assistant">
             <div class="msg__bubble">
-              <!-- 检索阶段：还没吐字，先说明在干什么 -->
-              <p v-if="retrieving && !streamingText" class="msg__thinking">
+              <!-- 实时 Agent 工具调用轨迹卡片 -->
+              <AgentToolTraceCard
+                v-if="streamingToolTrace.length"
+                :items="streamingToolTrace"
+                streaming
+              />
+
+              <!-- 检索/工具规划阶段：还没吐字，先说明在干什么 -->
+              <p v-if="!streamingText" class="msg__thinking">
                 <el-icon class="is-loading"><Loading /></el-icon>
-                {{ activeConv?.knowledgeBaseId ? '正在双路联合检索（个人知识库 + 全站官方智库）…' : '正在思考回答…' }}
+                <template v-if="enableAgent">
+                  {{
+                    streamingToolTrace.length
+                      ? 'Agent 正在综合工具结果生成回答…'
+                      : '求职助手 Agent 正在分析意图并规划工具调度…'
+                  }}
+                </template>
+                <template v-else>
+                  {{
+                    activeConv?.knowledgeBaseId
+                      ? '正在双路联合检索（个人知识库 + 全站官方智库）…'
+                      : '正在思考回答…'
+                  }}
+                </template>
               </p>
               <template v-else>
                 <div class="msg__text md">
@@ -467,11 +578,28 @@ onUnmounted(() => abortController?.abort())
             </div>
           </div>
 
-          <el-empty
-            v-if="!loadingDetail && !messages.length && !sending"
-            :image-size="80"
-            description="问点什么吧 —— 优先基于知识库资料回答，未收录时由通用专业顾问为您解答"
-          />
+          <div v-if="!loadingDetail && !messages.length && !sending" class="chat-empty">
+            <el-empty
+              :image-size="72"
+              :description="
+                enableAgent
+                  ? '求职助手 Agent 已就绪 —— 可自主联动投递看板、简历、错题本、知识库与外部 MCP 工具'
+                  : '问点什么吧 —— 优先基于知识库资料回答，未收录时由通用专业顾问为您解答'
+              "
+            />
+            <div class="starter-list">
+              <button
+                v-for="prompt in AGENT_STARTER_PROMPTS"
+                :key="prompt"
+                type="button"
+                class="starter-chip"
+                @click="onUseAgentStarter(prompt)"
+              >
+                <el-icon class="starter-chip__icon"><MagicStick /></el-icon>
+                <span>{{ prompt }}</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="composer">
@@ -480,37 +608,63 @@ onUnmounted(() => abortController?.abort())
             type="textarea"
             :rows="3"
             :disabled="sending"
-            placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"
+            :placeholder="
+              enableAgent
+                ? '试试问：帮我看一下最近投了哪些岗位，针对字节跳动出一道高频面试题…（Enter 发送）'
+                : '问点什么…（Enter 发送，Shift+Enter 换行）'
+            "
             @keydown.enter.exact.prevent="onSend"
           />
           <div class="composer__foot">
-            <div v-if="promptOptions.length" class="composer__style">
-              <span class="style-label">风格</span>
-              <el-select
-                v-model="selectedPromptId"
-                size="small"
+            <div class="composer__left">
+              <!-- 求职助手 Agent 模式开关 -->
+              <button
+                type="button"
+                class="agent-toggle"
+                :class="{ 'agent-toggle--on': enableAgent }"
                 :disabled="sending"
-                placeholder="默认风格"
-                class="style-select"
+                title="开启后由 AI 自动感知意图并调用投递看板、简历、错题本、双路混合检索、外部 HTTP/MCP 工具与领域 Skills"
+                @click="enableAgent = !enableAgent"
               >
-                <el-option
-                  v-for="opt in promptOptions"
-                  :key="opt.id"
-                  :label="opt.label"
-                  :value="opt.id"
+                <el-icon><MagicStick /></el-icon>
+                <span>求职 Agent</span>
+                <span class="agent-toggle__dot" />
+              </button>
+
+              <div v-if="promptOptions.length && !enableAgent" class="composer__style">
+                <span class="style-label">风格</span>
+                <el-select
+                  v-model="selectedPromptId"
+                  size="small"
+                  :disabled="sending"
+                  placeholder="默认风格"
+                  class="style-select"
                 >
-                  <div class="style-opt">
-                    <span class="style-opt__label">{{ opt.label }}</span>
-                    <span v-if="opt.description" class="style-opt__desc">{{ opt.description }}</span>
-                  </div>
-                </el-option>
-              </el-select>
+                  <el-option
+                    v-for="opt in promptOptions"
+                    :key="opt.id"
+                    :label="opt.label"
+                    :value="opt.id"
+                  >
+                    <div class="style-opt">
+                      <span class="style-opt__label">{{ opt.label }}</span>
+                      <span v-if="opt.description" class="style-opt__desc">{{ opt.description }}</span>
+                    </div>
+                  </el-option>
+                </el-select>
+              </div>
+              <span v-else-if="enableAgent" class="composer__hint">
+                已开启多工具自主调度（投递看板 / 简历 / 错题本 / 知识库 / MCP）
+              </span>
+              <span v-else class="composer__hint">优先基于知识库回答，未收录内容由通用顾问补充</span>
             </div>
-            <span v-else class="composer__hint">优先基于知识库回答，未收录内容由通用顾问补充</span>
-            <el-button v-if="sending" :icon="VideoPause" @click="onStop">停止</el-button>
-            <el-button type="primary" :icon="Promotion" :disabled="!canSend" @click="onSend">
-              发送
-            </el-button>
+
+            <div class="composer__right">
+              <el-button v-if="sending" :icon="VideoPause" @click="onStop">停止</el-button>
+              <el-button type="primary" :icon="Promotion" :disabled="!canSend" @click="onSend">
+                发送
+              </el-button>
+            </div>
           </div>
         </div>
       </template>
@@ -897,16 +1051,125 @@ onUnmounted(() => abortController?.abort())
 
 .composer__foot {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--mf-space-3);
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+
+.composer__left {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--mf-space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.composer__right {
+  display: flex;
+  flex: none;
+  gap: var(--mf-space-2);
+  align-items: center;
+}
+
+.agent-toggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  background-color: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-pill);
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out),
+    color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.agent-toggle:hover:not(:disabled) {
+  background-color: var(--mf-glass-tint-strong);
+  color: var(--mf-text-primary);
+}
+
+.agent-toggle--on {
+  color: var(--mf-primary-text);
+  background-color: var(--mf-primary-subtle);
+  border-color: var(--mf-primary);
+}
+
+.agent-toggle:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.agent-toggle__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--mf-text-tertiary);
+}
+
+.agent-toggle--on .agent-toggle__dot {
+  background-color: var(--mf-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mf-primary) 24%, transparent);
 }
 
 .composer__style {
   display: flex;
   gap: var(--mf-space-2);
   align-items: center;
-  margin-right: auto;
+}
+
+.chat-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mf-space-3);
+}
+
+.starter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-space-2);
+  justify-content: center;
+  max-width: 640px;
+}
+
+.starter-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 14px;
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  background-color: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-md);
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out),
+    color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.starter-chip:hover {
+  color: var(--mf-primary-text);
+  background-color: var(--mf-primary-subtle);
+  border-color: var(--mf-primary);
+}
+
+.starter-chip__icon {
+  flex: none;
+  color: var(--mf-primary);
 }
 
 .style-label {
