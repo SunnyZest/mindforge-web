@@ -8,6 +8,7 @@ import {
   Top,
   TrendCharts,
 } from '@element-plus/icons-vue'
+import type { Component } from 'vue'
 import { useRouter } from 'vue-router'
 
 const emit = defineEmits<{
@@ -22,7 +23,7 @@ interface QuickTool {
   tag: string
   tagType: 'primary' | 'purple' | 'amber' | 'cyan' | 'rose' | 'emerald'
   desc: string
-  icon: any
+  icon: Component
   route: string
   color: string
 }
