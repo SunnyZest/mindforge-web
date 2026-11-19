@@ -16,23 +16,27 @@ const router = useRouter()
 <template>
   <div class="pipeline-screen">
     <!-- 屏头 -->
-    <div class="screen-meta ws-reveal ws-delay-1">
+    <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
       <div>
-        <div class="screen-tag">Pipeline Phase</div>
+        <div class="screen-tag">01 · 核心链路 (PIPELINE)</div>
         <h2 class="screen-title">求职核心链路演播厅</h2>
         <p class="screen-desc">
           循序渐进构建求职飞轮，每一步环环相扣，面试通过率显著提升
         </p>
       </div>
       <div class="screen-tip">
-        <span>阶段关卡 02 / 04</span>
+        <span>STAGE 01 — 03</span>
       </div>
     </div>
 
     <!-- 3 关卡卡片网格 -->
     <div class="pipeline-grid">
       <!-- 关卡 01: 简历 -->
-      <div class="pipeline-card card-blue ws-reveal ws-delay-2" @click="router.push('/resumes')">
+      <div
+        v-reveal="{ delay: 80, beam: true }"
+        class="pipeline-card card-blue"
+        @click="router.push('/resumes')"
+      >
         <div class="card-glow-line" />
         <div class="card-content">
           <div class="step-badge">STAGE 01 · 基础底座</div>
@@ -59,12 +63,16 @@ const router = useRouter()
 
         <div class="card-footer">
           <span>进入简历精修</span>
-          <el-icon><ArrowRight /></el-icon>
+          <el-icon class="footer-arrow"><ArrowRight /></el-icon>
         </div>
       </div>
 
       <!-- 关卡 02: 职位看板 -->
-      <div class="pipeline-card card-purple ws-reveal ws-delay-3" @click="router.push('/jobs?view=kanban')">
+      <div
+        v-reveal="{ delay: 200, beam: true }"
+        class="pipeline-card card-purple"
+        @click="router.push('/jobs?view=kanban')"
+      >
         <div class="card-glow-line" />
         <div class="card-content">
           <div class="step-badge">STAGE 02 · 需求拆解</div>
@@ -91,12 +99,16 @@ const router = useRouter()
 
         <div class="card-footer">
           <span>进入投递看板</span>
-          <el-icon><ArrowRight /></el-icon>
+          <el-icon class="footer-arrow"><ArrowRight /></el-icon>
         </div>
       </div>
 
       <!-- 关卡 03: 实战演练 -->
-      <div class="pipeline-card card-amber ws-reveal ws-delay-4" @click="router.push('/interviews')">
+      <div
+        v-reveal="{ delay: 320, beam: true }"
+        class="pipeline-card card-amber"
+        @click="router.push('/interviews')"
+      >
         <div class="card-glow-line" />
         <div class="card-content">
           <div class="step-badge">STAGE 03 · 实战演练</div>
@@ -123,7 +135,7 @@ const router = useRouter()
 
         <div class="card-footer">
           <span>进入模拟面试</span>
-          <el-icon><ArrowRight /></el-icon>
+          <el-icon class="footer-arrow"><ArrowRight /></el-icon>
         </div>
       </div>
     </div>
@@ -134,7 +146,6 @@ const router = useRouter()
 .pipeline-screen {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   width: 100%;
 }
 
@@ -162,7 +173,7 @@ const router = useRouter()
 
 .screen-title {
   margin: 0 0 4px;
-  font-size: clamp(24px, 2.8vw, 34px);
+  font-size: clamp(24px, 2.8vw, 32px);
   font-weight: var(--mf-weight-bold);
   letter-spacing: -0.02em;
   color: var(--mf-text-primary);
@@ -189,25 +200,26 @@ const router = useRouter()
 
 .pipeline-card {
   position: relative;
-  background: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
+  background: color-mix(in srgb, var(--mf-bg-surface) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
   border-radius: var(--mf-radius-xl);
   padding: var(--mf-space-6);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   cursor: pointer;
   overflow: hidden;
-  transition: all var(--mf-duration-normal) cubic-bezier(0.16, 1, 0.3, 1);
-  min-height: 380px;
+  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  min-height: 360px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
 }
 
 .pipeline-card:hover {
   border-color: var(--mf-border-strong);
-  transform: translateY(-6px);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.18);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
 }
 
 .card-glow-line {
@@ -215,7 +227,7 @@ const router = useRouter()
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2.5px;
   opacity: 0;
   transition: opacity var(--mf-duration-fast) ease;
 }
@@ -246,6 +258,11 @@ const router = useRouter()
   justify-content: center;
   font-size: 20px;
   margin-bottom: var(--mf-space-4);
+  transition: transform var(--mf-duration-fast) var(--mf-ease-spring);
+}
+
+.pipeline-card:hover .step-icon {
+  transform: scale(1.08) rotate(3deg);
 }
 
 .card-blue .step-icon {
@@ -277,10 +294,10 @@ const router = useRouter()
   line-height: 1.6;
 }
 
-/* 拟真小卡片填充 */
+/* 拟真小卡片填充：淡化卡片，增强融合度 */
 .mini-panel {
-  background: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-border-subtle);
+  background: color-mix(in srgb, var(--mf-bg-surface) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 25%, transparent);
   border-radius: var(--mf-radius-md);
   padding: 12px 14px;
   display: flex;
@@ -318,15 +335,23 @@ const router = useRouter()
   align-items: center;
   justify-content: space-between;
   padding-top: var(--mf-space-4);
-  border-top: 1px solid var(--mf-border-subtle);
+  border-top: 1px solid color-mix(in srgb, var(--mf-border) 30%, transparent);
   font-size: var(--mf-font-sm);
   font-weight: var(--mf-weight-semibold);
   color: var(--mf-text-primary);
   transition: color var(--mf-duration-fast) ease;
 }
 
+.footer-arrow {
+  transition: transform var(--mf-duration-fast) var(--mf-ease-spring);
+}
+
 .pipeline-card:hover .card-footer {
   color: var(--mf-primary);
+}
+
+.pipeline-card:hover .footer-arrow {
+  transform: translateX(4px);
 }
 
 .text-emerald { color: #10b981; }

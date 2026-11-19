@@ -99,16 +99,16 @@ function navigateTo(route: string): void {
 <template>
   <div class="toolkit-screen">
     <!-- 屏头 -->
-    <div class="screen-meta ws-reveal ws-delay-1">
+    <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
       <div>
-        <div class="screen-tag">Bento Toolkit</div>
+        <div class="screen-tag">03 · 算子中心 (TOOLKIT)</div>
         <h2 class="screen-title">高频 AI 算子快捷舱</h2>
         <p class="screen-desc">
           常用核心功能一触即发，无需层层翻找，精准解决当前求职痛点
         </p>
       </div>
       <div class="screen-tip">
-        <span>屏幕 04 / 04</span>
+        <span>6 HIGH-FREQ OPERATORS</span>
       </div>
     </div>
 
@@ -117,10 +117,12 @@ function navigateTo(route: string): void {
       <div
         v-for="(tool, idx) in TOOLS"
         :key="tool.id"
-        class="tool-card ws-reveal"
-        :class="`ws-delay-${(idx % 4) + 2}`"
+        v-reveal="{ delay: (idx % 3) * 80, beam: true }"
+        class="tool-card"
         @click="navigateTo(tool.route)"
       >
+        <div class="tool-glow-line" :style="{ backgroundColor: tool.color }" />
+
         <div
           class="tool-icon-box"
           :style="{
@@ -156,7 +158,7 @@ function navigateTo(route: string): void {
     </div>
 
     <!-- 底部全流程闭环指引条 -->
-    <div class="toolkit-bottom-bar ws-reveal ws-delay-4">
+    <div v-reveal="{ delay: 320, duration: 750, beam: true }" class="toolkit-bottom-bar">
       <div class="bar-left">
         <span class="bar-pulse" />
         <span class="bar-text">求职闭环就绪 · 数据实时多端同步</span>
@@ -173,11 +175,8 @@ function navigateTo(route: string): void {
 <style scoped>
 .toolkit-screen {
   width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 
 /* 屏头 */
@@ -185,19 +184,19 @@ function navigateTo(route: string): void {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 24px;
+  margin-bottom: var(--mf-space-6);
 }
 
 .screen-tag {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono, monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  padding: 4px 10px;
-  border-radius: 9999px;
+  padding: 3px 10px;
+  border-radius: var(--mf-radius-pill);
   margin-bottom: 8px;
   background: rgba(139, 92, 246, 0.12);
   border: 1px solid rgba(139, 92, 246, 0.28);
@@ -205,75 +204,82 @@ function navigateTo(route: string): void {
 }
 
 .screen-title {
-  font-size: 26px;
-  font-weight: 800;
-  color: var(--el-text-color-primary, #1e293b);
+  font-size: clamp(24px, 2.8vw, 32px);
+  font-weight: var(--mf-weight-bold);
+  color: var(--mf-text-primary);
   letter-spacing: -0.02em;
-  margin: 0 0 6px;
+  margin: 0 0 4px;
 }
 
 .screen-desc {
-  font-size: 13.5px;
-  color: var(--el-text-color-secondary, #64748b);
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-secondary);
   margin: 0;
 }
 
 .screen-tip {
-  font-family: var(--font-mono, monospace);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--el-text-color-placeholder, #94a3b8);
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--el-fill-color-lighter, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--el-border-color-lighter, rgba(255, 255, 255, 0.08));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
 }
 
 /* 算子矩阵 3×2 网格 */
 .tools-matrix {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: var(--mf-space-5);
 }
 
 .tool-card {
-  background: var(--el-bg-color-overlay, #ffffff);
-  border: 1px solid var(--el-border-color-lighter, #e2e8f0);
-  border-radius: 16px;
-  padding: 22px;
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  cursor: pointer;
   position: relative;
-  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  background: color-mix(in srgb, var(--mf-bg-surface) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
+  border-radius: var(--mf-radius-xl);
+  padding: var(--mf-space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+}
+
+.tool-glow-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  opacity: 0;
+  transition: opacity var(--mf-duration-fast) ease;
+}
+
+.tool-card:hover .tool-glow-line {
+  opacity: 1;
 }
 
 .tool-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--el-color-primary, #3b82f6);
-  box-shadow: 0 16px 32px rgba(59, 130, 246, 0.1);
-}
-
-.tool-card:hover .tool-arrow {
-  color: var(--el-color-primary, #3b82f6);
-  transform: translateX(4px);
+  border-color: var(--mf-border-strong);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.06);
 }
 
 .tool-icon-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--mf-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.25s ease;
+  transition: transform var(--mf-duration-fast) var(--mf-ease-spring);
 }
 
 .tool-card:hover .tool-icon-box {
-  transform: scale(1.08);
+  transform: scale(1.08) rotate(3deg);
 }
 
 .tool-content {
@@ -284,77 +290,63 @@ function navigateTo(route: string): void {
 .tool-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .tool-title {
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--el-text-color-primary, #1e293b);
   margin: 0;
+  font-size: 16px;
+  font-weight: var(--mf-weight-bold);
+  color: var(--mf-text-primary);
+}
+
+.tool-desc {
+  margin: 0;
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-secondary);
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tool-badge {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--mf-weight-semibold);
   padding: 2px 7px;
-  border-radius: 6px;
-  letter-spacing: 0.02em;
+  border-radius: var(--mf-radius-pill);
 }
 
-.badge-primary {
-  background: rgba(59, 130, 246, 0.12);
-  color: #3b82f6;
-}
-
-.badge-purple {
-  background: rgba(139, 92, 246, 0.12);
-  color: #8b5cf6;
-}
-
-.badge-amber {
-  background: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
-}
-
-.badge-cyan {
-  background: rgba(6, 182, 212, 0.12);
-  color: #06b6d4;
-}
-
-.badge-rose {
-  background: rgba(244, 63, 94, 0.12);
-  color: #f43f5e;
-}
-
-.badge-emerald {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-}
-
-.tool-desc {
-  font-size: 13px;
-  color: var(--el-text-color-secondary, #64748b);
-  line-height: 1.5;
-  margin: 0;
-}
+.badge-primary { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+.badge-purple { background: rgba(139, 92, 246, 0.12); color: #8b5cf6; }
+.badge-amber { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+.badge-cyan { background: rgba(6, 182, 212, 0.12); color: #06b6d4; }
+.badge-rose { background: rgba(244, 63, 94, 0.12); color: #f43f5e; }
+.badge-emerald { background: rgba(16, 185, 129, 0.12); color: #10b981; }
 
 .tool-arrow {
-  color: var(--el-text-color-placeholder, #94a3b8);
-  margin-top: 4px;
-  display: flex;
-  align-items: center;
-  transition: all 0.25s ease;
+  color: var(--mf-text-tertiary);
+  flex-shrink: 0;
+  transition: all var(--mf-duration-fast) var(--mf-ease-out);
 }
 
-/* 底部状态条 */
+.tool-card:hover .tool-arrow {
+  color: var(--mf-primary);
+  transform: translateX(3px);
+}
+
+/* 底部全流程闭环指引条 */
 .toolkit-bottom-bar {
-  margin-top: 24px;
-  padding: 14px 20px;
-  border-radius: 12px;
-  background: var(--el-fill-color-lighter, rgba(255, 255, 255, 0.04));
-  border: 1px dashed var(--el-border-color, rgba(255, 255, 255, 0.1));
+  margin-top: var(--mf-space-6);
+  padding: 16px 22px;
+  border-radius: var(--mf-radius-xl);
+  background: color-mix(in srgb, var(--mf-bg-surface) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -371,38 +363,41 @@ function navigateTo(route: string): void {
   height: 8px;
   border-radius: 50%;
   background: #10b981;
-  box-shadow: 0 0 10px #10b981;
-  animation: bar-pulse 2s infinite ease-in-out;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  animation: pulse-green 2s infinite ease-out;
 }
 
-@keyframes bar-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
+@keyframes pulse-green {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .bar-text {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--el-text-color-secondary, #64748b);
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-secondary);
+  font-weight: var(--mf-weight-medium);
 }
 
 .back-to-hero-btn {
-  background: none;
-  border: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--el-color-primary, #3b82f6);
+  padding: 8px 16px;
+  border-radius: var(--mf-radius-md);
+  background: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-border-subtle);
+  color: var(--mf-text-primary);
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-semibold);
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: background 0.2s;
+  transition: all var(--mf-duration-fast) ease;
 }
 
 .back-to-hero-btn:hover {
-  background: rgba(59, 130, 246, 0.1);
+  background: var(--mf-glass-tint);
+  border-color: var(--mf-border-strong);
+  color: var(--mf-primary);
 }
 
 @media (max-width: 1024px) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 
 import type { AiEngineStatus } from '@mindforge/shared'
 
@@ -9,6 +9,7 @@ import { resumeApi } from '@/api/resume'
 import { systemApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 
+import WorkspaceDifferentiatorScreen from './workspace/WorkspaceDifferentiatorScreen.vue'
 import WorkspaceHeroScreen from './workspace/WorkspaceHeroScreen.vue'
 import WorkspacePipelineScreen from './workspace/WorkspacePipelineScreen.vue'
 import WorkspaceRadarScreen from './workspace/WorkspaceRadarScreen.vue'
@@ -35,52 +36,35 @@ const stats = reactive({
   averageScore: null as number | null,
 })
 
-/* ========== 全屏 4 幕定义与状态控制 ========== */
+/* ========== 5 核心业务板块定义与指示器状态控制 ========== */
 
 const SCREENS = [
-  { id: 'screen-hero', label: '智能指挥舱', tag: '01' },
-  { id: 'screen-pipeline', label: '3步通关链路', tag: '02' },
-  { id: 'screen-radar', label: '全景战况雷达', tag: '03' },
-  { id: 'screen-toolkit', label: '高频算子矩阵', tag: '04' },
+  { id: 'section-hero', label: '智能指挥舱', tag: '01' },
+  { id: 'section-pipeline', label: '求职核心链路', tag: '02' },
+  { id: 'section-radar', label: '全景战况雷达', tag: '03' },
+  { id: 'section-toolkit', label: '高频算子矩阵', tag: '04' },
+  { id: 'section-diff', label: '平台核心优势', tag: '05' },
 ]
 
 const activeScreen = ref(0)
-const fullpageContainer = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | null = null
 
-const BG_ACCENTS = [
-  'radial-gradient(circle at 50% 15%, rgba(59, 130, 246, 0.12) 0%, transparent 60%)',
-  'radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.12) 0%, transparent 60%)',
-  'radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.11) 0%, transparent 60%)',
-  'radial-gradient(circle at 50% 80%, rgba(245, 158, 11, 0.10) 0%, transparent 60%)',
-]
-
-const currentBg = computed(() => BG_ACCENTS[activeScreen.value] || BG_ACCENTS[0])
-
 function scrollToScreen(index: number): void {
-  const target = document.getElementById(`workspace-screen-${index}`)
+  const target = document.getElementById(`workspace-section-${index}`)
   if (target) {
-    target.scrollIntoView({ behavior: 'smooth' })
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     activeScreen.value = index
   }
 }
 
 onMounted(async () => {
-  // 调整外层 UserLayout 主视口为无边距全屏滚动模式
-  const mainEl = document.querySelector('.layout__main') as HTMLElement | null
-  if (mainEl) {
-    mainEl.style.padding = '0'
-    mainEl.style.overflow = 'hidden'
-  }
-
-  // 监听分屏切入视口并自动点亮动画
+  // 视口激活监听：自然滚动时智能点亮右侧浮动导航胶囊
   observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add('is-active')
           const id = entry.target.id
-          const idx = parseInt(id.replace('workspace-screen-', ''), 10)
+          const idx = parseInt(id.replace('workspace-section-', ''), 10)
           if (!isNaN(idx)) {
             activeScreen.value = idx
           }
@@ -88,19 +72,13 @@ onMounted(async () => {
       })
     },
     {
-      root: fullpageContainer.value,
-      threshold: 0.35,
+      rootMargin: '-15% 0px -50% 0px',
+      threshold: 0.1,
     },
   )
 
-  const screenEls = document.querySelectorAll('.ws-screen')
-  screenEls.forEach((el) => observer?.observe(el))
-
-  // 第一屏默认激活
-  const firstScreen = document.getElementById('workspace-screen-0')
-  if (firstScreen) {
-    firstScreen.classList.add('is-active')
-  }
+  const sectionEls = document.querySelectorAll('.ws-section')
+  sectionEls.forEach((el) => observer?.observe(el))
 
   // 并行加载首页统计数据
   try {
@@ -147,38 +125,33 @@ onUnmounted(() => {
     observer.disconnect()
     observer = null
   }
-  const mainEl = document.querySelector('.layout__main') as HTMLElement | null
-  if (mainEl) {
-    mainEl.style.padding = ''
-    mainEl.style.overflow = ''
-  }
 })
 </script>
 
 <template>
   <div class="workspace-page">
-    <!-- 流动渐变光晕背景 -->
-    <div
-      class="ws-ambient-bg"
-      :style="{ backgroundImage: currentBg }"
-    />
+    <!-- 全屏边缘环境极光与全局科技网格 (全视口铺满，彻底消除左右边缘空白无色) -->
+    <div class="ws-edge-backdrop" aria-hidden="true">
+      <div class="ws-edge-aura ws-edge-aura--top" />
+      <div class="ws-edge-aura ws-edge-aura--left" />
+      <div class="ws-edge-aura ws-edge-aura--right" />
+      <div class="ws-edge-aura ws-edge-aura--bottom" />
+      <div class="ws-edge-grid" />
+    </div>
 
-    <!-- 右侧屏幕快速导航指示器 -->
+    <!-- 右侧屏幕快速导航指示器（无感浮动，不劫持滚轮） -->
     <WorkspaceScreenIndicator
       :active-screen="activeScreen"
       :screens="SCREENS"
       @select="scrollToScreen"
     />
 
-    <!-- 全屏分屏吸附主容器 -->
-    <main
-      ref="fullpageContainer"
-      class="ws-fullpage"
-    >
-      <!-- Screen 0: 智能指挥舱 -->
+    <!-- 官网级流式排版主容器：拉大板块间距，呈现每页一个组件的恢弘舞台感 -->
+    <main class="ws-container">
+      <!-- Section 0: 智能指挥舱 -->
       <section
-        id="workspace-screen-0"
-        class="ws-screen"
+        id="workspace-section-0"
+        class="ws-section"
       >
         <WorkspaceHeroScreen
           :ai-status="aiStatus"
@@ -187,34 +160,42 @@ onUnmounted(() => {
         />
       </section>
 
-      <!-- Screen 1: 求职核心链路演播厅 -->
+      <!-- Section 1: 求职核心链路演播厅 -->
       <section
-        id="workspace-screen-1"
-        class="ws-screen"
+        id="workspace-section-1"
+        class="ws-section"
       >
         <WorkspacePipelineScreen
           :stats="stats"
         />
       </section>
 
-      <!-- Screen 2: 全景战况雷达 -->
+      <!-- Section 2: 全景战况雷达 -->
       <section
-        id="workspace-screen-2"
-        class="ws-screen"
+        id="workspace-section-2"
+        class="ws-section"
       >
         <WorkspaceRadarScreen
           :stats="stats"
         />
       </section>
 
-      <!-- Screen 3: 高频 AI 算子快捷舱 -->
+      <!-- Section 3: 高频 AI 算子快捷舱 -->
       <section
-        id="workspace-screen-3"
-        class="ws-screen"
+        id="workspace-section-3"
+        class="ws-section"
       >
         <WorkspaceToolkitScreen
           @navigate="scrollToScreen"
         />
+      </section>
+
+      <!-- Section 4: 平台优势与差异化背书 -->
+      <section
+        id="workspace-section-4"
+        class="ws-section"
+      >
+        <WorkspaceDifferentiatorScreen />
       </section>
     </main>
   </div>
@@ -224,107 +205,146 @@ onUnmounted(() => {
 .workspace-page {
   position: relative;
   width: 100%;
-  height: calc(100vh - 60px);
-  overflow: hidden;
+  min-height: 100%;
+  overflow-x: hidden;
 }
 
-/* 流动光晕底色 */
-.ws-ambient-bg {
-  position: fixed;
-  inset: 60px 0 0 0;
+/* 全屏边缘环境极光与全局科技网格 */
+.ws-edge-backdrop {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  overflow: hidden;
   z-index: 0;
-  transition: background-image 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* 全屏吸附滚动容器 */
-.ws-fullpage {
+/* 顶部穹顶极光：横跨整屏全宽 */
+.ws-edge-aura--top {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140vw;
+  height: 520px;
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 20%,
+    color-mix(in srgb, var(--mf-primary) 22%, transparent) 0%,
+    rgba(139, 92, 246, 0.16) 42%,
+    transparent 75%
+  );
+  filter: blur(40px);
+}
+
+/* 左侧边缘环境光晕（彻底浸润左边空白边缘，消除色差） */
+.ws-edge-aura--left {
+  position: absolute;
+  top: 6%;
+  left: -12vw;
+  width: 48vw;
+  height: 90vh;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(96, 165, 250, 0.22) 0%,
+    rgba(139, 92, 246, 0.12) 48%,
+    transparent 72%
+  );
+  filter: blur(80px);
+}
+
+/* 右侧边缘环境光晕（彻底浸润右边空白边缘，消除色差） */
+.ws-edge-aura--right {
+  position: absolute;
+  top: 18%;
+  right: -12vw;
+  width: 50vw;
+  height: 95vh;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(167, 139, 250, 0.22) 0%,
+    rgba(59, 130, 246, 0.12) 48%,
+    transparent 72%
+  );
+  filter: blur(80px);
+}
+
+/* 下半部分环境光晕 */
+.ws-edge-aura--bottom {
+  position: absolute;
+  bottom: 8%;
+  left: 10%;
+  width: 60vw;
+  height: 70vh;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.14) 0%,
+    rgba(6, 182, 212, 0.10) 45%,
+    transparent 70%
+  );
+  filter: blur(85px);
+}
+
+/* 全宽透视微网格：从左至右完全铺满屏幕边缘 */
+.ws-edge-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--mf-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--mf-border) 45%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 95% 85% at 50% 15%, #000 25%, transparent 88%);
+  -webkit-mask-image: radial-gradient(ellipse 95% 85% at 50% 15%, #000 25%, transparent 88%);
+  opacity: 0.65;
+}
+
+/* 官网级流式排版主容器：拉大板块间距，呈现每页一个组件的恢弘舞台感 */
+.ws-container {
   position: relative;
   z-index: 10;
-  width: 100%;
-  height: 100%;
-  overflow-y: scroll;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 32px var(--mf-space-6) 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 130px; /* 大幅调大模块间距，赋予每屏从容呼吸空间 */
 }
 
-.ws-fullpage::-webkit-scrollbar {
-  width: 6px;
-}
-
-.ws-fullpage::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.3);
-  border-radius: 9999px;
-}
-
-/* 独立幕 (Screen) */
-.ws-screen {
+/* 业务板块与平滑锚点：每屏独立舞台感 */
+.ws-section {
   position: relative;
   width: 100%;
-  height: calc(100vh - 60px);
-  min-height: calc(100vh - 60px);
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  min-height: calc(100vh - 120px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
+  scroll-margin-top: 36px;
   box-sizing: border-box;
-  padding: 40px 60px;
 }
-
-/* 渐进浮现动效（通过 is-active 激活动画阶梯） */
-:deep(.ws-reveal) {
-  opacity: 0;
-  transform: translateY(22px) scale(0.985);
-  filter: blur(6px);
-  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.75s cubic-bezier(0.16, 1, 0.3, 1),
-              filter 0.75s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform, filter;
-}
-
-:deep(.ws-screen.is-active .ws-reveal) {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
-}
-
-:deep(.ws-delay-1) { transition-delay: 0.05s; }
-:deep(.ws-delay-2) { transition-delay: 0.16s; }
-:deep(.ws-delay-3) { transition-delay: 0.28s; }
-:deep(.ws-delay-4) { transition-delay: 0.42s; }
-:deep(.ws-delay-5) { transition-delay: 0.56s; }
 
 /* 无障碍与屏幕降级响应 */
 @media (prefers-reduced-motion: reduce) {
-  .ws-fullpage {
+  .ws-section {
     scroll-behavior: auto;
-  }
-  :deep(.ws-reveal) {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-    transition: none !important;
   }
 }
 
-@media (max-height: 720px), (max-width: 1024px) {
-  .workspace-page {
-    height: auto;
-    overflow: visible;
+@media (max-width: 1024px) {
+  .ws-container {
+    padding: 24px var(--mf-space-5) 80px;
+    gap: 80px;
   }
-  .ws-fullpage {
-    scroll-snap-type: none;
-    height: auto;
-    overflow-y: visible;
-  }
-  .ws-screen {
-    height: auto;
+  .ws-section {
     min-height: auto;
-    padding: 60px 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ws-container {
+    padding: 16px var(--mf-space-4) 60px;
+    gap: 60px;
   }
 }
 </style>

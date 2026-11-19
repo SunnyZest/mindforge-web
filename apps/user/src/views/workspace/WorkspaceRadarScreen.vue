@@ -31,23 +31,27 @@ const conversionRate = computed(() => {
 <template>
   <div class="radar-screen">
     <!-- 屏头 -->
-    <div class="screen-meta ws-reveal ws-delay-1">
+    <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
       <div>
-        <div class="screen-tag radar-tag">Intelligence Radar</div>
+        <div class="screen-tag radar-tag">02 · 战况雷达 (RADAR)</div>
         <h2 class="screen-title">全景求职战况雷达</h2>
         <p class="screen-desc">
           实时掌握投递漏斗转化、面试表现波动与高频失分薄弱领域
         </p>
       </div>
       <div class="screen-tip">
-        <span>数据态势 03 / 04</span>
+        <span>BENTO RADAR</span>
       </div>
     </div>
 
     <!-- Bento Grid 便当盒网格 -->
     <div class="bento-grid">
       <!-- 卡 1: 投递全流程漏斗 (跨 2 列) -->
-      <div class="bento-card col-span-2 ws-reveal ws-delay-2" @click="router.push('/jobs?view=kanban')">
+      <div
+        v-reveal="{ delay: 80, beam: true }"
+        class="bento-card col-span-2"
+        @click="router.push('/jobs?view=kanban')"
+      >
         <div class="bento-header">
           <div>
             <div class="bento-label">投递全流程转化漏斗</div>
@@ -56,13 +60,13 @@ const conversionRate = computed(() => {
               <span class="bento-unit">个岗位推进中</span>
             </div>
           </div>
-          <span class="bento-badge badge-blue">转化率 {{ conversionRate }}</span>
+          <span class="bento-badge badge-blue">综合转化率 {{ conversionRate }}</span>
         </div>
 
         <div class="funnel-container">
           <div class="funnel-labels">
             <span>投递进行 ({{ stats.appliedCount }})</span>
-            <span>面试中 ({{ stats.interviewingCount }})</span>
+            <span>面试推进 ({{ stats.interviewingCount }})</span>
             <span>已获 Offer ({{ stats.offerCount }})</span>
           </div>
           <div class="funnel-track">
@@ -74,7 +78,11 @@ const conversionRate = computed(() => {
       </div>
 
       <!-- 卡 2: 简历底座版本 -->
-      <div class="bento-card ws-reveal ws-delay-2" @click="router.push('/resumes')">
+      <div
+        v-reveal="{ delay: 160, beam: true }"
+        class="bento-card"
+        @click="router.push('/resumes')"
+      >
         <div class="bento-header">
           <div class="bento-label">简历底座版本</div>
           <span class="bento-badge badge-blue">已就绪</span>
@@ -87,7 +95,11 @@ const conversionRate = computed(() => {
       </div>
 
       <!-- 卡 3: 追踪职位看板 -->
-      <div class="bento-card ws-reveal ws-delay-3" @click="router.push('/jobs?view=kanban')">
+      <div
+        v-reveal="{ delay: 240, beam: true }"
+        class="bento-card"
+        @click="router.push('/jobs?view=kanban')"
+      >
         <div class="bento-header">
           <div class="bento-label">关注追踪职位</div>
           <span class="bento-badge badge-purple">动态更新</span>
@@ -100,7 +112,11 @@ const conversionRate = computed(() => {
       </div>
 
       <!-- 卡 4: 待攻克错题本 -->
-      <div class="bento-card ws-reveal ws-delay-3" @click="router.push('/interviews?view=mistakes')">
+      <div
+        v-reveal="{ delay: 300, beam: true }"
+        class="bento-card"
+        @click="router.push('/interviews?view=mistakes')"
+      >
         <div class="bento-header">
           <div class="bento-label">待攻克错题分类</div>
           <span class="bento-badge badge-rose">建议重练</span>
@@ -113,7 +129,11 @@ const conversionRate = computed(() => {
       </div>
 
       <!-- 卡 5: 已获 Offer 意向 -->
-      <div class="bento-card ws-reveal ws-delay-4" @click="router.push('/offers')">
+      <div
+        v-reveal="{ delay: 360, beam: true }"
+        class="bento-card"
+        @click="router.push('/offers')"
+      >
         <div class="bento-header">
           <div class="bento-label">已获 Offer 意向</div>
           <span class="bento-badge badge-emerald">五维对比</span>
@@ -126,7 +146,11 @@ const conversionRate = computed(() => {
       </div>
 
       <!-- 卡 6: 官方大厂智库联合索引 (跨 2 列) -->
-      <div class="bento-card col-span-2 ws-reveal ws-delay-4" @click="router.push('/knowledge')">
+      <div
+        v-reveal="{ delay: 420, beam: true }"
+        class="bento-card col-span-2"
+        @click="router.push('/knowledge')"
+      >
         <div class="bento-header">
           <div>
             <div class="bento-label">官方智库与私域笔记联动</div>
@@ -150,7 +174,6 @@ const conversionRate = computed(() => {
 .radar-screen {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   width: 100%;
 }
 
@@ -181,7 +204,7 @@ const conversionRate = computed(() => {
 
 .screen-title {
   margin: 0 0 4px;
-  font-size: clamp(24px, 2.8vw, 34px);
+  font-size: clamp(24px, 2.8vw, 32px);
   font-weight: var(--mf-weight-bold);
   letter-spacing: -0.02em;
   color: var(--mf-text-primary);
@@ -207,8 +230,9 @@ const conversionRate = computed(() => {
 }
 
 .bento-card {
-  background: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
+  position: relative;
+  background: color-mix(in srgb, var(--mf-bg-surface) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
   border-radius: var(--mf-radius-xl);
   padding: var(--mf-space-5);
   display: flex;
@@ -218,13 +242,15 @@ const conversionRate = computed(() => {
   -webkit-backdrop-filter: blur(14px);
   cursor: pointer;
   transition: all var(--mf-duration-fast) var(--mf-ease-out);
-  min-height: 180px;
+  min-height: 175px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
 }
 
 .bento-card:hover {
   border-color: var(--mf-border-strong);
   transform: translateY(-4px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
 }
 
 .bento-card.col-span-2 {
@@ -251,21 +277,8 @@ const conversionRate = computed(() => {
   margin-top: 4px;
 }
 
-.bento-badge {
-  font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-  padding: 2px 8px;
-  border-radius: var(--mf-radius-pill);
-}
-
-.badge-blue { background: rgba(59, 130, 246, 0.14); color: #3b82f6; }
-.badge-purple { background: rgba(139, 92, 246, 0.14); color: #8b5cf6; }
-.badge-emerald { background: rgba(16, 185, 129, 0.14); color: #10b981; }
-.badge-rose { background: rgba(244, 63, 94, 0.14); color: #f43f5e; }
-.badge-cyan { background: rgba(6, 182, 212, 0.14); color: #06b6d4; }
-
 .bento-num {
-  font-size: 38px;
+  font-size: 32px;
   font-weight: var(--mf-weight-bold);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   line-height: 1.1;
@@ -273,22 +286,59 @@ const conversionRate = computed(() => {
 }
 
 .bento-unit {
-  font-size: var(--mf-font-xs);
+  font-size: 13px;
   font-weight: var(--mf-weight-normal);
   color: var(--mf-text-tertiary);
-  margin-left: 3px;
+  margin-left: 6px;
 }
 
 .bento-caption {
-  font-size: 12px;
+  font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
+}
+
+.bento-badge {
+  font-size: 11px;
+  font-weight: var(--mf-weight-semibold);
+  padding: 3px 9px;
+  border-radius: var(--mf-radius-pill);
+}
+
+.badge-blue {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--mf-primary);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+}
+
+.badge-purple {
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.badge-rose {
+  background: rgba(244, 63, 94, 0.1);
+  color: #f43f5e;
+  border: 1px solid rgba(244, 63, 94, 0.25);
+}
+
+.badge-emerald {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge-cyan {
+  background: rgba(6, 182, 212, 0.1);
+  color: #06b6d4;
+  border: 1px solid rgba(6, 182, 212, 0.25);
 }
 
 /* 漏斗条 */
 .funnel-container {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-top: var(--mf-space-3);
 }
 
@@ -301,40 +351,51 @@ const conversionRate = computed(() => {
 
 .funnel-track {
   height: 8px;
-  border-radius: 4px;
-  background: var(--mf-border-subtle);
-  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--mf-bg-surface) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 20%, transparent);
   display: flex;
+  overflow: hidden;
+  gap: 2px;
 }
 
 .funnel-seg {
   height: 100%;
+  border-radius: 9999px;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .seg-blue { background: #3b82f6; }
 .seg-purple { background: #8b5cf6; }
 .seg-emerald { background: #10b981; }
 
+/* 标签云簇 */
 .tags-cluster {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: var(--mf-space-3);
+  margin-top: 10px;
 }
 
 .tag-chip {
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: var(--mf-radius-sm);
-  background: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-border-subtle);
+  font-size: 12px;
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--mf-bg-surface) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 25%, transparent);
+  border-radius: var(--mf-radius-pill);
   color: var(--mf-text-secondary);
+  transition: all var(--mf-duration-fast) ease;
+}
+
+.bento-card:hover .tag-chip {
+  border-color: var(--mf-border-strong);
+  color: var(--mf-text-primary);
 }
 
 .text-primary { color: #3b82f6; }
 .text-purple { color: #8b5cf6; }
-.text-emerald { color: #10b981; }
 .text-rose { color: #f43f5e; }
+.text-emerald { color: #10b981; }
 
 @media (max-width: 1024px) {
   .bento-grid {

@@ -26,7 +26,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const userName = computed(() => {
-  return auth.user?.nickname || auth.user?.username || '求职者'
+  return auth.user?.nickname || auth.user?.username || '求职探索者'
 })
 
 const greeting = computed(() => {
@@ -60,10 +60,10 @@ function onSummonAgent(prompt?: string): void {
 </script>
 
 <template>
-  <div class="hero-screen">
+  <header class="hero-screen">
     <div class="hero-screen__left">
       <!-- 引擎状态胶囊 -->
-      <div class="hero-badge-row ws-reveal ws-delay-1">
+      <div v-reveal="{ delay: 0, duration: 700 }" class="hero-badge-row">
         <div class="pulse-badge" :class="`pulse-badge--${currentAiMeta.tone}`">
           <span class="pulse-dot" />
           {{ currentAiMeta.label }}
@@ -71,9 +71,13 @@ function onSummonAgent(prompt?: string): void {
       </div>
 
       <!-- 主标题区 -->
-      <div class="hero-title-group ws-reveal ws-delay-2">
+      <div v-reveal="{ delay: 120, duration: 750 }" class="hero-title-group">
         <h1 class="hero-title">
-          {{ greeting }}，<span class="user-gradient">{{ userName }}</span>
+          <span class="mf-line-mask">
+            <span class="mf-line-rise" style="--mf-rise-delay: 80ms">
+              {{ greeting }}，<span class="user-gradient">{{ userName }}</span>
+            </span>
+          </span>
         </h1>
         <p class="hero-subtitle">
           简历、职位、面试、知识库与求职 Agent —— 把求职全流程收进一条高效智能闭环。
@@ -81,20 +85,20 @@ function onSummonAgent(prompt?: string): void {
       </div>
 
       <!-- 行动呼吁按钮组 -->
-      <div class="hero-actions ws-reveal ws-delay-3">
+      <div v-reveal="{ delay: 220, duration: 750 }" class="hero-actions">
         <button type="button" class="btn-agent-summon" @click="onSummonAgent()">
           <el-icon class="btn-icon"><MagicStick /></el-icon>
           <span>召唤求职 Agent</span>
         </button>
 
         <button type="button" class="btn-flow" @click="emit('navigate', 1)">
-          <span>进入核心流程</span>
+          <span>探索求职链路</span>
           <el-icon><ArrowRight /></el-icon>
         </button>
       </div>
 
       <!-- 智能推荐意图气泡 -->
-      <div class="hero-intent-box ws-reveal ws-delay-4">
+      <div v-reveal="{ delay: 300, duration: 780, beam: true }" class="hero-intent-box">
         <div class="intent-text">
           <span class="intent-sparkle">💡</span>
           <span class="intent-msg">推荐意图：“复盘我的面试薄弱项，帮我出一份本周冲刺计划”</span>
@@ -110,7 +114,7 @@ function onSummonAgent(prompt?: string): void {
     </div>
 
     <!-- 右侧：备战实力仪表盘 -->
-    <div class="hero-screen__right ws-reveal ws-delay-3">
+    <div v-reveal="{ delay: 240, duration: 780, beam: true }" class="hero-screen__right">
       <div class="cockpit-card">
         <div class="cockpit-glow" />
         <div class="cockpit-header">
@@ -159,22 +163,33 @@ function onSummonAgent(prompt?: string): void {
         </div>
       </div>
     </div>
-  </div>
+  </header>
 </template>
 
 <style scoped>
 .hero-screen {
+  position: relative;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: var(--mf-space-8);
   align-items: center;
   width: 100%;
+  min-height: calc(100vh - 140px);
+  padding: 32px 0;
+  box-sizing: border-box;
 }
 
 .hero-screen__left {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-5);
+}
+
+.hero-screen__right {
+  position: relative;
+  z-index: 1;
 }
 
 .hero-badge-row {
@@ -240,7 +255,7 @@ function onSummonAgent(prompt?: string): void {
 
 .hero-title {
   margin: 0;
-  font-size: clamp(32px, 3.6vw, 48px);
+  font-size: clamp(32px, 3.6vw, 46px);
   font-weight: var(--mf-weight-bold);
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -303,17 +318,19 @@ function onSummonAgent(prompt?: string): void {
   gap: 8px;
   padding: 13px 22px;
   border-radius: var(--mf-radius-md);
-  background: var(--mf-glass-card);
-  border: 1px solid var(--mf-border-subtle);
+  background: color-mix(in srgb, var(--mf-bg-surface) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 45%, transparent);
   color: var(--mf-text-primary);
   font-size: var(--mf-font-base);
   font-weight: var(--mf-weight-medium);
   cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: all var(--mf-duration-fast) var(--mf-ease-out);
 }
 
 .btn-flow:hover {
-  background: var(--mf-glass-tint);
+  background: color-mix(in srgb, var(--mf-bg-surface) 75%, transparent);
   border-color: var(--mf-border-strong);
   transform: translateY(-2px);
 }
@@ -324,12 +341,14 @@ function onSummonAgent(prompt?: string): void {
   justify-content: space-between;
   gap: var(--mf-space-3);
   padding: 12px 18px;
-  background: rgba(59, 130, 246, 0.05);
-  border: 1px dashed rgba(59, 130, 246, 0.3);
+  background: color-mix(in srgb, var(--mf-primary) 5%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--mf-primary) 32%, transparent);
   border-radius: var(--mf-radius-md);
   font-size: var(--mf-font-xs);
   color: var(--mf-text-secondary);
   max-width: 620px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .intent-text {
@@ -337,6 +356,10 @@ function onSummonAgent(prompt?: string): void {
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.intent-sparkle {
+  font-size: 14px;
 }
 
 .intent-msg {
@@ -361,17 +384,24 @@ function onSummonAgent(prompt?: string): void {
   text-decoration: underline;
 }
 
-/* 右侧实力仪表盘 */
+/* 右侧实力仪表盘：淡化卡片边界，增强与背景融合度 */
 .cockpit-card {
   position: relative;
-  background: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
+  background: color-mix(in srgb, var(--mf-bg-surface) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
   border-radius: var(--mf-radius-xl);
   padding: var(--mf-space-6);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
   overflow: hidden;
+  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.cockpit-card:hover {
+  border-color: var(--mf-border-strong);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
 }
 
 .cockpit-glow {
@@ -417,8 +447,8 @@ function onSummonAgent(prompt?: string): void {
 }
 
 .cockpit-box {
-  background: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-border-subtle);
+  background: color-mix(in srgb, var(--mf-bg-surface) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 25%, transparent);
   border-radius: var(--mf-radius-lg);
   padding: var(--mf-space-4);
   transition: all var(--mf-duration-fast) var(--mf-ease-out);
@@ -426,6 +456,7 @@ function onSummonAgent(prompt?: string): void {
 
 .cockpit-box:hover {
   border-color: var(--mf-border-strong);
+  background: color-mix(in srgb, var(--mf-bg-surface) 50%, transparent);
   transform: translateY(-2px);
 }
 
@@ -458,6 +489,7 @@ function onSummonAgent(prompt?: string): void {
   .hero-screen {
     grid-template-columns: 1fr;
     gap: var(--mf-space-6);
+    padding: 32px 0 16px;
   }
 }
 </style>

@@ -140,55 +140,63 @@ onMounted(loadData)
 
 <template>
   <div v-loading="loading" class="kanban-wrapper">
-    <!-- ---------- 顶部统计指标看板 ---------- -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--blue">
+    <!-- ---------- 顶部统计指标通栏 (统一整体，杜绝上下错位盒子感) ---------- -->
+    <section class="stats-strip">
+      <div class="stat-item">
+        <div class="stat-item__icon stat-item__icon--blue">
           <el-icon><Briefcase /></el-icon>
         </div>
-        <div class="stat-card__body">
-          <span class="stat-card__label">总追踪职位</span>
-          <strong class="stat-card__val">{{ stats.totalTracked }}</strong>
+        <div class="stat-item__body">
+          <span class="stat-item__label">总追踪职位</span>
+          <strong class="stat-item__val">{{ stats.totalTracked }}</strong>
         </div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--cyan">
+      <div class="stat-divider" />
+
+      <div class="stat-item">
+        <div class="stat-item__icon stat-item__icon--cyan">
           <el-icon><Promotion /></el-icon>
         </div>
-        <div class="stat-card__body">
-          <span class="stat-card__label">推进投递中</span>
-          <strong class="stat-card__val">{{ stats.appliedCount }}</strong>
+        <div class="stat-item__body">
+          <span class="stat-item__label">推进投递中</span>
+          <strong class="stat-item__val">{{ stats.appliedCount }}</strong>
         </div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--purple">
+      <div class="stat-divider" />
+
+      <div class="stat-item">
+        <div class="stat-item__icon stat-item__icon--purple">
           <el-icon><ChatDotRound /></el-icon>
         </div>
-        <div class="stat-card__body">
-          <span class="stat-card__label">面试进行中</span>
-          <strong class="stat-card__val">{{ stats.interviewingCount }}</strong>
+        <div class="stat-item__body">
+          <span class="stat-item__label">面试进行中</span>
+          <strong class="stat-item__val">{{ stats.interviewingCount }}</strong>
         </div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--green">
+      <div class="stat-divider" />
+
+      <div class="stat-item">
+        <div class="stat-item__icon stat-item__icon--green">
           <el-icon><Trophy /></el-icon>
         </div>
-        <div class="stat-card__body">
-          <span class="stat-card__label">已获 Offer</span>
-          <strong class="stat-card__val stat-card__val--green">{{ stats.offerCount }}</strong>
+        <div class="stat-item__body">
+          <span class="stat-item__label">已获 Offer</span>
+          <strong class="stat-item__val stat-item__val--green">{{ stats.offerCount }}</strong>
         </div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--orange">
+      <div class="stat-divider" />
+
+      <div class="stat-item">
+        <div class="stat-item__icon stat-item__icon--orange">
           <el-icon><Calendar /></el-icon>
         </div>
-        <div class="stat-card__body">
-          <span class="stat-card__label">7天内待面日程</span>
-          <strong class="stat-card__val stat-card__val--orange">
+        <div class="stat-item__body">
+          <span class="stat-item__label">7天内待面日程</span>
+          <strong class="stat-item__val stat-item__val--orange">
             {{ stats.upcomingScheduleCount }}
           </strong>
         </div>
@@ -350,80 +358,98 @@ onMounted(loadData)
   width: 100%;
 }
 
-/* ---------- 统计指标行 ---------- */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--mf-space-3);
-}
-
-.stat-card {
+/* ---------- 顶部统计指标通栏 (统一横向通栏，消除错位上下盒子感) ---------- */
+.stats-strip {
   display: flex;
-  gap: var(--mf-space-3);
   align-items: center;
-  padding: var(--mf-space-3) var(--mf-space-4);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-md);
+  justify-content: space-between;
+  padding: 12px 24px;
+  background-color: color-mix(in srgb, var(--mf-bg-surface) 48%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 40%, transparent);
+  border-radius: var(--mf-radius-lg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+  width: 100%;
 }
 
-.stat-card__icon {
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-divider {
+  width: 1px;
+  height: 28px;
+  background-color: color-mix(in srgb, var(--mf-border) 40%, transparent);
+  margin: 0 var(--mf-space-3);
+  flex-shrink: 0;
+}
+
+.stat-item__icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
   border-radius: var(--mf-radius-md);
 }
 
-.stat-card__icon--blue {
+.stat-item__icon--blue {
   color: #2563eb;
   background-color: rgba(37, 99, 235, 0.1);
 }
 
-.stat-card__icon--cyan {
+.stat-item__icon--cyan {
   color: #0891b2;
   background-color: rgba(8, 145, 178, 0.1);
 }
 
-.stat-card__icon--purple {
+.stat-item__icon--purple {
   color: #7c3aed;
   background-color: rgba(124, 58, 237, 0.1);
 }
 
-.stat-card__icon--green {
+.stat-item__icon--green {
   color: #16a34a;
   background-color: rgba(22, 163, 74, 0.12);
 }
 
-.stat-card__icon--orange {
+.stat-item__icon--orange {
   color: #ea580c;
   background-color: rgba(234, 88, 12, 0.1);
 }
 
-.stat-card__body {
+.stat-item__body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.stat-card__label {
-  font-size: var(--mf-font-xs);
+.stat-item__label {
+  font-size: 11px;
   color: var(--mf-text-tertiary);
+  white-space: nowrap;
 }
 
-.stat-card__val {
-  font-size: var(--mf-font-xl);
-  font-weight: 600;
+.stat-item__val {
+  font-size: 20px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--mf-text-primary);
+  line-height: 1.1;
 }
 
-.stat-card__val--green {
+.stat-item__val--green {
   color: #16a34a;
 }
 
-.stat-card__val--orange {
+.stat-item__val--orange {
   color: #ea580c;
 }
 
@@ -441,10 +467,13 @@ onMounted(loadData)
   flex: 0 0 280px;
   flex-direction: column;
   min-height: 460px;
-  background-color: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-glass-border-soft);
+  background-color: color-mix(in srgb, var(--mf-bg-surface) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
   border-radius: var(--mf-radius-lg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   overflow: hidden;
+  transition: all var(--mf-duration-fast) ease;
 }
 
 .column__head {
@@ -521,16 +550,17 @@ onMounted(loadData)
   flex-direction: column;
   gap: var(--mf-space-2);
   padding: var(--mf-space-3);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
+  background-color: color-mix(in srgb, var(--mf-bg-surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
   border-radius: var(--mf-radius-md);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease;
 }
 
 .k-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  border-color: var(--mf-border-strong);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
 }
 
 .k-card__top {

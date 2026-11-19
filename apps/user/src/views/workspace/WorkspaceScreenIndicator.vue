@@ -70,12 +70,13 @@ const emit = defineEmits<{
   transition: all 0.25s ease;
   white-space: nowrap;
   pointer-events: none;
-  background: var(--mf-glass-card);
+  background: color-mix(in srgb, var(--mf-bg-surface) 65%, transparent);
   padding: 4px 10px;
   border-radius: var(--mf-radius-pill);
-  border: 1px solid var(--mf-border-subtle);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--mf-border) 40%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .ws-indicator__tag {

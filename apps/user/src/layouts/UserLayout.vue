@@ -486,7 +486,7 @@ async function onCommand(command: string): Promise<void> {
 
 .layout__main:has(.workspace-page) {
   padding: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 /* 窄屏：隐藏导航文字只留图标，别让顶栏挤爆 */
