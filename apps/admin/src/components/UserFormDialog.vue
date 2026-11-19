@@ -46,15 +46,34 @@ const rules = computed<FormRules<typeof form>>(() => ({
     ? []
     : [
         { required: true, message: '请输入用户名', trigger: 'blur' },
-        { min: 3, max: 20, message: '长度 3~20 位', trigger: 'blur' },
+        {
+          pattern: /^[a-zA-Z0-9_\u4e00-\u9fa5]{3,20}$/,
+          message: '用户名需为 3~20 位汉字、英文字母、数字或下划线',
+          trigger: 'blur',
+        },
       ],
   password: isEdit.value
     ? []
     : [
         { required: true, message: '请输入初始密码', trigger: 'blur' },
-        { min: 6, max: 32, message: '长度 6~32 位', trigger: 'blur' },
+        { min: 6, max: 64, message: '密码长度需在 6~64 位之间', trigger: 'blur' },
+        { pattern: /^\S+$/, message: '密码不能包含空格', trigger: 'blur' },
       ],
-  email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
+  nickname: [{ max: 32, message: '昵称最长 32 个字符', trigger: 'blur' }],
+  email: [
+    {
+      pattern: /^$|^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,64}$/,
+      message: '邮箱格式不正确（如 user@example.com）',
+      trigger: 'blur',
+    },
+  ],
+  phone: [
+    {
+      pattern: /^$|^1[3-9]\d{9}$/,
+      message: '手机号格式不正确（需为 11 位中国大陆手机号）',
+      trigger: 'blur',
+    },
+  ],
 }))
 
 // 每次打开时回填 —— 不这么做的话，上次编辑的残留会带进下一次

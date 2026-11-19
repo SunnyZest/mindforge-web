@@ -22,15 +22,20 @@ const form = reactive({ email: '', code: '', newPassword: '', confirm: '' })
 const rules: FormRules<typeof form> = {
   email: [
     { required: true, message: '请输入注册邮箱', trigger: 'blur' },
-    { type: 'email', message: '邮箱格式不正确', trigger: 'blur' },
+    {
+      pattern: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,64}$/,
+      message: '请输入正确的邮箱格式（如 user@example.com）',
+      trigger: 'blur',
+    },
   ],
   code: [
     { required: true, message: '请输入邮箱验证码', trigger: 'blur' },
-    { len: 6, message: '验证码是 6 位数字', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '验证码为 6 位数字', trigger: 'blur' },
   ],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 64, message: '密码 6~64 位', trigger: 'blur' },
+    { min: 6, max: 64, message: '密码长度需在 6~64 位之间', trigger: 'blur' },
+    { pattern: /^\S+$/, message: '密码不能包含空格', trigger: 'blur' },
   ],
   confirm: [
     { required: true, message: '请再输入一次新密码', trigger: 'blur' },

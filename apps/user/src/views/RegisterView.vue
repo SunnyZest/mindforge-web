@@ -21,26 +21,39 @@ const { remaining, counting, start } = useCodeCountdown()
 const form = reactive({ username: '', email: '', code: '', password: '', confirm: '' })
 
 /**
- * ⚠️ 长度约束照抄后端 `RegisterDTO` 上的 `@Size`（username 3~32、password 6~64）。
- *    前端这层只是**提前拦一下、把话说清楚**，后端那层才是真校验 ——
- *    别把这里当安全边界。
+ * ⚠️ 长度约束照抄后端 `RegisterDTO` 上的 `@Pattern` 和 `@Size`（username 2~20、password 6~64）。
+ *    支持中文汉字、英文字母、数字和下划线。
+ *    前端这层提前拦截并给出友好提示，后端那层作为兜底安全防线。
  */
 const rules: FormRules<typeof form> = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 32, message: '用户名 3~32 位', trigger: 'blur' },
+    {
+      pattern: /^[a-zA-Z0-9_\u4e00-\u9fa5]{2,20}$/,
+      message: '用户名需为 2~20 位中英文字符、数字或下划线',
+      trigger: 'blur',
+    },
   ],
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '邮箱格式不正确', trigger: 'blur' },
+    {
+      pattern: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,64}$/,
+      message: '请输入正确的邮箱格式（如 user@example.com）',
+      trigger: 'blur',
+    },
   ],
   code: [
     { required: true, message: '请输入邮箱验证码', trigger: 'blur' },
-    { len: 6, message: '验证码是 6 位数字', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '验证码为 6 位数字', trigger: 'blur' },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 64, message: '密码 6~64 位', trigger: 'blur' },
+    { min: 6, max: 64, message: '密码长度需在 6~64 位之间', trigger: 'blur' },
+    {
+      pattern: /^\S+$/,
+      message: '密码不能包含空格',
+      trigger: 'blur',
+    },
   ],
   confirm: [
     { required: true, message: '请再输入一次密码', trigger: 'blur' },
@@ -130,7 +143,7 @@ async function onSubmit(): Promise<void> {
           <el-input
             v-model="form.username"
             :prefix-icon="User"
-            placeholder="3~32 位"
+            placeholder="2~20 位中英文字符、数字或下划线"
             autocomplete="username"
           />
         </el-form-item>

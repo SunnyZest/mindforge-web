@@ -38,9 +38,16 @@ const rules = computed<FormRules<typeof form>>(() => ({
     mode.value === 'email'
       ? [
           { required: true, message: '请输入邮箱', trigger: 'blur' },
-          { type: 'email', message: '邮箱格式不正确', trigger: 'blur' },
+          {
+            pattern: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,64}$/,
+            message: '请输入正确的邮箱格式（如 user@example.com）',
+            trigger: 'blur',
+          },
         ]
-      : [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+      : [
+          { required: true, message: '请输入用户名', trigger: 'blur' },
+          { min: 2, max: 32, message: '用户名需为 2~32 位', trigger: 'blur' },
+        ],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 }))
 

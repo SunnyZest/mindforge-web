@@ -65,8 +65,8 @@ const savingProfile = ref(false)
 const profileForm = reactive({ nickname: '' })
 
 const profileRules: FormRules<typeof profileForm> = {
-  // 长度照抄后端 UserProfileUpdateDTO 的 @Size
-  nickname: [{ max: 64, message: '昵称最长 64 字', trigger: 'blur' }],
+  // 长度照抄后端 UserProfileUpdateDTO 的 @Size（32 字）
+  nickname: [{ max: 32, message: '昵称最长 32 个字符', trigger: 'blur' }],
 }
 
 // ---------- 改密码 ----------
@@ -78,7 +78,8 @@ const pwdRules: FormRules<typeof pwdForm> = {
   oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 64, message: '密码 6~64 位', trigger: 'blur' },
+    { min: 6, max: 64, message: '密码长度需在 6~64 位之间', trigger: 'blur' },
+    { pattern: /^\S+$/, message: '密码不能包含空格', trigger: 'blur' },
   ],
   confirm: [
     { required: true, message: '请再输入一次新密码', trigger: 'blur' },
