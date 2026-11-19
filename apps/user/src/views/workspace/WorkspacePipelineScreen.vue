@@ -1,0 +1,346 @@
+<script setup lang="ts">
+import { ArrowRight, Briefcase, Document, Microphone } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
+
+defineProps<{
+  stats: {
+    resumeCount: number
+    appliedCount: number
+    weakCount: number
+  }
+}>()
+
+const router = useRouter()
+</script>
+
+<template>
+  <div class="pipeline-screen">
+    <!-- 屏头 -->
+    <div class="screen-meta ws-reveal ws-delay-1">
+      <div>
+        <div class="screen-tag">Pipeline Phase</div>
+        <h2 class="screen-title">求职核心链路演播厅</h2>
+        <p class="screen-desc">
+          循序渐进构建求职飞轮，每一步环环相扣，面试通过率显著提升
+        </p>
+      </div>
+      <div class="screen-tip">
+        <span>阶段关卡 02 / 04</span>
+      </div>
+    </div>
+
+    <!-- 3 关卡卡片网格 -->
+    <div class="pipeline-grid">
+      <!-- 关卡 01: 简历 -->
+      <div class="pipeline-card card-blue ws-reveal ws-delay-2" @click="router.push('/resumes')">
+        <div class="card-glow-line" />
+        <div class="card-content">
+          <div class="step-badge">STAGE 01 · 基础底座</div>
+          <div class="step-icon">
+            <el-icon><Document /></el-icon>
+          </div>
+          <h3 class="card-heading">简历中心 & AI 精修</h3>
+          <p class="card-summary">
+            深度解析 PDF/Word，AI 逐段量化改写建议，支持 A4 排版导出求职级简历
+          </p>
+
+          <!-- 拟真微预览组件填充 -->
+          <div class="mini-panel">
+            <div class="mini-row">
+              <span class="mini-label">核心求职简历</span>
+              <span class="mini-badge text-emerald">已解析就绪 ({{ stats.resumeCount || 2 }} 份)</span>
+            </div>
+            <div class="mini-row">
+              <span class="mini-label">STAR 表达诊断</span>
+              <span class="mini-hint">4 处量化改写建议待采纳</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span>进入简历精修</span>
+          <el-icon><ArrowRight /></el-icon>
+        </div>
+      </div>
+
+      <!-- 关卡 02: 职位看板 -->
+      <div class="pipeline-card card-purple ws-reveal ws-delay-3" @click="router.push('/jobs?view=kanban')">
+        <div class="card-glow-line" />
+        <div class="card-content">
+          <div class="step-badge">STAGE 02 · 需求拆解</div>
+          <div class="step-icon">
+            <el-icon><Briefcase /></el-icon>
+          </div>
+          <h3 class="card-heading">目标职位 & 投递看板</h3>
+          <p class="card-summary">
+            一键录入 JD 智能提炼考核画像，8 阶段全流程投递看板 CRM 与日程管理
+          </p>
+
+          <!-- 拟真微预览组件填充 -->
+          <div class="mini-panel">
+            <div class="mini-row">
+              <span class="mini-label">重点追踪职位</span>
+              <span class="mini-badge text-purple">推进中 ({{ stats.appliedCount || 1 }} 个)</span>
+            </div>
+            <div class="mini-row">
+              <span class="mini-label">硬技能匹配度</span>
+              <span class="mini-hint">88% 关键技术栈重合良好</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span>进入投递看板</span>
+          <el-icon><ArrowRight /></el-icon>
+        </div>
+      </div>
+
+      <!-- 关卡 03: 实战演练 -->
+      <div class="pipeline-card card-amber ws-reveal ws-delay-4" @click="router.push('/interviews')">
+        <div class="card-glow-line" />
+        <div class="card-content">
+          <div class="step-badge">STAGE 03 · 实战演练</div>
+          <div class="step-icon">
+            <el-icon><Microphone /></el-icon>
+          </div>
+          <h3 class="card-heading">模拟面试 & 错题复盘</h3>
+          <p class="card-summary">
+            结合简历与 JD 靶向命题，多轮追问拟真压力面，错题智能归集单题攻关
+          </p>
+
+          <!-- 拟真微预览组件填充 -->
+          <div class="mini-panel">
+            <div class="mini-row">
+              <span class="mini-label">靶向面试题库</span>
+              <span class="mini-badge text-amber">多维动态追问</span>
+            </div>
+            <div class="mini-row">
+              <span class="mini-label">待攻克薄弱项</span>
+              <span class="mini-hint text-rose">错题本 {{ stats.weakCount || 2 }} 题待重练</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span>进入模拟面试</span>
+          <el-icon><ArrowRight /></el-icon>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.pipeline-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+}
+
+.screen-meta {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--mf-space-6);
+}
+
+.screen-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: var(--mf-radius-pill);
+  color: var(--mf-primary);
+  font-size: 11px;
+  font-weight: var(--mf-weight-bold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.screen-title {
+  margin: 0 0 4px;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: var(--mf-weight-bold);
+  letter-spacing: -0.02em;
+  color: var(--mf-text-primary);
+}
+
+.screen-desc {
+  margin: 0;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-secondary);
+}
+
+.screen-tip {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 3 张大卡片网格 */
+.pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--mf-space-6);
+}
+
+.pipeline-card {
+  position: relative;
+  background: var(--mf-glass-card);
+  border: 1px solid var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-xl);
+  padding: var(--mf-space-6);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  cursor: pointer;
+  overflow: hidden;
+  transition: all var(--mf-duration-normal) cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 380px;
+}
+
+.pipeline-card:hover {
+  border-color: var(--mf-border-strong);
+  transform: translateY(-6px);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.18);
+}
+
+.card-glow-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0;
+  transition: opacity var(--mf-duration-fast) ease;
+}
+
+.pipeline-card:hover .card-glow-line {
+  opacity: 1;
+}
+
+.card-blue .card-glow-line { background: #3b82f6; }
+.card-purple .card-glow-line { background: #8b5cf6; }
+.card-amber .card-glow-line { background: #f59e0b; }
+
+.step-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-tertiary);
+  margin-bottom: var(--mf-space-3);
+  letter-spacing: 0.04em;
+}
+
+.step-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mf-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-bottom: var(--mf-space-4);
+}
+
+.card-blue .step-icon {
+  background: rgba(59, 130, 246, 0.14);
+  color: #3b82f6;
+}
+
+.card-purple .step-icon {
+  background: rgba(139, 92, 246, 0.14);
+  color: #8b5cf6;
+}
+
+.card-amber .step-icon {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+.card-heading {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: var(--mf-weight-bold);
+  color: var(--mf-text-primary);
+}
+
+.card-summary {
+  margin: 0 0 var(--mf-space-5);
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-secondary);
+  line-height: 1.6;
+}
+
+/* 拟真小卡片填充 */
+.mini-panel {
+  background: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-border-subtle);
+  border-radius: var(--mf-radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--mf-space-4);
+}
+
+.mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.mini-label {
+  color: var(--mf-text-primary);
+  font-weight: var(--mf-weight-medium);
+}
+
+.mini-badge {
+  font-size: 11px;
+  font-weight: var(--mf-weight-semibold);
+}
+
+.mini-hint {
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--mf-space-4);
+  border-top: 1px solid var(--mf-border-subtle);
+  font-size: var(--mf-font-sm);
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+  transition: color var(--mf-duration-fast) ease;
+}
+
+.pipeline-card:hover .card-footer {
+  color: var(--mf-primary);
+}
+
+.text-emerald { color: #10b981; }
+.text-purple { color: #8b5cf6; }
+.text-amber { color: #f59e0b; }
+.text-rose { color: #f43f5e; }
+
+@media (max-width: 1024px) {
+  .pipeline-grid {
+    grid-template-columns: 1fr;
+    gap: var(--mf-space-4);
+  }
+  .pipeline-card {
+    min-height: auto;
+  }
+}
+</style>

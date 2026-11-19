@@ -484,6 +484,11 @@ async function onCommand(command: string): Promise<void> {
   background-color: transparent;
 }
 
+.layout__main:has(.workspace-page) {
+  padding: 0;
+  overflow: hidden;
+}
+
 /* 窄屏：隐藏导航文字只留图标，别让顶栏挤爆 */
 @media (width <= 720px) {
   .nav__text {
