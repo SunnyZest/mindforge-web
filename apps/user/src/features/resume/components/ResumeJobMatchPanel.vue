@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { Aim, Check } from '@element-plus/icons-vue'
+import { Aim } from '@element-plus/icons-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import {
   BizError,
   formatDateTime,
-  type AnalysisCategory,
-  type AnalysisVerdict,
-  type ResumeJobAnalysisItemVO,
   type ResumeJobAnalysisVO,
   type ResumeVO,
 } from '@mindforge/shared'
 
 import { resumeApi } from '@/api/resume'
-import { useSlowTask } from '@/composables/useSlowTask'
 import AiThinkingStream from '@/components/AiThinkingStream.vue'
+import { useSlowTask } from '@/composables/useSlowTask'
+import { useJobMatchScore } from '../composables/useJobMatchScore'
+import ResumeMatchRadarChart from './ResumeMatchRadarChart.vue'
+import ResumeMatchVerdictList from './ResumeMatchVerdictList.vue'
 
 const props = defineProps<{
   jobId: string
@@ -30,53 +30,12 @@ const selectedResumeId = ref('')
 // ---------- 匹配分析结果 ----------
 const analysis = ref<ResumeJobAnalysisVO | null>(null)
 const loadingAnalysis = ref(false)
-const activeTab = ref<string>('ALL')
 
 const { running, elapsed, run: runTask } = useSlowTask()
 
-/** 五类结论元信息（按紧急度排序：需动手的排前，已匹配排后） */
-const VERDICT_META: Record<
-  AnalysisVerdict,
-  { label: string; tagType: 'danger' | 'warning' | 'info' | 'success'; desc: string; order: number }
-> = {
-  REAL_GAP: {
-    label: '真实缺口',
-    tagType: 'danger',
-    desc: '简历中完全没有，需要真实补齐能力或经历',
-    order: 1,
-  },
-  EXPRESSION_GAP: {
-    label: '表达缺口',
-    tagType: 'warning',
-    desc: '具备相关能力但描述不明确，改一句表述即可',
-    order: 2,
-  },
-  INSUFFICIENT_EVIDENCE: {
-    label: '证据不足',
-    tagType: 'warning',
-    desc: '提及了关键词但缺少量化指标与项目细节',
-    order: 3,
-  },
-  UNCERTAIN: {
-    label: '待确认',
-    tagType: 'info',
-    desc: '依据简历难以判定，需进一步沟通确认',
-    order: 4,
-  },
-  MATCHED: {
-    label: '已匹配',
-    tagType: 'success',
-    desc: '简历中有明确依据，高度符合岗位要求',
-    order: 5,
-  },
-}
-
-const CATEGORY_LABELS: Record<AnalysisCategory, string> = {
-  SKILL: '技能',
-  EXPERIENCE: '经历',
-  EDUCATION: '学历',
-  OTHER: '综合',
-}
+const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchScore({
+  analysis,
+})
 
 const selectedResume = computed(() =>
   resumes.value.find((r) => String(r.id) === String(selectedResumeId.value)),
@@ -96,26 +55,6 @@ const analyzeDisabledReason = computed(() => {
   return ''
 })
 
-/**
- * 按紧急程度排序并过滤列表
- * 真实缺口(1) → 表达缺口(2) → 证据不足(3) → 待确认(4) → 已匹配(5)
- */
-const sortedItems = computed<ResumeJobAnalysisItemVO[]>(() => {
-  const items = [...(analysis.value?.items ?? [])]
-  items.sort((a, b) => VERDICT_META[a.verdict].order - VERDICT_META[b.verdict].order)
-  if (activeTab.value === 'ALL') return items
-  return items.filter((i) => i.verdict === activeTab.value)
-})
-
-/** 统计各类型数量，显示在 Tab 上 */
-const countByVerdict = computed(() => {
-  const map: Record<string, number> = { ALL: analysis.value?.items.length ?? 0 }
-  for (const item of analysis.value?.items ?? []) {
-    map[item.verdict] = (map[item.verdict] ?? 0) + 1
-  }
-  return map
-})
-
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
 }
@@ -125,7 +64,6 @@ async function loadResumes(): Promise<void> {
   try {
     const data = await resumeApi.page({ page: 1, pageSize: 50 })
     resumes.value = data.records
-    // 默认选中第一份已解析成功的简历
     const parsedOne = data.records.find((r) => r.parseStatus === 'SUCCESS')
     if (parsedOne) {
       selectedResumeId.value = String(parsedOne.id)
@@ -281,17 +219,27 @@ onMounted(async () => {
     <div v-else-if="analysis" v-loading="loadingAnalysis" class="report-body">
       <!-- 概览总结区 -->
       <section class="summary-card">
-        <div class="summary-head">
-          <div class="score-badge">
-            <span class="score-num">{{ analysis.overallScore }}</span>
-            <span class="score-label">匹配参考分</span>
-          </div>
-          <div class="summary-text-wrap">
-            <div class="summary-title-row">
-              <span class="summary-title">综合判定摘要</span>
-              <span class="time-hint">分析于 {{ formatDateTime(analysis.createdAt) }}</span>
+        <div class="summary-top">
+          <div class="summary-head">
+            <div class="score-badge">
+              <span class="score-num">{{ analysis.overallScore }}</span>
+              <span class="score-label">匹配参考分</span>
             </div>
-            <p class="summary-desc">{{ analysis.summary }}</p>
+            <div class="summary-text-wrap">
+              <div class="summary-title-row">
+                <span class="summary-title">综合判定摘要</span>
+                <span class="time-hint">分析于 {{ formatDateTime(analysis.createdAt) }}</span>
+              </div>
+              <p class="summary-desc">{{ analysis.summary }}</p>
+            </div>
+          </div>
+
+          <!-- 雷达图展示 -->
+          <div class="summary-radar">
+            <ResumeMatchRadarChart
+              :dimensions="radarDimensions"
+              :score="analysis.overallScore"
+            />
           </div>
         </div>
 
@@ -354,74 +302,11 @@ onMounted(async () => {
       </section>
 
       <!-- 五类结论逐条分析 -->
-      <section class="verdicts-section">
-        <div class="tabs-header">
-          <div class="tabs-group">
-            <button
-              type="button"
-              class="tab-btn"
-              :class="{ 'tab-btn--active': activeTab === 'ALL' }"
-              @click="activeTab = 'ALL'"
-            >
-              全部要求 ({{ countByVerdict['ALL'] || 0 }})
-            </button>
-            <button
-              v-for="(meta, v) in VERDICT_META"
-              :key="v"
-              type="button"
-              class="tab-btn"
-              :class="{
-                'tab-btn--active': activeTab === v,
-                [`tab-btn--${meta.tagType}`]: true,
-              }"
-              @click="activeTab = v"
-            >
-              {{ meta.label }} ({{ countByVerdict[v] || 0 }})
-            </button>
-          </div>
-          <p class="tabs-note">
-            优先处理<strong>真实缺口</strong>与<strong>表达缺口</strong>，可显著提升简历通过率。
-          </p>
-        </div>
-
-        <div v-if="sortedItems.length" class="items-list">
-          <div
-            v-for="(item, idx) in sortedItems"
-            :key="idx"
-            class="verdict-item"
-            :class="`verdict-item--${item.verdict.toLowerCase()}`"
-          >
-            <div class="item-head">
-              <div class="item-tags">
-                <el-tag :type="VERDICT_META[item.verdict].tagType" effect="dark" size="small">
-                  {{ VERDICT_META[item.verdict].label }}
-                </el-tag>
-                <el-tag size="small" type="info">
-                  {{ CATEGORY_LABELS[item.category] }}
-                </el-tag>
-              </div>
-              <h5 class="item-req">{{ item.requirement }}</h5>
-            </div>
-
-            <!-- 简历原文证据（若有） -->
-            <div v-if="item.evidence" class="item-evidence">
-              <span class="evidence-tag">简历原文依据:</span>
-              <blockquote class="evidence-quote">“{{ item.evidence }}”</blockquote>
-            </div>
-
-            <!-- 行动指导建议 -->
-            <div class="item-advice">
-              <el-icon><Check /></el-icon>
-              <div class="advice-content">
-                <strong>行动建议：</strong>
-                <span>{{ item.advice }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <el-empty v-else description="该分类下没有相关条目" :image-size="60" />
-      </section>
+      <ResumeMatchVerdictList
+        v-model:active-tab="activeTab"
+        :items="sortedItems"
+        :count-by-verdict="countByVerdict"
+      />
 
       <!-- 宏观提升建议 -->
       <section v-if="analysis.suggestions.length" class="suggestions-box">
@@ -492,27 +377,6 @@ onMounted(async () => {
   margin-left: var(--mf-space-2);
 }
 
-/* 运行态 */
-.running-box {
-  display: flex;
-  gap: var(--mf-space-5);
-  align-items: center;
-  justify-content: center;
-  padding: var(--mf-space-8) 0;
-}
-
-.running-title {
-  margin: 0 0 var(--mf-space-1);
-  font-size: var(--mf-font-md);
-  font-weight: var(--mf-weight-medium);
-}
-
-.running-hint {
-  margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-secondary);
-}
-
 .empty-box {
   padding: var(--mf-space-6) 0;
 }
@@ -532,11 +396,24 @@ onMounted(async () => {
   border: 1px solid var(--mf-glass-border-soft);
 }
 
+.summary-top {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: var(--mf-space-4);
+  align-items: center;
+  margin-bottom: var(--mf-space-4);
+}
+
+@media (max-width: 960px) {
+  .summary-top {
+    grid-template-columns: 1fr;
+  }
+}
+
 .summary-head {
   display: flex;
   gap: var(--mf-space-4);
   align-items: flex-start;
-  margin-bottom: var(--mf-space-4);
 }
 
 .score-badge {
@@ -589,6 +466,12 @@ onMounted(async () => {
   font-size: var(--mf-font-sm);
   line-height: 1.6;
   color: var(--mf-text-secondary);
+}
+
+.summary-radar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 技能与经历对比 */
@@ -647,139 +530,6 @@ onMounted(async () => {
 
 .exp-list--gap {
   color: var(--mf-danger);
-}
-
-/* 结论 Tab */
-.tabs-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-2);
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--mf-space-3);
-}
-
-.tabs-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-1);
-}
-
-.tab-btn {
-  padding: var(--mf-space-1) var(--mf-space-3);
-  font-size: var(--mf-font-xs);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-pill);
-  background: var(--mf-bg-subtle);
-  color: var(--mf-text-secondary);
-  cursor: pointer;
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
-}
-
-.tab-btn:hover {
-  background-color: var(--mf-bg-surface);
-  color: var(--mf-text-primary);
-}
-
-.tab-btn--active {
-  background-color: var(--mf-primary);
-  border-color: var(--mf-primary);
-  color: #fff;
-}
-
-.tabs-note {
-  margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-/* 逐条清单卡片 */
-.items-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mf-space-3);
-}
-
-.verdict-item {
-  padding: var(--mf-space-4);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-left-width: 4px;
-  border-radius: var(--mf-radius-md);
-  transition: transform var(--mf-duration-fast) var(--mf-ease-out);
-}
-
-.verdict-item--real_gap {
-  border-left-color: var(--mf-danger);
-}
-
-.verdict-item--expression_gap {
-  border-left-color: var(--mf-warning);
-}
-
-.verdict-item--insufficient_evidence {
-  border-left-color: var(--mf-warning);
-}
-
-.verdict-item--uncertain {
-  border-left-color: var(--mf-text-tertiary);
-}
-
-.verdict-item--matched {
-  border-left-color: var(--mf-success);
-}
-
-.item-head {
-  display: flex;
-  gap: var(--mf-space-2);
-  align-items: baseline;
-  margin-bottom: var(--mf-space-2);
-}
-
-.item-tags {
-  display: flex;
-  gap: var(--mf-space-1);
-}
-
-.item-req {
-  margin: 0;
-  font-size: var(--mf-font-sm);
-  font-weight: var(--mf-weight-medium);
-}
-
-.item-evidence {
-  margin-bottom: var(--mf-space-2);
-  padding: var(--mf-space-2) var(--mf-space-3);
-  font-size: var(--mf-font-xs);
-  background-color: var(--mf-bg-subtle);
-  border-radius: var(--mf-radius-sm);
-}
-
-.evidence-tag {
-  color: var(--mf-text-tertiary);
-  margin-right: var(--mf-space-1);
-}
-
-.evidence-quote {
-  display: inline;
-  margin: 0;
-  font-style: italic;
-  color: var(--mf-text-secondary);
-}
-
-.item-advice {
-  display: flex;
-  gap: var(--mf-space-2);
-  align-items: flex-start;
-  padding: var(--mf-space-2);
-  font-size: var(--mf-font-xs);
-  background-color: var(--mf-primary-subtle);
-  border-radius: var(--mf-radius-sm);
-  color: var(--mf-primary-text);
-}
-
-.advice-content {
-  line-height: 1.5;
 }
 
 /* 总体建议 */

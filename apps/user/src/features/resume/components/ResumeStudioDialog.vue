@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Delete, Download, Plus, RefreshLeft } from '@element-plus/icons-vue'
+import { Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 
 import {
@@ -9,6 +9,9 @@ import {
 } from '@mindforge/shared'
 
 import { resumeApi } from '@/api/resume'
+import { useResumeExport } from '../composables/useResumeExport'
+import StudioA4Preview from './StudioA4Preview.vue'
+import StudioToolbar from './StudioToolbar.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -26,47 +29,26 @@ const visible = computed({
 })
 
 const saving = ref(false)
-const exporting = ref(false)
 const activeTab = ref<'basic' | 'work' | 'projects' | 'edu' | 'raw'>('basic')
 
 /** 本地可编辑副本 */
 const resumeTitle = ref('')
 const rawContent = ref('')
-const form = ref<StructuredResume>( createEmptyStructured() )
+const form = ref<StructuredResume>(createEmptyStructured())
 const skillsText = ref('')
 const certsText = ref('')
 
-/**
- * 上次保存时的内容快照（稳定序列化后的字符串）。
- *
- * 导出走的是**服务端渲染**，读的是库里的数据 —— 所以有未保存的修改时，
- * 导出的是旧版本。这里靠快照判断「有没有改过」，改过就先提示保存。
- *
- * ⚠️ 用快照对比而不是 watch 加 dirty 标记：watch 会被「改了又改回来」、
- *    切换 tab、AI 回填等动作误触发，标记一旦脏了就再也擦不干净，
- *    用户会遇到「什么都没改却不让导出」。
- */
-const savedSnapshot = ref('')
-
-/** 键名排序后再序列化 —— 否则对象键顺序不同会造成「值一样但判成改过」 */
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stableStringify).join(',')}]`
-  }
-  if (value && typeof value === 'object') {
-    const obj = value as Record<string, unknown>
-    return `{${Object.keys(obj)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`)
-      .join(',')}}`
-  }
-  return JSON.stringify(value) ?? 'null'
-}
-
-/** 当前编辑状态快照。只包含会影响导出结果的字段 */
-function snapshotOf(): string {
-  return stableStringify({ title: resumeTitle.value, form: form.value })
-}
+const {
+  exporting,
+  zoomLevel,
+  initSnapshot,
+  markSaved,
+  zoomIn,
+  zoomOut,
+  resetZoom,
+  exportPdf,
+  printResume,
+} = useResumeExport()
 
 function createEmptyStructured(): StructuredResume {
   return {
@@ -111,8 +93,7 @@ function initFromDetail(d: ResumeDetailVO | null): void {
   }
   skillsText.value = form.value.skills.map((sk) => sk.name).join('、')
   certsText.value = form.value.certificates.join('\n')
-  // 刚打开时还没有任何改动
-  savedSnapshot.value = snapshotOf()
+  initSnapshot(resumeTitle.value, form.value)
 }
 
 watch(
@@ -184,7 +165,7 @@ function removeEdu(idx: number): void {
   form.value.education.splice(idx, 1)
 }
 
-/** 根据结构化表单重新生成干净的 Markdown 原文，保证后续 AI 面试与岗位匹配读到最新文本 */
+/** 根据结构化表单重新生成干净的 Markdown 原文 */
 function syncStructuredToRaw(): void {
   syncSkillsAndCerts()
   const s = form.value
@@ -238,7 +219,7 @@ function syncStructuredToRaw(): void {
   ElMessage.success('已根据结构化内容同步更新简历原文')
 }
 
-/** @returns 是否保存成功（导出前要先保存，得知道结果） */
+/** 保存修改到简历库 */
 async function onSave(): Promise<boolean> {
   if (!props.detail) return false
   syncSkillsAndCerts()
@@ -251,7 +232,7 @@ async function onSave(): Promise<boolean> {
       rawContent: rawContent.value,
       structuredJson: form.value,
     })
-    savedSnapshot.value = snapshotOf()
+    markSaved(resumeTitle.value, form.value)
     ElMessage.success('简历精修内容已保存')
     emit('saved', updated)
     return true
@@ -263,252 +244,23 @@ async function onSave(): Promise<boolean> {
   }
 }
 
-function escapeHtml(str: string | null | undefined): string {
-  if (!str) return ''
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-/**
- * 导出 PDF —— 走服务端渲染（`GET /app/resumes/{id}/export`）。
- *
- * ★ 和旧的「浏览器打印」相比，产出是确定的：同一份简历任何人任何时候导出
- *   字节都一样，不受用户浏览器的纸张、边距、缩放设置影响，文字也一定可选可提取
- *   （投递的第一关是机器读，ATS 读不出字的 PDF 等于白导）。
- *
- * ⚠️ 导出的是**库里的数据**，所以有未保存的修改时必须先保存，否则导的是旧版本。
- */
-async function onExportPdf(): Promise<void> {
+async function handleExport(): Promise<void> {
   if (!props.detail) return
-
-  // 技能 / 证书是文本框，得先同步进 form 才能判断改动
   syncSkillsAndCerts()
-
-  if (snapshotOf() !== savedSnapshot.value) {
-    try {
-      await ElMessageBox.confirm(
-        '内容有未保存的修改，直接导出会得到上次保存的版本。是否先保存再导出？',
-        '需要先保存',
-        { confirmButtonText: '保存并导出', cancelButtonText: '取消', type: 'warning' },
-      )
-    } catch {
-      return // 用户点了取消
-    }
-    if (!(await onSave())) return // 保存失败就不导出了
-  }
-
-  exporting.value = true
-  try {
-    const { blob, fileName } = await resumeApi.exportPdf(props.detail.id)
-    triggerDownload(blob, fileName)
-  } catch (e) {
-    // 后端失败分支（未解析 40001 / 并发打满 42901 / 404）都是 JSON 信封，
-    // shared/http.ts 的拦截器已经把 Blob 读回来抛成 BizError 了
-    ElMessage.error(e instanceof BizError ? e.message : '导出失败，请稍后重试')
-  } finally {
-    exporting.value = false
-  }
+  await exportPdf({
+    resumeId: props.detail.id,
+    title: resumeTitle.value,
+    form: form.value,
+    beforeExportSave: onSave,
+  })
 }
 
-/** 用临时 object URL 触发浏览器下载 */
-function triggerDownload(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  // 立刻 revoke 会让部分浏览器取消下载，延后一拍再释放
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-/**
- * 打印 / 另存为 PDF —— 浏览器打印通道，**备用路径**。
- *
- * 留着它是因为「真的要用打印机打出来」时打印对话框更顺手；
- * 但导简历请用上面的服务端导出：这里的结果取决于用户的打印设置，
- * 而且部分浏览器「另存为 PDF」会把文字转成图形，ATS 读不出来。
- */
-function onPrint(): void {
+function handlePrint(): void {
   syncSkillsAndCerts()
-  const s = form.value
-  const docTitle = escapeHtml(s.name || resumeTitle.value || '个人简历')
-  const contactItems = [
-    s.targetPosition ? `意向岗位：${escapeHtml(s.targetPosition)}` : '',
-    s.phone ? escapeHtml(s.phone) : '',
-    s.email ? escapeHtml(s.email) : '',
-    s.location ? escapeHtml(s.location) : '',
-    s.yearsOfExperience !== null && s.yearsOfExperience !== undefined
-      ? `${s.yearsOfExperience}年经验`
-      : '',
-  ].filter(Boolean)
-
-  const html = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <title>${docTitle}${s.targetPosition ? ' - ' + escapeHtml(s.targetPosition) : ''}</title>
-  <style>
-    @page { size: A4; margin: 14mm 16mm; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      font-size: 10.5pt;
-      line-height: 1.58;
-      color: #1f2329;
-      background: #fff;
-    }
-    .header {
-      border-bottom: 2px solid #1f2329;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-    .header h1 {
-      margin: 0 0 6px;
-      font-size: 20pt;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-    }
-    .header .meta {
-      font-size: 9.5pt;
-      color: #4e5969;
-    }
-    .sec {
-      margin-bottom: 14px;
-    }
-    .sec-title {
-      margin: 0 0 8px;
-      padding-bottom: 3px;
-      font-size: 11.5pt;
-      font-weight: 700;
-      color: #1d2129;
-      border-bottom: 1px solid #d9d9d9;
-      letter-spacing: 0.5px;
-    }
-    .entry {
-      margin-bottom: 10px;
-      page-break-inside: avoid;
-    }
-    .entry-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-weight: 600;
-      font-size: 10.5pt;
-    }
-    .entry-sub {
-      font-size: 9.5pt;
-      color: #4e5969;
-      margin: 2px 0 4px;
-    }
-    .entry-desc {
-      margin: 0;
-      white-space: pre-wrap;
-      font-size: 10pt;
-      color: #272e3b;
-    }
-    .skills {
-      font-size: 10pt;
-      color: #272e3b;
-    }
-    .cert-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 10pt;
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>${docTitle}</h1>
-    <div class="meta">${contactItems.join(' &nbsp;|&nbsp; ')}</div>
-  </div>
-  ${
-    s.summary
-      ? `<div class="sec"><h2 class="sec-title">个人总结</h2><p class="entry-desc">${escapeHtml(s.summary)}</p></div>`
-      : ''
-  }
-  ${
-    s.skills.length
-      ? `<div class="sec"><h2 class="sec-title">专业技能</h2><div class="skills">${s.skills.map((k) => escapeHtml(k.name)).join(' &nbsp;·&nbsp; ')}</div></div>`
-      : ''
-  }
-  ${
-    s.workExperience.length
-      ? `<div class="sec"><h2 class="sec-title">工作经历</h2>${s.workExperience
-          .map(
-            (w) => `<div class="entry">
-          <div class="entry-head">
-            <span>${escapeHtml(w.company)}${w.position ? ' · ' + escapeHtml(w.position) : ''}</span>
-            <span>${escapeHtml(w.startDate)} ~ ${escapeHtml(w.endDate || '至今')}</span>
-          </div>
-          ${w.description ? `<p class="entry-desc">${escapeHtml(w.description)}</p>` : ''}
-        </div>`,
-          )
-          .join('')}</div>`
-      : ''
-  }
-  ${
-    s.projects.length
-      ? `<div class="sec"><h2 class="sec-title">项目经历</h2>${s.projects
-          .map(
-            (p) => `<div class="entry">
-          <div class="entry-head">
-            <span>${escapeHtml(p.name)}${p.role ? ' · ' + escapeHtml(p.role) : ''}</span>
-            <span>${p.techStack?.length ? escapeHtml(p.techStack.join(' / ')) : ''}</span>
-          </div>
-          ${p.description ? `<p class="entry-desc">${escapeHtml(p.description)}</p>` : ''}
-        </div>`,
-          )
-          .join('')}</div>`
-      : ''
-  }
-  ${
-    s.education.length
-      ? `<div class="sec"><h2 class="sec-title">教育经历</h2>${s.education
-          .map(
-            (e) => `<div class="entry">
-          <div class="entry-head">
-            <span>${escapeHtml(e.school)} · ${[e.major, e.degree].filter(Boolean).map(escapeHtml).join(' · ')}</span>
-            <span>${e.startYear ?? ''}${e.endYear ? ' ~ ' + e.endYear : ''}</span>
-          </div>
-        </div>`,
-          )
-          .join('')}</div>`
-      : ''
-  }
-  ${
-    s.certificates.length
-      ? `<div class="sec"><h2 class="sec-title">证书与奖项</h2><ul class="cert-list">${s.certificates.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul></div>`
-      : ''
-  }
-  ${
-    s.selfEvaluation
-      ? `<div class="sec"><h2 class="sec-title">自我评价</h2><p class="entry-desc">${escapeHtml(s.selfEvaluation)}</p></div>`
-      : ''
-  }
-  <script>
-    window.onload = function() {
-      setTimeout(function() { window.print(); }, 150);
-    };
-  <\/script>
-</body>
-</html>`
-
-  const win = window.open('', '_blank', 'width=900,height=1100')
-  if (!win) {
-    ElMessage.warning('浏览器拦截了弹出窗口，请允许本站弹窗后重试')
-    return
-  }
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
+  printResume({
+    title: resumeTitle.value,
+    form: form.value,
+  })
 }
 </script>
 
@@ -747,88 +499,27 @@ function onPrint(): void {
       </div>
 
       <!-- 右栏：实时 A4 简历排版预览 -->
-      <div class="studio__preview">
-        <div class="a4-sheet">
-          <header class="a4-head">
-            <h2 class="a4-name">{{ form.name || resumeTitle || '姓名' }}</h2>
-            <p class="a4-meta">
-              {{
-                [
-                  form.targetPosition ? `意向：${form.targetPosition}` : '',
-                  form.phone,
-                  form.email,
-                  form.location,
-                  form.yearsOfExperience !== null && form.yearsOfExperience !== undefined
-                    ? `${form.yearsOfExperience}年经验`
-                    : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              }}
-            </p>
-          </header>
-
-          <section v-if="form.summary" class="a4-sec">
-            <h3 class="a4-sec__title">个人总结</h3>
-            <p class="a4-text">{{ form.summary }}</p>
-          </section>
-
-          <section v-if="skillsText.trim()" class="a4-sec">
-            <h3 class="a4-sec__title">专业技能</h3>
-            <p class="a4-text">{{ skillsText }}</p>
-          </section>
-
-          <section v-if="form.workExperience.length" class="a4-sec">
-            <h3 class="a4-sec__title">工作经历</h3>
-            <div v-for="(w, idx) in form.workExperience" :key="idx" class="a4-item">
-              <div class="a4-item__head">
-                <strong>{{ w.company }}{{ w.position ? ` · ${w.position}` : '' }}</strong>
-                <span>{{ w.startDate }} ~ {{ w.endDate || '至今' }}</span>
-              </div>
-              <p v-if="w.description" class="a4-text">{{ w.description }}</p>
-            </div>
-          </section>
-
-          <section v-if="form.projects.length" class="a4-sec">
-            <h3 class="a4-sec__title">项目经历</h3>
-            <div v-for="(p, idx) in form.projects" :key="idx" class="a4-item">
-              <div class="a4-item__head">
-                <strong>{{ p.name }}{{ p.role ? ` · ${p.role}` : '' }}</strong>
-                <span v-if="p.techStack?.length">{{ p.techStack.join(' / ') }}</span>
-              </div>
-              <p v-if="p.description" class="a4-text">{{ p.description }}</p>
-            </div>
-          </section>
-
-          <section v-if="form.education.length" class="a4-sec">
-            <h3 class="a4-sec__title">教育经历</h3>
-            <div v-for="(e, idx) in form.education" :key="idx" class="a4-item">
-              <div class="a4-item__head">
-                <strong>{{ e.school }} · {{ [e.major, e.degree].filter(Boolean).join(' · ') }}</strong>
-                <span>{{ e.startYear ?? '' }}{{ e.endYear ? ` ~ ${e.endYear}` : '' }}</span>
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
+      <StudioA4Preview
+        :form="form"
+        :resume-title="resumeTitle"
+        :skills-text="skillsText"
+        :zoom-level="zoomLevel"
+      />
     </div>
 
     <template #footer>
-      <div class="studio-foot">
-        <span class="studio-foot__tip">
-          导出由服务端生成，排版与字体固定，文字可被 ATS 解析
-        </span>
-        <div class="studio-foot__btns">
-          <el-button @click="visible = false">关闭</el-button>
-          <el-button link @click="onPrint">打印</el-button>
-          <el-button type="success" :icon="Download" :loading="exporting" @click="onExportPdf">
-            导出 PDF
-          </el-button>
-          <el-button type="primary" :icon="Check" :loading="saving" @click="onSave">
-            保存修改到简历库
-          </el-button>
-        </div>
-      </div>
+      <StudioToolbar
+        :saving="saving"
+        :exporting="exporting"
+        :zoom-level="zoomLevel"
+        @close="visible = false"
+        @print="handlePrint"
+        @export="handleExport"
+        @save="onSave"
+        @zoom-in="zoomIn"
+        @zoom-out="zoomOut"
+        @reset-zoom="resetZoom"
+      />
     </template>
   </el-dialog>
 </template>
@@ -851,44 +542,49 @@ function onPrint(): void {
 .studio__editor {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-3);
   overflow: hidden;
+  border-radius: var(--mf-radius-lg);
+  border: 1px solid var(--mf-glass-border-soft);
+  background: var(--mf-glass-card);
 }
 
 .studio__tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--mf-glass-border-soft);
   background-color: var(--mf-bg-subtle);
-  border-radius: var(--mf-radius-md);
 }
 
 .stab {
-  padding: 6px 12px;
-  font-family: inherit;
+  padding: var(--mf-space-3) var(--mf-space-4);
   font-size: var(--mf-font-xs);
   color: var(--mf-text-secondary);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: var(--mf-radius-sm);
+  white-space: nowrap;
+  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.stab:hover {
+  color: var(--mf-text-primary);
 }
 
 .stab--on {
   font-weight: var(--mf-weight-medium);
-  color: var(--mf-text-primary);
-  background-color: var(--mf-bg-elevated);
-  box-shadow: var(--mf-shadow-xs);
+  color: var(--mf-primary);
+  border-bottom-color: var(--mf-primary);
+  background-color: var(--mf-bg-surface);
 }
 
 .studio__form {
-  display: flex;
   flex: 1;
+  padding: var(--mf-space-4);
+  overflow-y: auto;
+  display: flex;
   flex-direction: column;
   gap: var(--mf-space-3);
-  padding-right: 6px;
-  overflow-y: auto;
 }
 
 .fgrid {
@@ -900,7 +596,10 @@ function onPrint(): void {
 .ffield {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--mf-space-1);
+}
+
+.ffield > span {
   font-size: var(--mf-font-xs);
   color: var(--mf-text-secondary);
 }
@@ -910,13 +609,14 @@ function onPrint(): void {
 }
 
 .subcard {
+  padding: var(--mf-space-3);
+  margin-bottom: var(--mf-space-3);
+  border-radius: var(--mf-radius-md);
+  border: 1px dashed var(--mf-glass-border-soft);
+  background-color: var(--mf-bg-subtle);
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-3);
-  padding: var(--mf-space-3);
-  background-color: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-md);
+  gap: var(--mf-space-2);
 }
 
 .subcard__head {
@@ -934,92 +634,5 @@ function onPrint(): void {
   justify-content: space-between;
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
-}
-
-.studio__preview {
-  padding: var(--mf-space-4);
-  overflow-y: auto;
-  background-color: var(--mf-bg-subtle);
-  border-radius: var(--mf-radius-lg);
-}
-
-.a4-sheet {
-  min-height: 100%;
-  padding: 28px 32px;
-  color: #1f2329;
-  background: #ffffff;
-  border-radius: 6px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-}
-
-.a4-head {
-  padding-bottom: 10px;
-  margin-bottom: 12px;
-  border-bottom: 2px solid #1f2329;
-}
-
-.a4-name {
-  margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 700;
-  color: #111827;
-}
-
-.a4-meta {
-  margin: 0;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.a4-sec {
-  margin-bottom: 12px;
-}
-
-.a4-sec__title {
-  padding-bottom: 3px;
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #111827;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.a4-item {
-  margin-bottom: 8px;
-}
-
-.a4-item__head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 2px;
-  font-size: 12.5px;
-  color: #111827;
-}
-
-.a4-text {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #374151;
-  white-space: pre-wrap;
-}
-
-.studio-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-3);
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-.studio-foot__tip {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.studio-foot__btns {
-  display: flex;
-  gap: var(--mf-space-2);
 }
 </style>
