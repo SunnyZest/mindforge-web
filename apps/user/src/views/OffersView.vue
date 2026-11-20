@@ -311,25 +311,28 @@ onMounted(load)
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-4, 16px);
+  gap: var(--mf-space-6);
+  max-width: 1240px;
+  margin: 0 auto;
 }
 
 .page__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--mf-space-4, 16px);
+  gap: var(--mf-space-4);
 }
 
 .page__title {
   margin: 0 0 6px;
-  font-size: var(--mf-font-xl, 20px);
-  font-weight: 500;
+  font-size: var(--mf-font-xl);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .page__desc {
   margin: 0;
-  font-size: var(--mf-font-sm, 13px);
+  font-size: var(--mf-font-sm);
   color: var(--mf-text-secondary);
   line-height: 1.6;
   max-width: 640px;
@@ -337,6 +340,12 @@ onMounted(load)
 
 .page__card {
   flex: none;
+  border-radius: var(--mf-radius-xl);
+  background-color: var(--mf-glass-card);
+  border: 1px solid var(--mf-glass-border-soft);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
 }
 
 .filters {

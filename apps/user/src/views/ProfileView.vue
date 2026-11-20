@@ -354,13 +354,23 @@ onMounted(load)
 .profile {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-5);
-  max-width: 640px;
+  gap: var(--mf-space-6);
+  max-width: 720px;
   margin: 0 auto;
 }
 
+.profile__card {
+  background-color: var(--mf-glass-card);
+  border: 1px solid var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-xl);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+}
+
 .profile__title {
-  font-weight: var(--mf-weight-medium);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 /* ---------- 头像 ---------- */

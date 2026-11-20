@@ -153,6 +153,45 @@ onMounted(load)
 </template>
 
 <style scoped>
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mf-space-6);
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.page__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mf-space-4);
+}
+
+.page__title {
+  margin: 0 0 var(--mf-space-1);
+  font-size: var(--mf-font-xl);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.page__desc {
+  margin: 0;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-secondary);
+  line-height: 1.6;
+  max-width: 720px;
+}
+
+.page__card {
+  background-color: var(--mf-glass-card);
+  border: 1px solid var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-xl);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+}
+
 .rb__expiring {
   color: var(--mf-danger-text);
   font-weight: var(--mf-weight-medium);

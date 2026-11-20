@@ -74,18 +74,21 @@
        所以浅色下正确做法是：背景给足色彩，着色保持在合理区间，别动 brightness。 */
 
   /* 玻璃层（侧边栏 / 顶栏 / 浮层）—— 清透柔和，透出背景柔光但不显脏 */
-  --mf-glass-tint: rgb(255 255 255 / 56%);
-  --mf-glass-tint-strong: rgb(255 255 255 / 84%);
+  --mf-glass-tint: color-mix(in srgb, var(--mf-bg-surface) 48%, transparent);
+  --mf-glass-tint-strong: color-mix(in srgb, var(--mf-bg-surface) 72%, transparent);
 
-  /* ★ 内容层卡片 —— 76% 柔白通透玻璃，保证表格与长文锐利清晰 */
-  --mf-glass-card: rgb(255 255 255 / 76%);
+  /* ★ 内容层卡片 —— 淡化死板白块，增强与背景环境的融合度，减少色差 */
+  --mf-glass-card: color-mix(in srgb, var(--mf-bg-surface) 52%, transparent);
 
   /* ⚠️ 浅色下【必须】关掉提亮：本来底就亮，再 brightness(1.06) 会把
      背景色彩彻底洗掉，玻璃就成白块了。深色下相反，提亮能增加「通透感」。 */
   --mf-glass-brightness: 100%;
-  --mf-glass-border: rgb(255 255 255 / 85%); /* 边缘高光：玻璃的上沿亮边 */
-  --mf-glass-border-soft: rgb(28 40 68 / 8%); /* 内部细分隔线（卡片里的线） */
+  --mf-glass-border: color-mix(in srgb, var(--mf-border) 42%, transparent);
+  --mf-glass-border-soft: color-mix(in srgb, var(--mf-border) 25%, transparent);
   --mf-glass-highlight: rgb(255 255 255 / 95%);
+
+  --mf-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  --mf-primary-glow: rgba(59, 130, 246, 0.22);
 
   /* 多层投影：外阴影 ×2 + inset 顶部亮边（模拟光线打在玻璃上沿）。
      浅色下投影要轻，重了会显脏。 */

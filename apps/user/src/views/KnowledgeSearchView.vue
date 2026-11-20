@@ -265,7 +265,9 @@ onMounted(loadKbs)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--mf-space-6);
+  max-width: 1240px;
+  margin: 0 auto;
 }
 
 .page__head {
@@ -275,9 +277,10 @@ onMounted(loadKbs)
 }
 
 .page__title {
-  margin: 0 0 4px;
-  font-size: var(--mf-font-lg);
-  font-weight: 700;
+  margin: 0 0 var(--mf-space-1);
+  font-size: var(--mf-font-xl);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.02em;
   color: var(--mf-text-primary);
 }
 
@@ -285,16 +288,21 @@ onMounted(loadKbs)
   margin: 0;
   font-size: var(--mf-font-sm);
   color: var(--mf-text-secondary);
+  line-height: 1.6;
 }
 
 /* ---------- 搜索条件 ---------- */
 .search {
-  padding: 16px;
+  padding: var(--mf-space-6);
+  border-radius: var(--mf-radius-xl);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
 }
 
 .search__row {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .search__row--options {

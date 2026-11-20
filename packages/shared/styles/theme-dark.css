@@ -67,12 +67,14 @@
      调高会发灰、失去「通透」，这是深色玻璃最容易翻车的地方。 */
   --mf-glass-tint: rgb(255 255 255 / 5.5%);
   --mf-glass-tint-strong: rgb(255 255 255 / 8.5%);
-  /* 内容层卡片 —— 和浅色一样单独一档：深色下卡片要能透出背景，
-     但比侧边栏稍实一点，避免表格文字和背景色打架。 */
-  --mf-glass-card: rgb(255 255 255 / 7%);
-  --mf-glass-border: rgb(255 255 255 / 14%); /* 边缘高光 */
-  --mf-glass-border-soft: rgb(255 255 255 / 7%); /* 内部细分隔线 */
+  /* 内容层卡片 —— 淡化卡片边界，增强与暗色背景融合度，通透不板刻 */
+  --mf-glass-card: color-mix(in srgb, var(--mf-bg-surface) 42%, transparent);
+  --mf-glass-border: color-mix(in srgb, var(--mf-border) 42%, transparent);
+  --mf-glass-border-soft: color-mix(in srgb, var(--mf-border) 28%, transparent);
   --mf-glass-highlight: rgb(255 255 255 / 42%);
+
+  --mf-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  --mf-primary-glow: rgba(59, 130, 246, 0.35);
 
   /* 多层投影：深色下投影要更重才看得出「浮起来」，
      同时保留 inset 顶亮 / 底暗 —— 这是玻璃「厚度」的来源。 */
