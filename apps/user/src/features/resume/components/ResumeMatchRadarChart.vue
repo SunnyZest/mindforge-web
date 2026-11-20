@@ -86,10 +86,17 @@ function renderChart(): void {
               color: '#8b5cf6',
             },
             areaStyle: {
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: 'rgba(139, 92, 246, 0.45)' },
-                { offset: 1, color: 'rgba(139, 92, 246, 0.08)' },
-              ]),
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: 'rgba(139, 92, 246, 0.45)' },
+                  { offset: 1, color: 'rgba(139, 92, 246, 0.08)' },
+                ],
+              },
             },
           },
         ],
