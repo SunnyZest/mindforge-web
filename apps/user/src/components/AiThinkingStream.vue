@@ -157,6 +157,12 @@ const {
           :has-completed="hasCompleted"
           :visible-groups="visibleGroups"
         />
+
+        <!-- 后台运行友好提示 -->
+        <div v-if="running" class="cot-bg-hint">
+          <span class="hint-dot" />
+          <span>任务已在后台运行，可以先去浏览其他页面，完成后会通知你</span>
+        </div>
       </div>
     </transition>
 
@@ -444,6 +450,28 @@ const {
 
 .stage-node--done .stage-line {
   background: var(--mf-success);
+}
+
+/* 后台运行温和提示 */
+.cot-bg-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--mf-radius-md);
+  background: color-mix(in srgb, var(--mf-primary-subtle) 40%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--mf-primary) 30%, transparent);
+  font-size: 11.5px;
+  color: var(--mf-text-secondary);
+}
+
+.hint-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8b5cf6;
+  box-shadow: 0 0 6px #8b5cf6;
+  animation: blink 1.2s infinite ease-in-out;
 }
 
 /* 动效 */

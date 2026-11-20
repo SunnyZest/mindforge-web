@@ -16,9 +16,12 @@ import {
   Trophy,
   User,
 } from '@element-plus/icons-vue'
-import { computed, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import AiTaskGlobalNotice from '@/components/task/AiTaskGlobalNotice.vue'
+import AiTaskTopCapsule from '@/components/task/AiTaskTopCapsule.vue'
+import { useAiTaskStore } from '@/stores/aiTask'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 
@@ -26,6 +29,22 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const theme = useThemeStore()
+const aiTask = useAiTaskStore()
+
+function handleBeforeUnload(e: BeforeUnloadEvent): void {
+  if (aiTask.hasRunningTasks) {
+    e.preventDefault()
+    e.returnValue = '有 AI 任务正在后台执行中，刷新或离开页面将中断结果接收。'
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+})
 
 /**
  * 图标按名字取。
@@ -145,6 +164,9 @@ async function onCommand(command: string): Promise<void> {
 
 <template>
   <div class="layout">
+    <!-- 全局后台任务完成/失败浮动通知条 -->
+    <AiTaskGlobalNotice />
+
     <!-- ★ Liquid Glass：顶栏是【玻璃层】—— 浮在内容之上，让背后的渐变透出来。
          玻璃配方（着色 / 模糊 / 无障碍降级）全交给共享的 .mf-glass--edge。
          ⚠️ 别在这儿手写 backdrop-filter —— 手写的那份会漏掉
@@ -212,6 +234,9 @@ async function onCommand(command: string): Promise<void> {
       </nav>
 
       <div class="layout__actions">
+        <!-- 顶栏全局 AI 任务进行中进度胶囊与任务清单 -->
+        <AiTaskTopCapsule />
+
         <!-- 主题切换。图标显示的是「点了会切到哪个」，不是当前状态 ——
              moon 表示「切到深色」，这是这类按钮的通行约定。
              ★ 用原生 title 而不是 el-tooltip：省一个组件 chunk，

@@ -11,7 +11,7 @@ import {
 
 import { resumeApi } from '@/api/resume'
 import AiThinkingStream from '@/components/AiThinkingStream.vue'
-import { useSlowTask } from '@/composables/useSlowTask'
+import { useAiTask } from '@/composables/useAiTask'
 import { useJobMatchScore } from '../composables/useJobMatchScore'
 import ResumeMatchRadarChart from './ResumeMatchRadarChart.vue'
 import ResumeMatchVerdictList from './ResumeMatchVerdictList.vue'
@@ -31,7 +31,18 @@ const selectedResumeId = ref('')
 const analysis = ref<ResumeJobAnalysisVO | null>(null)
 const loadingAnalysis = ref(false)
 
-const { running, elapsed, run: runTask } = useSlowTask()
+const taskKey = computed(() => `job-match:${selectedResumeId.value}:${props.jobId}`)
+const { running, elapsed, result: cachedResult, start: startAiTask } = useAiTask<ResumeJobAnalysisVO>(taskKey)
+
+watch(
+  cachedResult,
+  (val) => {
+    if (val && !analysis.value) {
+      analysis.value = val
+    }
+  },
+  { immediate: true },
+)
 
 const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchScore({
   analysis,
@@ -101,7 +112,7 @@ async function loadAnalysis(): Promise<void> {
   }
 }
 
-/** 触发 AI 岗位匹配分析（慢接口，100~200 秒） */
+/** 触发 AI 岗位匹配分析（全局后台任务接管，100~200 秒可切走浏览） */
 async function onStartMatch(): Promise<void> {
   if (!canAnalyze.value) {
     ElMessage.warning(analyzeDisabledReason.value)
@@ -109,11 +120,15 @@ async function onStartMatch(): Promise<void> {
   }
 
   try {
-    const res = await runTask(() =>
-      resumeApi.match({
-        resumeId: selectedResumeId.value,
-        jobId: props.jobId,
-      }),
+    const res = await startAiTask(
+      `岗位匹配分析（${props.jobTitle || '目标岗位'}）`,
+      () =>
+        resumeApi.match({
+          resumeId: selectedResumeId.value,
+          jobId: props.jobId,
+        }),
+      { path: `/jobs/${props.jobId}` },
+      'match',
     )
     if (res) {
       analysis.value = res

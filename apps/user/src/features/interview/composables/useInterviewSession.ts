@@ -8,6 +8,7 @@ import {
 
 import { interviewApi } from '@/api/interview'
 import { useSlowTask } from '@/composables/useSlowTask'
+import { useAiTaskStore } from '@/stores/aiTask'
 
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
@@ -17,15 +18,48 @@ export function useInterviewSession() {
   const loading = ref(false)
   const detail = ref<InterviewDetailVO | null>(null)
   const report = ref<InterviewReportVO | null>(null)
+  const aiTaskStore = useAiTaskStore()
 
   /** 当前正在作答的题目下标 */
   const cursor = ref(0)
   const answerText = ref('')
 
-  /** 三个慢接口各自一个秒表 */
-  const generateTask = useSlowTask()
+  const activeInterviewId = computed(() => (detail.value?.id ? String(detail.value.id) : ''))
+
+  /** 接管考卷生成后台任务 */
+  const generateTaskRunning = computed(() => {
+    const id = activeInterviewId.value
+    if (!id) return false
+    return aiTaskStore.getTask(`interview-generate:${id}`)?.status === 'running'
+  })
+  const generateTaskElapsed = computed(() => {
+    const id = activeInterviewId.value
+    if (!id) return 0
+    return aiTaskStore.getTask(`interview-generate:${id}`)?.elapsed ?? 0
+  })
+  const generateTask = {
+    running: generateTaskRunning,
+    elapsed: generateTaskElapsed,
+  }
+
+  /** 单题作答提交仍使用局部秒表 */
   const answerTask = useSlowTask()
-  const finishTask = useSlowTask()
+
+  /** 接管全景复盘报告生成后台任务 */
+  const finishTaskRunning = computed(() => {
+    const id = activeInterviewId.value
+    if (!id) return false
+    return aiTaskStore.getTask(`interview-finish:${id}`)?.status === 'running'
+  })
+  const finishTaskElapsed = computed(() => {
+    const id = activeInterviewId.value
+    if (!id) return 0
+    return aiTaskStore.getTask(`interview-finish:${id}`)?.elapsed ?? 0
+  })
+  const finishTask = {
+    running: finishTaskRunning,
+    elapsed: finishTaskElapsed,
+  }
 
   const questions = computed(() => detail.value?.questions ?? [])
   const current = computed(() => questions.value[cursor.value] ?? null)
@@ -83,18 +117,23 @@ export function useInterviewSession() {
   }
 
   async function onGenerate(interviewId: string): Promise<void> {
-    const res = await generateTask
-      .run(() => interviewApi.generate(interviewId))
-      .catch((e) => {
-        fail(e, '出题失败，可以重试（这个接口是幂等的）')
-        return undefined
+    try {
+      const res = await aiTaskStore.startTask({
+        key: `interview-generate:${interviewId}`,
+        title: `定制面试试卷（${detail.value?.title || '技术岗位'}）`,
+        targetRoute: { path: `/interviews/${interviewId}` },
+        category: 'interview',
+        runner: () => interviewApi.generate(interviewId),
       })
-    if (!res) return
+      if (!res) return
 
-    detail.value = res
-    cursor.value = 0
-    answerText.value = ''
-    ElMessage.success(`题目已生成（共 ${res.questions.length} 道）`)
+      detail.value = res
+      cursor.value = 0
+      answerText.value = ''
+      ElMessage.success(`题目已生成（共 ${res.questions.length} 道）`)
+    } catch (e) {
+      fail(e, '出题失败，可以重试（这个接口是幂等的）')
+    }
   }
 
   async function onStart(interviewId: string): Promise<void> {
@@ -160,17 +199,22 @@ export function useInterviewSession() {
   }
 
   async function onFinish(interviewId: string): Promise<void> {
-    const res = await finishTask
-      .run(() => interviewApi.finish(interviewId))
-      .catch((e) => {
-        fail(e, '生成报告失败')
-        return undefined
+    try {
+      const res = await aiTaskStore.startTask({
+        key: `interview-finish:${interviewId}`,
+        title: `生成面试复盘评估报告（${detail.value?.title || '技术岗位'}）`,
+        targetRoute: { path: `/interviews/${interviewId}` },
+        category: 'interview',
+        runner: () => interviewApi.finish(interviewId),
       })
-    if (!res) return
+      if (!res) return
 
-    report.value = res
-    if (detail.value) detail.value.status = 'FINISHED'
-    ElMessage.success('报告已生成')
+      report.value = res
+      if (detail.value) detail.value.status = 'FINISHED'
+      ElMessage.success('报告已生成')
+    } catch (e) {
+      fail(e, '生成报告失败')
+    }
   }
 
   async function onRemove(interviewId: string, onRemoved: () => void): Promise<void> {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MagicStick, CopyDocument, Warning, Check } from '@element-plus/icons-vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import {
   BizError,
@@ -10,8 +10,8 @@ import {
 } from '@mindforge/shared'
 
 import { resumeApi } from '@/api/resume'
-import { useSlowTask } from '@/composables/useSlowTask'
 import AiThinkingStream from '@/components/AiThinkingStream.vue'
+import { useAiTask } from '@/composables/useAiTask'
 
 const props = defineProps<{
   resumeId: string
@@ -27,11 +27,22 @@ const result = ref<ResumeOptimizeVO | null>(null)
 const appliedSet = ref<Set<number>>(new Set())
 
 /**
- * 慢接口的「运行中 + 秒表」。
- * ⚠️ 这个接口要 100 秒以上，不给计时器用户会以为卡死了 ——
- *    逻辑抽在 composables/useSlowTask.ts（面试间那边也用同一份）。
+ * 接入全局后台任务中心：
+ * 用户点完开始分析后可自由切走去浏览其他页面，计时在后台继续，完成有全局通知，
+ * 切回此页无缝续接秒数，跑完自动从 store / sessionStorage 恢复回显。
  */
-const { running, elapsed, run: runTask } = useSlowTask()
+const taskKey = computed(() => `resume-optimize:${props.resumeId}`)
+const { running, elapsed, result: cachedResult, start: startAiTask } = useAiTask<ResumeOptimizeVO>(taskKey)
+
+watch(
+  cachedResult,
+  (val) => {
+    if (val && !result.value) {
+      result.value = val
+    }
+  },
+  { immediate: true },
+)
 
 const TARGETS: { value: OptimizeTarget | ''; label: string }[] = [
   { value: '', label: '整体' },
@@ -71,18 +82,24 @@ function fail(e: unknown, fallback: string): void {
 }
 
 async function run(): Promise<void> {
-  const res = await runTask(() =>
-    resumeApi.optimize(props.resumeId, { target: target.value || undefined }),
-  ).catch((e) => {
+  const currentTarget = target.value || undefined
+  const targetName = target.value ? TARGET_LABEL[target.value] : '整体'
+  try {
+    const res = await startAiTask(
+      `简历 AI 深度优化（${targetName}）`,
+      () => resumeApi.optimize(props.resumeId, { target: currentTarget }),
+      { path: `/resumes/${props.resumeId}` },
+      'resume',
+    )
+    if (res) {
+      result.value = res
+      appliedSet.value = new Set()
+      if (res.truncated) {
+        ElMessage.warning('简历较长，这次只分析了前面一段')
+      }
+    }
+  } catch (e) {
     fail(e, 'AI 优化失败，请稍后重试')
-    return undefined
-  })
-  if (!res) return
-
-  result.value = res
-  appliedSet.value = new Set()
-  if (res.truncated) {
-    ElMessage.warning('简历较长，这次只分析了前面一段')
   }
 }
 
