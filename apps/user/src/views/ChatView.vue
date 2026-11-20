@@ -28,7 +28,7 @@ import {
 
 import { chunkApi, knowledgeApi } from '@/api/knowledge'
 import { conversationApi, promptApi, ragApi, streamChat } from '@/api/chat'
-import AgentToolTraceCard from '@/components/AgentToolTraceCard.vue'
+import AgentToolTraceCard from '@/features/chat/components/AgentToolTraceCard.vue'
 import { renderMarkdown } from '@/utils/markdown'
 
 /** 本地展示消息类型：归一化 sources 与持久化/实时 Agent 工具调度轨迹 */

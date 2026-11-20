@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { BizError, formatDateTime, type KnowledgeBaseVO } from '@mindforge/shared'
 
 import { knowledgeApi } from '@/api/knowledge'
-import KnowledgeBaseDialog from '@/components/KnowledgeBaseDialog.vue'
+import KnowledgeBaseDialog from '@/features/knowledge/components/KnowledgeBaseDialog.vue'
 
 const router = useRouter()
 

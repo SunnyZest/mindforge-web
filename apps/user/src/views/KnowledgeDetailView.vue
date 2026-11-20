@@ -21,7 +21,7 @@ import {
 } from '@mindforge/shared'
 
 import { documentApi, knowledgeApi } from '@/api/knowledge'
-import KnowledgeBaseDialog from '@/components/KnowledgeBaseDialog.vue'
+import KnowledgeBaseDialog from '@/features/knowledge/components/KnowledgeBaseDialog.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 
 const route = useRoute()

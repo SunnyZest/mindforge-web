@@ -21,7 +21,7 @@ import {
 } from '@mindforge/shared'
 
 import { jobApi } from '@/api/job'
-import JobCrmDialog from '@/components/JobCrmDialog.vue'
+import JobCrmDialog from '@/features/job/components/JobCrmDialog.vue'
 
 const props = defineProps<{
   keyword?: string

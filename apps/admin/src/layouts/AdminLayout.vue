@@ -20,7 +20,7 @@ import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vu
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 
 import { alertApi } from '@/api/alert'
-import ChangePasswordDialog from '@/components/ChangePasswordDialog.vue'
+import ChangePasswordDialog from '@/features/user/components/ChangePasswordDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 

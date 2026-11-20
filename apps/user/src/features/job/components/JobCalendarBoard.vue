@@ -29,7 +29,7 @@ import {
 
 import { calendarApi } from '@/api/calendar'
 import { jobApi } from '@/api/job'
-import InvitationImportDialog from '@/components/InvitationImportDialog.vue'
+import InvitationImportDialog from '@/features/job/components/InvitationImportDialog.vue'
 import { formatDateTime } from '@/utils/format'
 
 const props = defineProps<{

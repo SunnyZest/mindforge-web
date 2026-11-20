@@ -6,9 +6,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { BizError, formatDateTime, type JobVO } from '@mindforge/shared'
 
 import { jobApi } from '@/api/job'
-import JobCalendarBoard from '@/components/JobCalendarBoard.vue'
-import JobFormDialog from '@/components/JobFormDialog.vue'
-import JobKanbanBoard from '@/components/JobKanbanBoard.vue'
+import JobCalendarBoard from '@/features/job/components/JobCalendarBoard.vue'
+import JobFormDialog from '@/features/job/components/JobFormDialog.vue'
+import JobKanbanBoard from '@/features/job/components/JobKanbanBoard.vue'
 
 const router = useRouter()
 const route = useRoute()

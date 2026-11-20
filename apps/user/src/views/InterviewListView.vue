@@ -12,8 +12,8 @@ import {
 } from '@mindforge/shared'
 
 import { interviewApi } from '@/api/interview'
-import InterviewCreateDialog from '@/components/InterviewCreateDialog.vue'
-import InterviewMistakeBook from '@/components/InterviewMistakeBook.vue'
+import InterviewCreateDialog from '@/features/interview/components/InterviewCreateDialog.vue'
+import InterviewMistakeBook from '@/features/interview/components/InterviewMistakeBook.vue'
 
 const router = useRouter()
 const route = useRoute()

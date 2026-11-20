@@ -32,6 +32,7 @@ export default defineConfig({
       dts: 'auto-imports.d.ts',
     }),
     Components({
+      dirs: ['src/components', 'src/features'],
       resolvers: [ElementPlusResolver()],
       dts: 'components.d.ts',
     }),

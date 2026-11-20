@@ -5,7 +5,7 @@ import type { AiEffectiveConfigVO, AiEffectiveSceneVO, AiModelVO, AiScene } from
 import { BizError } from '@mindforge/shared'
 
 import { aiModelApi } from '@/api/ai'
-import AiModelFormDialog from '@/components/AiModelFormDialog.vue'
+import AiModelFormDialog from '@/features/ai-model/components/AiModelFormDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/utils/format'

@@ -26,7 +26,7 @@ import {
 
 import { interviewApi } from '@/api/interview'
 import AiThinkingStream from '@/components/AiThinkingStream.vue'
-import InterviewAnalysisView from '@/components/InterviewAnalysisView.vue'
+import InterviewAnalysisView from '@/features/interview/components/InterviewAnalysisView.vue'
 import { useSlowTask } from '@/composables/useSlowTask'
 import { useThemeStore } from '@/stores/theme'
 import { renderMarkdown } from '@/utils/markdown'

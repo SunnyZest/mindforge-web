@@ -16,10 +16,10 @@ import {
 } from '@mindforge/shared'
 
 import { agentApi } from '@/api/agent'
-import AgentMcpImportDialog from '@/components/AgentMcpImportDialog.vue'
-import AgentSkillFormDialog from '@/components/AgentSkillFormDialog.vue'
-import AgentToolFormDialog from '@/components/AgentToolFormDialog.vue'
-import AgentToolTestDialog from '@/components/AgentToolTestDialog.vue'
+import AgentMcpImportDialog from '@/features/agent/components/AgentMcpImportDialog.vue'
+import AgentSkillFormDialog from '@/features/agent/components/AgentSkillFormDialog.vue'
+import AgentToolFormDialog from '@/features/agent/components/AgentToolFormDialog.vue'
+import AgentToolTestDialog from '@/features/agent/components/AgentToolTestDialog.vue'
 import StatusTag, { type StatusTone } from '@/components/StatusTag.vue'
 import { formatDateTime } from '@/utils/format'
 

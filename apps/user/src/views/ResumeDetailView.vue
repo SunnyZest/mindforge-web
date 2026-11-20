@@ -14,9 +14,9 @@ import {
 
 import { resumeApi } from '@/api/resume'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
-import ResumeAtsPanel from '@/components/ResumeAtsPanel.vue'
-import ResumeOptimizePanel from '@/components/ResumeOptimizePanel.vue'
-import ResumeStudioDialog from '@/components/ResumeStudioDialog.vue'
+import ResumeAtsPanel from '@/features/resume/components/ResumeAtsPanel.vue'
+import ResumeOptimizePanel from '@/features/resume/components/ResumeOptimizePanel.vue'
+import ResumeStudioDialog from '@/features/resume/components/ResumeStudioDialog.vue'
 
 const route = useRoute()
 const router = useRouter()

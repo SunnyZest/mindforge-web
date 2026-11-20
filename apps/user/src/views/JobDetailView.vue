@@ -6,9 +6,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { BizError, formatDateTime, type JobApplicationStage, type JobDetailVO } from '@mindforge/shared'
 
 import { jobApi } from '@/api/job'
-import JobFormDialog from '@/components/JobFormDialog.vue'
-import JobCrmDialog from '@/components/JobCrmDialog.vue'
-import ResumeJobMatchPanel from '@/components/ResumeJobMatchPanel.vue'
+import JobFormDialog from '@/features/job/components/JobFormDialog.vue'
+import JobCrmDialog from '@/features/job/components/JobCrmDialog.vue'
+import ResumeJobMatchPanel from '@/features/resume/components/ResumeJobMatchPanel.vue'
 
 const route = useRoute()
 const router = useRouter()

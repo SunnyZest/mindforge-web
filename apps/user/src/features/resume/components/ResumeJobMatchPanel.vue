@@ -14,7 +14,7 @@ import {
 
 import { resumeApi } from '@/api/resume'
 import { useSlowTask } from '@/composables/useSlowTask'
-import AiThinkingStream from './AiThinkingStream.vue'
+import AiThinkingStream from '@/components/AiThinkingStream.vue'
 
 const props = defineProps<{
   jobId: string

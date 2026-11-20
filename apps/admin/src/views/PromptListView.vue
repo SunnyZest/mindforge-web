@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 import { BizError, formatDateTime, type PromptGroupVO, type PromptVO } from '@mindforge/shared'
 
 import { promptApi } from '@/api/prompt'
-import PromptEditDialog from '@/components/PromptEditDialog.vue'
+import PromptEditDialog from '@/features/prompt/components/PromptEditDialog.vue'
 
 const loading = ref(false)
 const groups = ref<PromptGroupVO[]>([])

@@ -5,8 +5,8 @@ import type { RoleVO } from '@mindforge/shared'
 import { BizError } from '@mindforge/shared'
 
 import { roleApi } from '@/api/role'
-import RoleFormDialog from '@/components/RoleFormDialog.vue'
-import RolePermissionDialog from '@/components/RolePermissionDialog.vue'
+import RoleFormDialog from '@/features/role/components/RoleFormDialog.vue'
+import RolePermissionDialog from '@/features/role/components/RolePermissionDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useSecondaryConfirm } from '@/composables/useSecondaryConfirm'
 

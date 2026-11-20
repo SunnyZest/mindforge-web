@@ -1,0 +1,5 @@
+export * from './api/resume.api'
+export { default as ResumeAtsPanel } from './components/ResumeAtsPanel.vue'
+export { default as ResumeJobMatchPanel } from './components/ResumeJobMatchPanel.vue'
+export { default as ResumeOptimizePanel } from './components/ResumeOptimizePanel.vue'
+export { default as ResumeStudioDialog } from './components/ResumeStudioDialog.vue'

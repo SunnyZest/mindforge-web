@@ -4,8 +4,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 
 import { BizError, type OfferStatus, type OfferVO } from '@mindforge/shared'
 
-import OfferCompareBoard from '@/components/OfferCompareBoard.vue'
-import OfferFormDialog from '@/components/OfferFormDialog.vue'
+import OfferCompareBoard from '@/features/offer/components/OfferCompareBoard.vue'
+import OfferFormDialog from '@/features/offer/components/OfferFormDialog.vue'
 import { offerApi } from '@/api/offer'
 
 /**
