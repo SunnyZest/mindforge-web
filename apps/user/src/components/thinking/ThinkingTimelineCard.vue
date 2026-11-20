@@ -79,7 +79,6 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   background: color-mix(in srgb, var(--mf-bg-surface) 84%, transparent);
   overflow: hidden;
 }
-
 .thought-card__head {
   display: flex;
   align-items: center;
@@ -88,7 +87,6 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   background: var(--mf-glass-tint);
   border-bottom: 1px solid var(--mf-glass-border-soft);
 }
-
 .thought-card__label {
   display: inline-flex;
   align-items: center;
@@ -97,145 +95,83 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   font-weight: 600;
   color: var(--mf-text-secondary);
 }
-
 .thought-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #8b5cf6;
-  box-shadow: 0 0 0 3px rgb(139 92 246 / 18%);
-  animation: blink 1.4s infinite ease-in-out;
+  box-shadow: 0 0 0 0 rgb(139 92 246 / 60%);
+  animation: pulse-dot 1.8s ease-in-out infinite;
 }
-
-.thought-dot--done {
-  background: var(--mf-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mf-success) 20%, transparent);
-  animation: none;
-}
-
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
-
+.thought-dot--done { background: var(--mf-success); box-shadow: none; animation: none; }
 .engine-pill {
-  padding: 2px 10px;
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--mf-primary-text);
-  background: var(--mf-primary-subtle);
-  border: 1px solid color-mix(in srgb, var(--mf-primary) 22%, transparent);
+  color: var(--mf-text-tertiary);
+  padding: 2px 7px;
   border-radius: var(--mf-radius-pill);
+  background: var(--mf-glass-subtle);
+  border: 1px solid var(--mf-glass-border-soft);
 }
-
 .thought-timeline {
-  padding: 14px 16px;
-  max-height: 220px;
-  min-height: 112px;
+  padding: 14px 16px 10px;
+  max-height: 280px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  scrollbar-width: thin;
+  gap: 2px;
 }
-
-.tl-group {
-  display: grid;
-  grid-template-columns: 20px 1fr;
-  gap: 10px;
-}
-
+.tl-group { display: flex; gap: 12px; }
 .tl-rail {
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex: none;
+  width: 18px;
   padding-top: 2px;
 }
-
 .tl-node {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mf-bg-subtle);
+  border: 1.5px solid var(--mf-glass-border-soft);
   flex: none;
 }
-
-.tl-node--done {
-  background: var(--mf-success-subtle);
-  color: var(--mf-success-text);
-  border: 1px solid color-mix(in srgb, var(--mf-success) 38%, transparent);
-}
-
-.tl-node__check {
-  font-size: 10px;
-}
-
-.tl-node--active {
-  background: rgb(139 92 246 / 14%);
-  border: 1px solid rgb(139 92 246 / 45%);
-}
-
+.tl-node--done { border-color: var(--mf-success); background: var(--mf-success-subtle); }
+.tl-node--active { border-color: #8b5cf6; background: rgb(139 92 246 / 12%); }
+.tl-node__check { font-size: 11px; color: var(--mf-success-text); }
 .tl-node__pulse {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #8b5cf6;
-  animation: blink 1.1s infinite ease-in-out;
+  animation: pulse-dot 1.4s infinite;
 }
-
 .tl-line {
-  width: 1.5px;
   flex: 1;
-  min-height: 14px;
-  margin: 4px 0;
+  width: 1.5px;
+  min-height: 16px;
+  margin: 3px 0;
   background: var(--mf-glass-border-soft);
 }
-
-.tl-content {
-  padding-bottom: 12px;
-  min-width: 0;
+.tl-group--active .tl-line {
+  background: linear-gradient(180deg, rgb(139 92 246 / 40%), var(--mf-glass-border-soft));
 }
-
-.tl-group:last-child .tl-content {
-  padding-bottom: 2px;
-}
-
-.tl-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.tl-stage-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--mf-text-primary);
-}
-
+.tl-content { padding-bottom: 12px; min-width: 0; }
+.tl-group:last-child .tl-content { padding-bottom: 2px; }
+.tl-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.tl-stage-title { font-size: 13px; font-weight: 600; color: var(--mf-text-primary); }
 .tl-stage-state {
   padding: 0 7px;
   font-size: 11px;
   line-height: 18px;
   border-radius: var(--mf-radius-pill);
 }
-
-.tl-stage-state--done {
-  color: var(--mf-success-text);
-  background: var(--mf-success-subtle);
-}
-
-.tl-stage-state--active {
-  color: #8b5cf6;
-  background: rgb(139 92 246 / 12%);
-}
-
+.tl-stage-state--done { color: var(--mf-success-text); background: var(--mf-success-subtle); }
+.tl-stage-state--active { color: #8b5cf6; background: rgb(139 92 246 / 12%); }
 .tl-steps {
   list-style: none;
   margin: 0;
@@ -244,7 +180,6 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   flex-direction: column;
   gap: 5px;
 }
-
 .tl-step {
   display: flex;
   align-items: baseline;
@@ -253,12 +188,7 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   line-height: 1.6;
   color: var(--mf-text-secondary);
 }
-
-.tl-step--current {
-  color: var(--mf-text-primary);
-  font-weight: 500;
-}
-
+.tl-step--current { color: var(--mf-text-primary); font-weight: 500; }
 .tl-step__bullet {
   width: 4px;
   height: 4px;
@@ -268,16 +198,8 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   background: var(--mf-text-tertiary);
   opacity: 0.7;
 }
-
-.tl-step--current .tl-step__bullet {
-  background: #8b5cf6;
-  opacity: 1;
-}
-
-.tl-step__text {
-  overflow-wrap: anywhere;
-}
-
+.tl-step--current .tl-step__bullet { background: #8b5cf6; opacity: 1; }
+.tl-step__text { overflow-wrap: anywhere; }
 .tl-cursor {
   display: inline-block;
   width: 2px;
@@ -288,7 +210,6 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   background: #8b5cf6;
   animation: blink 0.9s step-end infinite;
 }
-
 .tl-init {
   display: flex;
   align-items: center;
@@ -296,12 +217,13 @@ const timelineBodyRef = defineModel<HTMLDivElement | null>('timelineBodyRef')
   font-size: 12.5px;
   color: var(--mf-text-tertiary);
 }
-
+@keyframes pulse-dot {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  50% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.7; }
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .thought-dot,
-  .tl-node__pulse,
-  .tl-cursor {
-    animation: none;
-  }
+  .thought-dot, .tl-node__pulse, .tl-cursor { animation: none; }
 }
 </style>
