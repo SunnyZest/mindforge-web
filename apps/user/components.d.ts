@@ -10,6 +10,7 @@ declare module 'vue' {
     AgentToolTraceCard: typeof import('./src/components/AgentToolTraceCard.vue')['default']
     AiThinkingStream: typeof import('./src/components/AiThinkingStream.vue')['default']
     AnimatedNumber: typeof import('./src/components/AnimatedNumber.vue')['default']
+    DimensionScorePicker: typeof import('./src/components/DimensionScorePicker.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
     ElAvatar: typeof import('element-plus/es')['ElAvatar']
     ElButton: typeof import('element-plus/es')['ElButton']

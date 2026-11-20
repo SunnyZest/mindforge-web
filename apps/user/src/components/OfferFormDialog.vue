@@ -4,6 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { BizError, type OfferCreateDTO, type OfferUpdateDTO, type OfferVO } from '@mindforge/shared'
 
 import { offerApi } from '@/api/offer'
+import DimensionScorePicker from './DimensionScorePicker.vue'
 
 /**
  * Offer 录入 / 编辑弹窗。
@@ -129,7 +130,7 @@ async function submit(): Promise<void> {
   <el-dialog
     :model-value="modelValue"
     :title="isEdit ? '编辑 Offer' : '添加 Offer'"
-    width="min(560px, 92vw)"
+    width="min(600px, 94vw)"
     append-to-body
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -156,20 +157,16 @@ async function submit(): Promise<void> {
 
       <el-divider class="form__divider">五个维度打分（1~10）</el-divider>
 
-      <el-form-item v-for="d in DIMENSIONS" :key="d.key" :label="d.label">
-        <div class="form__row">
-          <el-slider
-            v-model="form[d.key]"
-            :min="1"
-            :max="10"
-            :step="1"
-            show-stops
-            style="flex: 1"
-          />
-          <span class="form__score">{{ form[d.key] }}</span>
-        </div>
-        <div class="form__hint">{{ d.hint }}</div>
-      </el-form-item>
+      <div class="dimensions-container">
+        <DimensionScorePicker
+          v-for="d in DIMENSIONS"
+          :key="d.key"
+          v-model="form[d.key]"
+          :label="d.label"
+          :hint="d.hint"
+          :dimension-key="d.key"
+        />
+      </div>
 
       <el-form-item label="打分理由">
         <el-input
@@ -190,17 +187,11 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
-.form__row {
+.dimensions-container {
   display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.form__score {
-  min-width: 24px;
-  text-align: center;
-  font-weight: 500;
-  color: var(--mf-text-primary);
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .form__hint {
@@ -210,6 +201,6 @@ async function submit(): Promise<void> {
 }
 
 .form__divider {
-  margin: 8px 0 20px;
+  margin: 12px 0 16px;
 }
 </style>
