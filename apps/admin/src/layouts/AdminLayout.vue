@@ -20,6 +20,7 @@ import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vu
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 
 import { alertApi } from '@/api/alert'
+import AdminSessionDialog from '@/features/user/components/AdminSessionDialog.vue'
 import ChangePasswordDialog from '@/features/user/components/ChangePasswordDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
@@ -116,6 +117,10 @@ async function onCommand(command: string): Promise<void> {
     pwdVisible.value = true
     return
   }
+  if (command === 'sessions') {
+    sessionVisible.value = true
+    return
+  }
   if (command === 'logout') {
     await auth.logout()
     await router.replace({ name: 'login' })
@@ -153,6 +158,8 @@ const unreadAlerts = ref(0)
 
 /** 修改密码弹窗 —— 从右上角头像菜单打开 */
 const pwdVisible = ref(false)
+/** 会话管理弹窗 —— 从右上角头像菜单打开 */
+const sessionVisible = ref(false)
 let alertTimer: ReturnType<typeof setInterval> | null = null
 
 async function fetchUnreadAlerts(): Promise<void> {
@@ -245,11 +252,7 @@ watch(
                 ⚠️ 用 `|| undefined` 而不是空串：el-avatar 只看 src 真假，
                    给空串它会去请求当前页地址，然后渲染成「图裂了」的图标。
               -->
-              <el-avatar
-                class="layout__avatar"
-                :size="26"
-                :src="auth.user?.avatarUrl || undefined"
-              >
+              <el-avatar class="layout__avatar" :size="26" :src="auth.user?.avatarUrl || undefined">
                 {{ avatarText }}
               </el-avatar>
               <span class="layout__user-text">
@@ -260,6 +263,7 @@ watch(
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="password">修改密码</el-dropdown-item>
+                <el-dropdown-item command="sessions">登录设备与安全</el-dropdown-item>
                 <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -274,6 +278,7 @@ watch(
 
     <!-- 放在 el-container 外面：弹窗自带 append-to-body，这里只为语义清楚 -->
     <ChangePasswordDialog v-model="pwdVisible" />
+    <AdminSessionDialog v-model="sessionVisible" />
   </el-container>
 </template>
 

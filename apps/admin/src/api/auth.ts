@@ -3,6 +3,7 @@ import type {
   ConfirmTokenVO,
   LoginDTO,
   LoginVO,
+  SessionVO,
   UserInfoVO,
 } from '@mindforge/shared'
 
@@ -45,4 +46,13 @@ export const authApi = {
    *    突然被踢，还以为是网络问题。
    */
   changePassword: (dto: ChangePasswordDTO) => http.post<void>('/admin/auth/password', dto),
+
+  /** 我的登录设备（活跃会话列表） */
+  listSessions: () => http.get<SessionVO[]>('/admin/auth/sessions'),
+
+  /** 踢掉指定管理端会话 */
+  revokeSession: (sessionId: string) => http.delete<void>(`/admin/auth/sessions/${sessionId}`),
+
+  /** 退出其他所有管理端会话（返回踢掉的条数） */
+  revokeOtherSessions: () => http.post<number>('/admin/auth/sessions/revoke-others'),
 }

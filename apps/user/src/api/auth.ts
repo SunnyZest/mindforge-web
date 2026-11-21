@@ -6,6 +6,7 @@ import type {
   RegisterDTO,
   ResetPasswordDTO,
   SendVerificationCodeDTO,
+  SessionVO,
   UserInfoVO,
   UserProfileUpdateDTO,
   UserProfileVO,
@@ -75,6 +76,15 @@ export const authApi = {
    */
   issueConfirmToken: (password: string) =>
     http.post<ConfirmTokenVO>('/app/auth/confirm-token', { password }, { skipRefresh: true }),
+
+  /** 我的登录设备（活跃会话列表） */
+  listSessions: () => http.get<SessionVO[]>('/app/auth/sessions'),
+
+  /** 踢掉指定登录设备 */
+  revokeSession: (sessionId: string) => http.delete<void>(`/app/auth/sessions/${sessionId}`),
+
+  /** 退出其他所有登录设备（返回踢掉的条数） */
+  revokeOtherSessions: () => http.post<number>('/app/auth/sessions/revoke-others'),
 }
 
 /** 个人资料 */

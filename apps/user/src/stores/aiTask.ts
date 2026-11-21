@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
+import { aiTaskApi } from '@/api/aiTask'
+
 export type AiTaskStatus = 'pending' | 'running' | 'success' | 'failed'
 
 export interface AiTaskItem<T = unknown> {
@@ -84,6 +86,38 @@ export const useAiTaskStore = defineStore('aiTask', () => {
       .slice(0, 5),
   )
 
+  /** 拉取服务端持久化的活跃及近期慢任务（跨设备/多标签页同步） */
+  async function fetchActiveTasks(): Promise<void> {
+    try {
+      const remoteList = await aiTaskApi.getActiveTasks()
+      for (const r of remoteList) {
+        if (!tasks.value[r.taskKey]) {
+          const startTime = r.createdAt ? new Date(r.createdAt).getTime() : Date.now()
+          const endTime = r.finishedAt ? new Date(r.finishedAt).getTime() : undefined
+          tasks.value[r.taskKey] = {
+            id: r.id,
+            key: r.taskKey,
+            title: r.title,
+            category: r.taskType,
+            status: r.status.toLowerCase() as AiTaskStatus,
+            startTime,
+            endTime,
+            elapsed: r.elapsedSeconds || 0,
+            targetRoute: r.targetRoute || undefined,
+            result: r.result,
+            error: r.errorMessage || undefined,
+            notified: true,
+          }
+          if (r.result !== undefined && r.result !== null) {
+            saveToSession(r.taskKey, r.result)
+          }
+        }
+      }
+    } catch {
+      // 网络离线或接口异常时不阻断本地 UI
+    }
+  }
+
   /** 获取单个任务对象（优先从内存，无则从 sessionStorage 恢复缓存） */
   function getTask<T = unknown>(key: string): AiTaskItem<T> | undefined {
     if (tasks.value[key]) {
@@ -148,6 +182,21 @@ export const useAiTaskStore = defineStore('aiTask', () => {
     }, 1000)
     timers.set(key, timer)
 
+    // 异步登记至服务端，不阻塞本地执行
+    void aiTaskApi
+      .createTask({
+        taskKey: key,
+        taskType: category || 'general',
+        title,
+        targetRoute: typeof targetRoute === 'string' ? targetRoute : undefined,
+      })
+      .then((res) => {
+        if (res?.id) {
+          task.id = res.id
+        }
+      })
+      .catch(() => {})
+
     const promise = (async () => {
       try {
         const result = await runner()
@@ -157,6 +206,16 @@ export const useAiTaskStore = defineStore('aiTask', () => {
         task.notified = false
         activeNotification.value = task as AiTaskItem<unknown>
         saveToSession(key, result)
+
+        if (task.id) {
+          void aiTaskApi
+            .updateTask(task.id, {
+              status: 'SUCCESS',
+              elapsedSeconds: task.elapsed,
+              resultJson: typeof result === 'object' ? JSON.stringify(result) : String(result),
+            })
+            .catch(() => {})
+        }
         return result
       } catch (err: unknown) {
         task.status = 'failed'
@@ -165,6 +224,16 @@ export const useAiTaskStore = defineStore('aiTask', () => {
         task.error = errMsg
         task.notified = false
         activeNotification.value = task as AiTaskItem<unknown>
+
+        if (task.id) {
+          void aiTaskApi
+            .updateTask(task.id, {
+              status: 'FAILED',
+              elapsedSeconds: task.elapsed,
+              errorMessage: errMsg,
+            })
+            .catch(() => {})
+        }
         throw err
       } finally {
         if (timers.has(key)) {
@@ -187,6 +256,10 @@ export const useAiTaskStore = defineStore('aiTask', () => {
   }
 
   function clearTask(key: string): void {
+    const existing = tasks.value[key]
+    if (existing?.id) {
+      void aiTaskApi.deleteTask(existing.id).catch(() => {})
+    }
     delete tasks.value[key]
     sessionStorage.removeItem(`${STORAGE_PREFIX}${key}`)
   }
@@ -194,6 +267,9 @@ export const useAiTaskStore = defineStore('aiTask', () => {
   function clearCompleted(): void {
     for (const [key, t] of Object.entries(tasks.value)) {
       if (t.status === 'success' || t.status === 'failed') {
+        if (t.id) {
+          void aiTaskApi.deleteTask(t.id).catch(() => {})
+        }
         delete tasks.value[key]
         sessionStorage.removeItem(`${STORAGE_PREFIX}${key}`)
       }
@@ -209,6 +285,7 @@ export const useAiTaskStore = defineStore('aiTask', () => {
     recentTasks,
     recentCompletedTasks,
     getTask,
+    fetchActiveTasks,
     startTask,
     dismissNotification,
     clearTask,

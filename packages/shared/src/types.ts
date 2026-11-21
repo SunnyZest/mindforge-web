@@ -791,14 +791,7 @@ export interface StructuredJob {
 
 /** 职位投递阶段标准编码 */
 export type JobApplicationStage =
-  | 'WISHLIST'
-  | 'APPLIED'
-  | 'SCREENING'
-  | 'INTERVIEW_1'
-  | 'INTERVIEW_2'
-  | 'HR'
-  | 'OFFER'
-  | 'REJECTED'
+  'WISHLIST' | 'APPLIED' | 'SCREENING' | 'INTERVIEW_1' | 'INTERVIEW_2' | 'HR' | 'OFFER' | 'REJECTED'
 
 /** 职位列表行（Java 的 `JobVO`） */
 export interface JobVO {
@@ -1633,11 +1626,7 @@ export interface AdminAlertQuery {
 export type AnalysisCategory = 'SKILL' | 'EXPERIENCE' | 'EDUCATION' | 'OTHER'
 
 export type AnalysisVerdict =
-  | 'MATCHED'
-  | 'EXPRESSION_GAP'
-  | 'INSUFFICIENT_EVIDENCE'
-  | 'REAL_GAP'
-  | 'UNCERTAIN'
+  'MATCHED' | 'EXPRESSION_GAP' | 'INSUFFICIENT_EVIDENCE' | 'REAL_GAP' | 'UNCERTAIN'
 
 export interface ResumeJobAnalysisItemVO {
   category: AnalysisCategory
@@ -1674,7 +1663,6 @@ export interface ResumeJobAnalysisQuery {
   resumeId: string
   jobId: string
 }
-
 
 // ---------- 用户端：ATS 关键词跑分 ----------
 
@@ -1849,12 +1837,7 @@ export interface OfferQuery {
  * 日程类型。后端用英文短名，中文标签由前端映射。
  */
 export type JobEventType =
-  | 'WRITTEN_TEST'
-  | 'INTERVIEW_1'
-  | 'INTERVIEW_2'
-  | 'HR'
-  | 'OFFER_TALK'
-  | 'OTHER'
+  'WRITTEN_TEST' | 'INTERVIEW_1' | 'INTERVIEW_2' | 'HR' | 'OFFER_TALK' | 'OTHER'
 
 /** 面试形式：现场 / 线上 / 电话 */
 export type JobEventMode = 'ONSITE' | 'ONLINE' | 'PHONE'
@@ -2318,4 +2301,49 @@ export interface AgentRuntimeStatusVO {
   refreshedAt: string | null
   /** 上一次拉取失败的错误信息，正常时为 null */
   lastError: string | null
+}
+
+/** 登录会话（Java 的 `SessionVO`） */
+export interface SessionVO {
+  sessionId: string
+  deviceName: string
+  ip: string
+  endType: 'APP' | 'ADMIN' | string
+  createdAt: string
+  lastActiveAt: string
+  current: boolean
+}
+
+/** 用户全局后台 AI 慢任务展示对象（Java 的 `UserAiTaskVO`） */
+export interface UserAiTaskVO {
+  id: string
+  userId: string | number
+  taskKey: string
+  taskType: 'resume' | 'match' | 'interview' | 'general' | string
+  title: string
+  targetRoute?: string | null
+  status: 'RUNNING' | 'SUCCESS' | 'FAILED'
+  elapsedSeconds: number
+  result?: unknown
+  resultJson?: string | null
+  errorMessage?: string | null
+  createdAt: string
+  finishedAt?: string | null
+}
+
+/** 用户全局后台 AI 慢任务登记请求（Java 的 `UserAiTaskCreateDTO`） */
+export interface UserAiTaskCreateDTO {
+  id?: string
+  taskKey: string
+  taskType: string
+  title: string
+  targetRoute?: string
+}
+
+/** 用户全局后台 AI 慢任务状态更新请求（Java 的 `UserAiTaskUpdateDTO`） */
+export interface UserAiTaskUpdateDTO {
+  status: 'RUNNING' | 'SUCCESS' | 'FAILED'
+  elapsedSeconds?: number
+  resultJson?: string
+  errorMessage?: string
 }

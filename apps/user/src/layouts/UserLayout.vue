@@ -40,6 +40,7 @@ function handleBeforeUnload(e: BeforeUnloadEvent): void {
 
 onMounted(() => {
   window.addEventListener('beforeunload', handleBeforeUnload)
+  void aiTask.fetchActiveTasks()
 })
 
 onUnmounted(() => {

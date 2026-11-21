@@ -214,6 +214,12 @@ export type {
   AgentSkillCreateDTO,
   AgentSkillUpdateDTO,
   AgentRuntimeStatusVO,
+  // 登录会话与设备管理
+  SessionVO,
+  // 用户全局后台 AI 慢任务
+  UserAiTaskVO,
+  UserAiTaskCreateDTO,
+  UserAiTaskUpdateDTO,
 } from './types'
 
 // ⚠️ 这两个是【运行时值】（const 映射表，模板里直接要用），不能放进上面的 export type 块
