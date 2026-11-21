@@ -148,7 +148,12 @@ export async function streamChat(
       if (event === 'tool_call') handlers.onToolCall?.(payload as ChatStreamToolCallEvent)
       else if (event === 'tool_result') handlers.onToolResult?.(payload as ChatStreamToolResultEvent)
       else if (event === 'sources') handlers.onSources?.(payload as ChatStreamSourcesEvent)
-      else if (event === 'delta') handlers.onDelta?.(payload as ChatStreamDeltaEvent)
+      else if (event === 'delta' || event === 'message') {
+        const text = String(payload.text ?? payload.content ?? '')
+        if (text) {
+          handlers.onDelta?.({ text })
+        }
+      }
       else if (event === 'done') {
         receivedDone = true
         handlers.onDone?.(payload as ChatStreamDoneEvent)

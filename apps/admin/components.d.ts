@@ -7,6 +7,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AdminSessionDialog: typeof import('./src/features/user/components/AdminSessionDialog.vue')['default']
     AgentMcpImportDialog: typeof import('./src/features/agent/components/AgentMcpImportDialog.vue')['default']
     AgentSkillFormDialog: typeof import('./src/features/agent/components/AgentSkillFormDialog.vue')['default']
     AgentToolFormDialog: typeof import('./src/features/agent/components/AgentToolFormDialog.vue')['default']

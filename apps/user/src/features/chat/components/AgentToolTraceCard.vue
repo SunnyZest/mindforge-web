@@ -31,50 +31,64 @@ watch(
 )
 
 const runningCount = computed(() => props.items.filter((i) => i.status === 'running').length)
-const failedCount = computed(() => props.items.filter((i) => i.status === 'error').length)
+const failedCount = computed(
+  () => props.items.filter((i) => i.status === 'error' || i.status === 'failed').length,
+)
 const totalDurationMs = computed(() =>
-  props.items.reduce((acc, item) => acc + (item.durationMs ?? 0), 0),
+  props.items.reduce((acc, item) => acc + (item.durationMs ?? item.costMs ?? 0), 0),
 )
 
 const headerSummary = computed(() => {
   if (runningCount.value > 0) {
     const running = props.items.find((i) => i.status === 'running')
-    return `正在调用工具：${running?.displayName || running?.toolName || '处理中'}…`
+    return `正在调用工具：${running?.displayName || running?.toolName || running?.name || '处理中'}…`
   }
   const failText = failedCount.value > 0 ? `（${failedCount.value} 项失败）` : ''
   const msText = totalDurationMs.value > 0 ? ` · 共 ${totalDurationMs.value}ms` : ''
   return `已调度 ${props.items.length} 次工具${failText}${msText}`
 })
 
-function toolTypeLabel(toolType: string): string {
-  switch (toolType) {
+function toolTypeLabel(toolType?: string): string {
+  if (!toolType) return '内置'
+  switch (toolType.toUpperCase()) {
     case 'BUILTIN':
       return '内置'
     case 'HTTP_API':
+    case 'HTTP':
       return 'HTTP'
     case 'MCP_HTTP':
+    case 'MCP':
       return 'MCP'
     case 'SKILL':
       return '技能'
     default:
-      return toolType || '工具'
+      return toolType
   }
 }
 
-function hasArgs(args: Record<string, unknown> | undefined): boolean {
-  return !!args && Object.keys(args).length > 0
+function getItemKey(item: ChatToolTraceItem, index: number): string {
+  return String(item.callId || item.id || item.toolName || item.name || index)
 }
 
-function toggleArgs(callId: string): void {
-  openArgIds.value[callId] = !openArgIds.value[callId]
+function hasArgs(item: ChatToolTraceItem): boolean {
+  if (item.arguments && Object.keys(item.arguments).length > 0) return true
+  if (item.input && item.input.trim().length > 0) return true
+  return false
 }
 
-function formatArgs(args: Record<string, unknown>): string {
-  try {
-    return JSON.stringify(args, null, 2)
-  } catch {
-    return String(args)
+function toggleArgs(key: string): void {
+  openArgIds.value[key] = !openArgIds.value[key]
+}
+
+function getArgsContent(item: ChatToolTraceItem): string {
+  if (item.arguments && Object.keys(item.arguments).length > 0) {
+    try {
+      return JSON.stringify(item.arguments, null, 2)
+    } catch {
+      return String(item.arguments)
+    }
   }
+  return item.input || ''
 }
 </script>
 
@@ -103,10 +117,10 @@ function formatArgs(args: Record<string, unknown>): string {
 
     <div v-show="expanded" class="trace__body">
       <div
-        v-for="item in items"
-        :key="item.callId"
+        v-for="(item, index) in items"
+        :key="getItemKey(item, index)"
         class="trace__item mf-bubble-in"
-        :class="`trace__item--${item.status}`"
+        :class="item.status === 'failed' ? 'trace__item--error' : `trace__item--${item.status}`"
       >
         <div class="trace__row">
           <el-icon v-if="item.status === 'running'" class="row-icon row-icon--running is-loading">
@@ -119,29 +133,40 @@ function formatArgs(args: Record<string, unknown>): string {
             <CircleClose />
           </el-icon>
 
-          <span class="trace__step">Step {{ item.step }}</span>
-          <span class="trace__name">{{ item.displayName || item.toolName }}</span>
-          <span class="trace__badge" :class="`trace__badge--${item.toolType.toLowerCase()}`">
+          <span class="trace__step">Step {{ item.step ?? index + 1 }}</span>
+          <span class="trace__name">{{ item.displayName || item.toolName || item.name }}</span>
+          <span
+            class="trace__badge"
+            :class="`trace__badge--${item.toolType ? item.toolType.toLowerCase() : 'builtin'}`"
+          >
             {{ toolTypeLabel(item.toolType) }}
           </span>
 
-          <span v-if="item.durationMs !== null" class="trace__ms">{{ item.durationMs }}ms</span>
+          <span
+            v-if="(item.durationMs ?? item.costMs) !== null && (item.durationMs ?? item.costMs) !== undefined"
+            class="trace__ms"
+          >
+            {{ item.durationMs ?? item.costMs }}ms
+          </span>
 
           <button
-            v-if="hasArgs(item.arguments)"
+            v-if="hasArgs(item)"
             type="button"
             class="trace__arg-btn"
-            @click="toggleArgs(item.callId)"
+            @click="toggleArgs(getItemKey(item, index))"
           >
-            {{ openArgIds[item.callId] ? '收起参数' : '查看参数' }}
+            {{ openArgIds[getItemKey(item, index)] ? '收起参数' : '查看参数' }}
           </button>
         </div>
 
-        <p v-if="item.summary" class="trace__summary">{{ item.summary }}</p>
+        <p v-if="item.summary || item.outputSummary" class="trace__summary">
+          {{ item.summary || item.outputSummary }}
+        </p>
 
-        <pre v-if="openArgIds[item.callId] && hasArgs(item.arguments)" class="trace__args">{{
-          formatArgs(item.arguments)
-        }}</pre>
+        <pre
+          v-if="openArgIds[getItemKey(item, index)] && hasArgs(item)"
+          class="trace__args"
+        >{{ getArgsContent(item) }}</pre>
       </div>
     </div>
   </div>
@@ -155,7 +180,6 @@ function formatArgs(args: Record<string, unknown>): string {
   background-color: var(--mf-glass-card);
   overflow: hidden;
 }
-
 .trace__head {
   display: flex;
   gap: var(--mf-space-2);
@@ -171,31 +195,16 @@ function formatArgs(args: Record<string, unknown>): string {
   text-align: left;
   transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
 }
-
-.trace__head:hover {
-  background-color: var(--mf-glass-tint);
-}
-
+.trace__head:hover { background-color: var(--mf-glass-tint); }
 .trace__head-left {
   display: inline-flex;
   gap: 6px;
   align-items: center;
   min-width: 0;
 }
-
-.trace__icon {
-  flex: none;
-  font-size: 14px;
-}
-
-.trace__icon--spin {
-  color: var(--mf-primary);
-}
-
-.trace__icon--ok {
-  color: var(--mf-primary-text);
-}
-
+.trace__icon { flex: none; font-size: 14px; }
+.trace__icon--spin { color: var(--mf-primary); }
+.trace__icon--ok { color: var(--mf-primary-text); }
 .trace__title {
   font-weight: var(--mf-weight-medium);
   color: var(--mf-text-primary);
@@ -203,12 +212,7 @@ function formatArgs(args: Record<string, unknown>): string {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.trace__chevron {
-  flex: none;
-  color: var(--mf-text-tertiary);
-}
-
+.trace__chevron { flex: none; color: var(--mf-text-tertiary); }
 .trace__body {
   display: flex;
   flex-direction: column;
@@ -216,7 +220,6 @@ function formatArgs(args: Record<string, unknown>): string {
   padding: 6px var(--mf-space-3) var(--mf-space-2);
   border-top: 1px solid var(--mf-glass-border-soft);
 }
-
 .trace__item {
   display: flex;
   flex-direction: column;
@@ -225,11 +228,7 @@ function formatArgs(args: Record<string, unknown>): string {
   border-radius: var(--mf-radius-sm);
   background-color: var(--mf-bg-subtle);
 }
-
-.trace__item--error {
-  border-left: 2px solid var(--mf-danger-text);
-}
-
+.trace__item--error { border-left: 2px solid var(--mf-danger-text); }
 .trace__row {
   display: flex;
   flex-wrap: wrap;
@@ -237,35 +236,16 @@ function formatArgs(args: Record<string, unknown>): string {
   align-items: center;
   font-size: var(--mf-font-xs);
 }
-
-.row-icon {
-  flex: none;
-  font-size: 13px;
-}
-
-.row-icon--running {
-  color: var(--mf-primary);
-}
-
-.row-icon--ok {
-  color: var(--mf-success-text);
-}
-
-.row-icon--err {
-  color: var(--mf-danger-text);
-}
-
+.row-icon { flex: none; font-size: 13px; }
+.row-icon--running { color: var(--mf-primary); }
+.row-icon--ok { color: var(--mf-success-text); }
+.row-icon--err { color: var(--mf-danger-text); }
 .trace__step {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--mf-text-tertiary);
 }
-
-.trace__name {
-  font-weight: var(--mf-weight-medium);
-  color: var(--mf-text-primary);
-}
-
+.trace__name { font-weight: var(--mf-weight-medium); color: var(--mf-text-primary); }
 .trace__badge {
   padding: 0 6px;
   font-size: 11px;
@@ -274,33 +254,15 @@ function formatArgs(args: Record<string, unknown>): string {
   color: var(--mf-text-secondary);
   background-color: var(--mf-glass-tint-strong);
 }
-
-.trace__badge--builtin {
-  color: var(--mf-info-text);
-  background-color: var(--mf-info-subtle);
-}
-
-.trace__badge--http_api {
-  color: var(--mf-success-text);
-  background-color: var(--mf-success-subtle);
-}
-
-.trace__badge--mcp_http {
-  color: var(--mf-warning-text);
-  background-color: var(--mf-warning-subtle);
-}
-
-.trace__badge--skill {
-  color: var(--mf-primary-text);
-  background-color: var(--mf-primary-subtle);
-}
-
+.trace__badge--builtin { color: var(--mf-info-text); background-color: var(--mf-info-subtle); }
+.trace__badge--http_api, .trace__badge--http { color: var(--mf-success-text); background-color: var(--mf-success-subtle); }
+.trace__badge--mcp_http, .trace__badge--mcp { color: var(--mf-warning-text); background-color: var(--mf-warning-subtle); }
+.trace__badge--skill { color: var(--mf-primary-text); background-color: var(--mf-primary-subtle); }
 .trace__ms {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--mf-text-tertiary);
 }
-
 .trace__arg-btn {
   margin-left: auto;
   padding: 0 4px;
@@ -310,11 +272,7 @@ function formatArgs(args: Record<string, unknown>): string {
   background: none;
   border: none;
 }
-
-.trace__arg-btn:hover {
-  text-decoration: underline;
-}
-
+.trace__arg-btn:hover { text-decoration: underline; }
 .trace__summary {
   margin: 0;
   padding-left: 19px;
@@ -322,7 +280,6 @@ function formatArgs(args: Record<string, unknown>): string {
   line-height: 1.5;
   color: var(--mf-text-secondary);
 }
-
 .trace__args {
   margin: 2px 0 0 19px;
   padding: 6px 8px;

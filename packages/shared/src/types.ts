@@ -1412,17 +1412,22 @@ export interface ChatStreamToolResultEvent {
   step: number
 }
 
-/** 前端渲染用的单条 Agent 工具调度轨迹（由 tool_call + tool_result 合并而成） */
+/** 前端渲染用的单条 Agent 工具调度轨迹（由 tool_call + tool_result 合并而成，兼容垂直分表与历史回放） */
 export interface ChatToolTraceItem {
-  callId: string
-  toolName: string
-  displayName: string
-  toolType: string
-  arguments: Record<string, unknown>
-  step: number
-  status: 'running' | 'success' | 'error'
-  durationMs: number | null
-  summary: string | null
+  callId?: string
+  id?: string | number
+  toolName?: string
+  name?: string
+  displayName?: string
+  toolType?: string
+  arguments?: Record<string, unknown>
+  input?: string
+  step?: number
+  status: 'running' | 'success' | 'error' | 'failed' | string
+  durationMs?: number | null
+  costMs?: number | null
+  summary?: string | null
+  outputSummary?: string | null
 }
 
 /** 增量文本 —— 每次拿一小段，拼起来才是完整回答 */

@@ -4,7 +4,6 @@ import {
   BizError,
   type ChatToolTraceItem,
   type ChunkVO,
-  type MessageVO,
   type PromptOptionVO,
   type SourceVO,
 } from '@mindforge/shared'
@@ -41,9 +40,7 @@ export function useStreamChat() {
   const selectedPromptId = ref<string>('')
 
   // 引用溯源
-  const chunkVisible = ref(false)
-  const chunkLoading = ref(false)
-  const chunk = ref<ChunkVO | null>(null)
+  const chunkVisible = ref(false), chunkLoading = ref(false), chunk = ref<ChunkVO | null>(null)
 
   async function loadPromptOptions(): Promise<void> {
     try {
@@ -167,7 +164,10 @@ export function useStreamChat() {
             }
           },
           onDelta: (e) => {
-            retrieving.value = false
+            // 收到首字立即关闭思考骨架态并触发平滑滚动跟随，实现 0.5s 内即刻出字
+            if (retrieving.value) {
+              retrieving.value = false
+            }
             streamingText.value += e.text
             onNeedScroll?.()
           },
@@ -187,12 +187,13 @@ export function useStreamChat() {
           onError: (e) => {
             ElMessage.error(e.message || '生成回答失败')
             if (streamingText.value || streamingToolTrace.value.length) {
+              const errMsg = e.message || '服务异常'
               messages.value.push({
                 messageId: `partial-${Date.now()}`,
                 role: 'ASSISTANT',
                 content: streamingText.value
-                  ? `${streamingText.value}\n\n（生成中断：${e.message || '服务异常'}）`
-                  : `（工具调用后生成中断：${e.message || '服务异常'}）`,
+                  ? `${streamingText.value}\n\n（生成中断：${errMsg}）`
+                  : `（工具调用后生成中断：${errMsg}）`,
                 modelName: null,
                 sources: streamingSources.value,
                 toolTrace: streamingToolTrace.value.length ? [...streamingToolTrace.value] : undefined,
@@ -213,9 +214,7 @@ export function useStreamChat() {
         messages.value.push({
           messageId: `partial-${Date.now()}`,
           role: 'ASSISTANT',
-          content: streamingText.value
-            ? streamingText.value + '\n\n（已停止生成）'
-            : '（已停止生成）',
+          content: streamingText.value ? `${streamingText.value}\n\n（已停止生成）` : '（已停止生成）',
           modelName: null,
           sources: streamingSources.value,
           toolTrace: streamingToolTrace.value.length ? [...streamingToolTrace.value] : undefined,
@@ -259,7 +258,7 @@ export function useStreamChat() {
     }
   }
 
-  async function onFeedback(m: MessageVO, rating: string): Promise<void> {
+  async function onFeedback(m: { messageId: string }, rating: string): Promise<void> {
     try {
       await ragApi.feedback({ messageId: m.messageId, rating })
       ElMessage.success('已反馈，谢谢')
