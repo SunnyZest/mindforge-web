@@ -71,9 +71,12 @@ function getItemKey(item: ChatToolTraceItem, index: number): string {
 }
 
 function hasArgs(item: ChatToolTraceItem): boolean {
-  if (item.arguments && Object.keys(item.arguments).length > 0) return true
-  if (item.input && item.input.trim().length > 0) return true
-  return false
+  const args = item.arguments as unknown
+  if (args) {
+    if (typeof args === 'object' && Object.keys(args as object).length > 0) return true
+    if (typeof args === 'string' && args.trim().length > 0) return true
+  }
+  return !!item.input?.trim()
 }
 
 function toggleArgs(key: string): void {
@@ -81,11 +84,21 @@ function toggleArgs(key: string): void {
 }
 
 function getArgsContent(item: ChatToolTraceItem): string {
-  if (item.arguments && Object.keys(item.arguments).length > 0) {
-    try {
-      return JSON.stringify(item.arguments, null, 2)
-    } catch {
-      return String(item.arguments)
+  const args = item.arguments as unknown
+  if (args) {
+    if (typeof args === 'object' && Object.keys(args as object).length > 0) {
+      try {
+        return JSON.stringify(args, null, 2)
+      } catch {
+        return String(args)
+      }
+    }
+    if (typeof args === 'string' && args.trim().length > 0) {
+      try {
+        return JSON.stringify(JSON.parse(args), null, 2)
+      } catch {
+        return args
+      }
     }
   }
   return item.input || ''
@@ -240,7 +253,7 @@ function getArgsContent(item: ChatToolTraceItem): string {
 .row-icon--running { color: var(--mf-primary); }
 .row-icon--ok { color: var(--mf-success-text); }
 .row-icon--err { color: var(--mf-danger-text); }
-.trace__step {
+.trace__step, .trace__ms {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--mf-text-tertiary);
@@ -258,11 +271,6 @@ function getArgsContent(item: ChatToolTraceItem): string {
 .trace__badge--http_api, .trace__badge--http { color: var(--mf-success-text); background-color: var(--mf-success-subtle); }
 .trace__badge--mcp_http, .trace__badge--mcp { color: var(--mf-warning-text); background-color: var(--mf-warning-subtle); }
 .trace__badge--skill { color: var(--mf-primary-text); background-color: var(--mf-primary-subtle); }
-.trace__ms {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
-  color: var(--mf-text-tertiary);
-}
 .trace__arg-btn {
   margin-left: auto;
   padding: 0 4px;
@@ -273,13 +281,7 @@ function getArgsContent(item: ChatToolTraceItem): string {
   border: none;
 }
 .trace__arg-btn:hover { text-decoration: underline; }
-.trace__summary {
-  margin: 0;
-  padding-left: 19px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--mf-text-secondary);
-}
+.trace__summary { margin: 0; padding-left: 19px; font-size: 12px; line-height: 1.5; color: var(--mf-text-secondary); }
 .trace__args {
   margin: 2px 0 0 19px;
   padding: 6px 8px;

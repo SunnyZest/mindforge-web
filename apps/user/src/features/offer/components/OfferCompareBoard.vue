@@ -278,7 +278,6 @@ watch(
   color: var(--mf-text-secondary);
   background: var(--mf-bg-subtle);
 }
-
 .board__totals-cell {
   flex: 1;
   min-width: 120px;
@@ -286,7 +285,6 @@ watch(
   padding: 6px 4px;
   color: var(--mf-text-primary);
 }
-
 .board__advice {
   display: flex;
   align-items: flex-start;

@@ -186,8 +186,8 @@ export function useStreamChat() {
           },
           onError: (e) => {
             ElMessage.error(e.message || '生成回答失败')
+            const errMsg = e.message || '服务异常'
             if (streamingText.value || streamingToolTrace.value.length) {
-              const errMsg = e.message || '服务异常'
               messages.value.push({
                 messageId: `partial-${Date.now()}`,
                 role: 'ASSISTANT',
@@ -201,6 +201,15 @@ export function useStreamChat() {
               })
               streamingText.value = ''
               streamingToolTrace.value = []
+            } else {
+              messages.value.push({
+                messageId: `err-${Date.now()}`,
+                role: 'ASSISTANT',
+                content: `⚠️ 生成回答失败：${errMsg}`,
+                modelName: null,
+                sources: [],
+                createdAt: new Date().toISOString(),
+              })
             }
           },
         },
@@ -218,6 +227,15 @@ export function useStreamChat() {
           modelName: null,
           sources: streamingSources.value,
           toolTrace: streamingToolTrace.value.length ? [...streamingToolTrace.value] : undefined,
+          createdAt: new Date().toISOString(),
+        })
+      } else if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        messages.value.push({
+          messageId: `err-${Date.now()}`,
+          role: 'ASSISTANT',
+          content: `⚠️ 发送失败：${e instanceof BizError ? e.message : '网络或服务异常，请重试'}`,
+          modelName: null,
+          sources: [],
           createdAt: new Date().toISOString(),
         })
       }
@@ -272,28 +290,9 @@ export function useStreamChat() {
   }
 
   return {
-    messages,
-    loadingDetail,
-    input,
-    sending,
-    enableAgent,
-    streamingText,
-    streamingSources,
-    streamingToolTrace,
-    retrieving,
-    promptOptions,
-    selectedPromptId,
-    chunkVisible,
-    chunkLoading,
-    chunk,
-    loadPromptOptions,
-    loadConversationDetail,
-    canSend,
-    onSend,
-    onStop,
-    onUseAgentStarter,
-    openSource,
-    onFeedback,
-    abort,
+    messages, loadingDetail, input, sending, enableAgent, streamingText, streamingSources,
+    streamingToolTrace, retrieving, promptOptions, selectedPromptId, chunkVisible, chunkLoading,
+    chunk, loadPromptOptions, loadConversationDetail, canSend, onSend, onStop, onUseAgentStarter,
+    openSource, onFeedback, abort,
   }
 }

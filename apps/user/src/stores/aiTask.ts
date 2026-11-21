@@ -34,7 +34,7 @@ const STORAGE_PREFIX = 'mf_task_cache_'
 function saveToSession<T>(key: string, data: T): void {
   try {
     sessionStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(data))
-  } catch { /* 忽略 sessionStorage 满或隐私模式 */ }
+  } catch { /* 忽略 sessionStorage 满 */ }
 }
 
 function loadFromSession<T>(key: string): T | undefined {
@@ -49,34 +49,20 @@ function loadFromSession<T>(key: string): T | undefined {
 export const useAiTaskStore = defineStore('aiTask', () => {
   const tasks = ref<Record<string, AiTaskItem>>({})
   const activeNotification = ref<AiTaskItem | null>(null)
-
-  // 内存保存活跃的 Promise 与计时器
   const runningPromises = new Map<string, Promise<unknown>>()
   const timers = new Map<string, ReturnType<typeof setInterval>>()
+  let pollInterval: ReturnType<typeof setInterval> | null = null
 
-  /** 所有正在运行的任务 */
-  const runningTasks = computed(() =>
-    Object.values(tasks.value).filter((t) => t.status === 'running'),
-  )
-
-  /** 是否有正在运行的后台任务 */
+  const runningTasks = computed(() => Object.values(tasks.value).filter((t) => t.status === 'running'))
   const hasRunningTasks = computed(() => runningTasks.value.length > 0)
-
-  /** 当前最长的已运行秒数（用于顶栏胶囊概览展示） */
-  const maxRunningElapsed = computed(() => {
-    if (!runningTasks.value.length) return 0
-    return Math.max(...runningTasks.value.map((t) => t.elapsed))
-  })
-
-  /** 最近的任务列表（按开始时间倒序，最多保留 10 条） */
-  const recentTasks = computed(() =>
-    Object.values(tasks.value)
-      .slice()
-      .sort((a, b) => b.startTime - a.startTime)
-      .slice(0, 10),
+  const maxRunningElapsed = computed(() =>
+    runningTasks.value.length ? Math.max(...runningTasks.value.map((t) => t.elapsed)) : 0,
   )
 
-  /** 最近已完成或失败的任务 */
+  const recentTasks = computed(() =>
+    Object.values(tasks.value).sort((a, b) => b.startTime - a.startTime).slice(0, 10),
+  )
+
   const recentCompletedTasks = computed(() =>
     Object.values(tasks.value)
       .filter((t) => t.status === 'success' || t.status === 'failed')
@@ -84,7 +70,45 @@ export const useAiTaskStore = defineStore('aiTask', () => {
       .slice(0, 5),
   )
 
-  /** 拉取服务端持久化的活跃及近期慢任务（跨设备/多标签页同步） */
+  function stopTimer(key: string): void {
+    if (timers.has(key)) {
+      clearInterval(timers.get(key)!)
+      timers.delete(key)
+    }
+  }
+
+  function syncPolling(): void {
+    const hasUnmanaged = Object.values(tasks.value).some(
+      (t) => t.status === 'running' && !runningPromises.has(t.key),
+    )
+    if (hasUnmanaged && !pollInterval) {
+      pollInterval = setInterval(() => { void fetchActiveTasks() }, 3000)
+    } else if (!hasUnmanaged && pollInterval) {
+      clearInterval(pollInterval)
+      pollInterval = null
+    }
+  }
+
+  function startElapsedTimer(key: string, startTime: number): void {
+    if (timers.has(key)) return
+    const timer = setInterval(() => {
+      const current = tasks.value[key]
+      if (current && current.status === 'running') {
+        current.elapsed = Math.max(current.elapsed + 1, Math.floor((Date.now() - startTime) / 1000))
+        if (current.elapsed > 900) {
+          current.status = 'failed'
+          current.error = '任务耗时过长，已自动终止，请重试'
+          stopTimer(key)
+          syncPolling()
+        }
+      } else {
+        stopTimer(key)
+      }
+    }, 1000)
+    timers.set(key, timer)
+  }
+
+  /** 拉取服务端持久化的活跃及近期慢任务（支持跨端状态恢复与自动轮询） */
   async function fetchActiveTasks(): Promise<void> {
     try {
       const remoteList = await aiTaskApi.getActiveTasks()
@@ -101,38 +125,50 @@ export const useAiTaskStore = defineStore('aiTask', () => {
           saveToSession(r.taskKey, parsedResult)
         }
 
-        if (!tasks.value[r.taskKey]) {
-          const startTime = r.createdAt ? new Date(r.createdAt).getTime() : Date.now()
-          const endTime = r.finishedAt ? new Date(r.finishedAt).getTime() : undefined
+        const remoteStatus = r.status.toLowerCase() as AiTaskStatus
+        const existing = tasks.value[r.taskKey]
+        const startTime = r.createdAt ? new Date(r.createdAt).getTime() : Date.now()
+        const endTime = r.finishedAt ? new Date(r.finishedAt).getTime() : undefined
+
+        if (existing) {
+          if (existing.status === 'running' && remoteStatus !== 'running') {
+            existing.status = remoteStatus
+            existing.elapsed = r.elapsedSeconds || existing.elapsed
+            existing.endTime = endTime || Date.now()
+            if (parsedResult !== undefined) existing.result = parsedResult
+            if (r.errorMessage) existing.error = r.errorMessage
+            stopTimer(r.taskKey)
+          }
+        } else {
           tasks.value[r.taskKey] = {
             id: r.id,
             key: r.taskKey,
             title: r.title,
             category: r.taskType,
-            status: r.status.toLowerCase() as AiTaskStatus,
+            status: remoteStatus,
             startTime,
             endTime,
-            elapsed: r.elapsedSeconds || 0,
+            elapsed: r.elapsedSeconds || Math.max(0, Math.floor((Date.now() - startTime) / 1000)),
             targetRoute: r.targetRoute || undefined,
             result: parsedResult,
             error: r.errorMessage || undefined,
             notified: true,
           }
         }
+
+        if (remoteStatus === 'running' && !runningPromises.has(r.taskKey)) {
+          startElapsedTimer(r.taskKey, startTime)
+        }
       }
-    } catch {
-      // 网络离线或接口异常时不阻断本地 UI
-    }
+      syncPolling()
+    } catch { /* 网络离线时不阻断本地 UI */ }
   }
 
-  /** 获取单个任务对象（优先从内存，无则从 sessionStorage 恢复缓存） */
   function getTask<T = unknown>(key: string): AiTaskItem<T> | undefined {
-    if (tasks.value[key]) {
-      return tasks.value[key] as AiTaskItem<T>
-    }
-    const cachedResult = loadFromSession<T>(key)
-    if (cachedResult !== undefined) {
-      const restoredTask: AiTaskItem<T> = {
+    if (tasks.value[key]) return tasks.value[key] as AiTaskItem<T>
+    const cached = loadFromSession<T>(key)
+    if (cached !== undefined) {
+      const restored: AiTaskItem<T> = {
         id: key,
         key,
         title: '已缓存的 AI 分析',
@@ -140,33 +176,22 @@ export const useAiTaskStore = defineStore('aiTask', () => {
         startTime: Date.now(),
         endTime: Date.now(),
         elapsed: 0,
-        result: cachedResult,
+        result: cached,
         notified: true,
       }
-      tasks.value[key] = restoredTask as AiTaskItem<unknown>
-      return restoredTask
+      tasks.value[key] = restored as AiTaskItem<unknown>
+      return restored
     }
     return undefined
   }
 
-  /**
-   * 启动一个全局后台任务。
-   * 如果同 key 任务正在运行，则直接返回已有 Promise，自动防重复提交。
-   */
   async function startTask<T>(options: StartTaskOptions<T>): Promise<T> {
     const { key, title, targetRoute, category, runner } = options
-
-    // 若当前同 key 任务正在运行中，则直接复用当前正在执行的 Promise
     if (tasks.value[key]?.status === 'running' && runningPromises.has(key)) {
       return runningPromises.get(key) as Promise<T>
     }
 
-    // 清理旧计时器
-    if (timers.has(key)) {
-      clearInterval(timers.get(key)!)
-      timers.delete(key)
-    }
-
+    stopTimer(key)
     const task: AiTaskItem<T> = {
       id: key,
       key,
@@ -179,30 +204,14 @@ export const useAiTaskStore = defineStore('aiTask', () => {
       notified: false,
     }
     tasks.value[key] = task as AiTaskItem<unknown>
+    startElapsedTimer(key, task.startTime)
 
-    // 开启 1 秒递增秒表
-    const timer = setInterval(() => {
-      const current = tasks.value[key]
-      if (current && current.status === 'running') {
-        current.elapsed += 1
-      }
-    }, 1000)
-    timers.set(key, timer)
-
-    // 异步登记至服务端，不阻塞本地执行
-    void aiTaskApi
-      .createTask({
-        taskKey: key,
-        taskType: category || 'general',
-        title,
-        targetRoute: typeof targetRoute === 'string' ? targetRoute : undefined,
-      })
-      .then((res) => {
-        if (res?.id) {
-          task.id = res.id
-        }
-      })
-      .catch(() => {})
+    void aiTaskApi.createTask({
+      taskKey: key,
+      taskType: category || 'general',
+      title,
+      targetRoute: typeof targetRoute === 'string' ? targetRoute : undefined,
+    }).then((res) => { if (res?.id) task.id = res.id }).catch(() => {})
 
     const promise = (async () => {
       try {
@@ -215,13 +224,11 @@ export const useAiTaskStore = defineStore('aiTask', () => {
         saveToSession(key, result)
 
         if (task.id) {
-          void aiTaskApi
-            .updateTask(task.id, {
-              status: 'SUCCESS',
-              elapsedSeconds: task.elapsed,
-              resultJson: typeof result === 'object' ? JSON.stringify(result) : String(result),
-            })
-            .catch(() => {})
+          void aiTaskApi.updateTask(task.id, {
+            status: 'SUCCESS',
+            elapsedSeconds: task.elapsed,
+            resultJson: typeof result === 'object' ? JSON.stringify(result) : String(result),
+          }).catch(() => {})
         }
         return result
       } catch (err: unknown) {
@@ -233,21 +240,17 @@ export const useAiTaskStore = defineStore('aiTask', () => {
         activeNotification.value = task as AiTaskItem<unknown>
 
         if (task.id) {
-          void aiTaskApi
-            .updateTask(task.id, {
-              status: 'FAILED',
-              elapsedSeconds: task.elapsed,
-              errorMessage: errMsg,
-            })
-            .catch(() => {})
+          void aiTaskApi.updateTask(task.id, {
+            status: 'FAILED',
+            elapsedSeconds: task.elapsed,
+            errorMessage: errMsg,
+          }).catch(() => {})
         }
         throw err
       } finally {
-        if (timers.has(key)) {
-          clearInterval(timers.get(key)!)
-          timers.delete(key)
-        }
+        stopTimer(key)
         runningPromises.delete(key)
+        syncPolling()
       }
     })()
 
@@ -265,33 +268,29 @@ export const useAiTaskStore = defineStore('aiTask', () => {
   function clearTask(key: string): void {
     const existing = tasks.value[key]
     if (existing?.id) void aiTaskApi.deleteTask(existing.id).catch(() => {})
+    stopTimer(key)
+    runningPromises.delete(key)
     delete tasks.value[key]
     sessionStorage.removeItem(`${STORAGE_PREFIX}${key}`)
+    syncPolling()
   }
 
   function clearCompleted(): void {
     for (const [key, t] of Object.entries(tasks.value)) {
       if (t.status === 'success' || t.status === 'failed') {
         if (t.id) void aiTaskApi.deleteTask(t.id).catch(() => {})
+        stopTimer(key)
+        runningPromises.delete(key)
         delete tasks.value[key]
         sessionStorage.removeItem(`${STORAGE_PREFIX}${key}`)
       }
     }
+    syncPolling()
   }
 
   return {
-    tasks,
-    activeNotification,
-    runningTasks,
-    hasRunningTasks,
-    maxRunningElapsed,
-    recentTasks,
-    recentCompletedTasks,
-    getTask,
-    fetchActiveTasks,
-    startTask,
-    dismissNotification,
-    clearTask,
-    clearCompleted,
+    tasks, activeNotification, runningTasks, hasRunningTasks, maxRunningElapsed,
+    recentTasks, recentCompletedTasks, getTask, fetchActiveTasks, startTask,
+    dismissNotification, clearTask, clearCompleted,
   }
 })

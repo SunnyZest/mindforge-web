@@ -88,10 +88,15 @@ function navigateToTask(task: AiTaskItem): void {
                   <span class="card-meta">已运行 {{ t.elapsed }} 秒 · 后台执行中</span>
                 </div>
               </div>
-              <el-button v-if="t.targetRoute" size="small" text type="primary">
-                查看
-                <el-icon><Right /></el-icon>
-              </el-button>
+              <div class="card-actions">
+                <el-button v-if="t.targetRoute" size="small" text type="primary">
+                  查看
+                  <el-icon><Right /></el-icon>
+                </el-button>
+                <el-button size="small" text type="danger" title="终止并移除此任务" @click.stop="store.clearTask(t.key)">
+                  取消
+                </el-button>
+              </div>
             </li>
           </ul>
         </div>
