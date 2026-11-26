@@ -113,6 +113,9 @@ export type {
   InterviewMistakeVO,
   InterviewMistakeQuery,
   InterviewPracticeDTO,
+  // 用户端：能力成长曲线
+  GrowthTrendPointVO,
+  GrowthTrendVO,
   // 用户端：知识库 / 文档 / 分块
   KnowledgeBaseVO,
   KnowledgeBaseCreateDTO,

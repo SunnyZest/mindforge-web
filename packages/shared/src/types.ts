@@ -734,6 +734,8 @@ export interface ResumeOptimizeVO {
   needsFactCount: number | null
   /** 简历太长时只分析了前面一段 */
   truncated: boolean | null
+  /** 是否命中 24 小时内的同内容缓存（true 时结果没有重新调用模型） */
+  cached?: boolean | null
 }
 
 /** 简历列表查询 */
@@ -1121,6 +1123,34 @@ export interface InterviewMistakeStatsVO {
   averageScore: number | null
 }
 
+/** 成长曲线上的单场得分快照（Java 的 `GrowthTrendVO.GrowthPoint`） */
+export interface GrowthTrendPointVO {
+  interviewId: string
+  title: string
+  date: string | null
+  overallScore: number | null
+  technicalScore: number | null
+  communicationScore: number | null
+  problemSolvingScore: number | null
+  engineeringScore: number | null
+  jobFitScore: number | null
+}
+
+/** 能力成长曲线（Java 的 `GrowthTrendVO`） */
+export interface GrowthTrendVO {
+  rangeDays: number
+  points: GrowthTrendPointVO[]
+  interviewCount: number
+  latestScore: number | null
+  previousScore: number | null
+  /** 正数表示比上一场进步 */
+  delta: number | null
+  totalAnswered: number
+  masteredCount: number
+  weakCount: number
+  averageScore: number | null
+}
+
 /** 错题本单题记录（Java 的 `InterviewMistakeVO`） */
 export interface InterviewMistakeVO {
   questionId: string
@@ -1373,8 +1403,8 @@ export interface RagSearchResultVO {
 /** 给回答打分（Java 的 `RagFeedbackDTO`） */
 export interface RagFeedbackDTO {
   messageId: string
-  /** 评价 —— 后端只校验非空，取值由前端约定 */
-  rating: string
+  /** 评价：UP 有帮助 / DOWN 没帮助（后端 @Pattern 只接受这两个值） */
+  rating: 'UP' | 'DOWN'
   /** 最长 500 */
   reason?: string
 }

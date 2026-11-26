@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Aim } from '@element-plus/icons-vue'
+import { toRef } from 'vue'
 
 import AiThinkingStream from '@/components/AiThinkingStream.vue'
 import { useJobMatchScore } from '../composables/useJobMatchScore'
@@ -26,7 +27,7 @@ const {
 } = useResumeJobMatchSession({
   jobId: props.jobId,
   jobTitle: props.jobTitle,
-  jobParsed: props.jobParsed,
+  jobParsed: toRef(props, 'jobParsed'),
 })
 
 const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchScore({

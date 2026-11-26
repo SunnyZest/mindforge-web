@@ -4,9 +4,12 @@ import {
   type InterviewQuestionVO,
   type InterviewReportVO,
 } from '@mindforge/shared'
+import { Share } from '@element-plus/icons-vue'
+import { ref } from 'vue'
 import { renderMarkdown } from '@/utils/markdown'
 import InterviewQuestionReviewList from './InterviewQuestionReviewList.vue'
 import InterviewReportRadar from './InterviewReportRadar.vue'
+import ShareReportDialog from './ShareReportDialog.vue'
 
 defineProps<{
   report: InterviewReportVO | null
@@ -14,18 +17,24 @@ defineProps<{
   radarDims: { name: string; value: number }[]
   canRenderRadar: boolean
   generating: boolean
+  interviewTitle?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'generate-report'): void
 }>()
+
+const shareVisible = ref(false)
 </script>
 
 <template>
   <div class="report">
     <template v-if="report">
       <section class="pane mf-glass-card-interactive">
-        <h2 class="pane__title">全景能力诊断与总评</h2>
+        <div class="pane__head">
+          <h2 class="pane__title">全景能力诊断与总评</h2>
+          <el-button :icon="Share" @click="shareVisible = true">生成分享卡片</el-button>
+        </div>
 
         <div class="report-overview-grid">
           <div class="report-overview-left">
@@ -91,6 +100,12 @@ const emit = defineEmits<{
 
       <!-- 逐题回顾子组件 -->
       <InterviewQuestionReviewList :questions="questions" />
+
+      <ShareReportDialog
+        v-model="shareVisible"
+        :report="report"
+        :interview-title="interviewTitle"
+      />
     </template>
 
     <!-- 报告尚未生成好 -->
@@ -133,6 +148,13 @@ const emit = defineEmits<{
   align-items: center;
   padding: var(--mf-space-8);
   text-align: center;
+}
+
+.pane__head {
+  display: flex;
+  gap: var(--mf-space-3);
+  align-items: center;
+  justify-content: space-between;
 }
 
 .pane__title {

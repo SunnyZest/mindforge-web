@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, type Ref } from 'vue'
 import { BizError, type ResumeJobAnalysisVO, type ResumeVO } from '@mindforge/shared'
 import { resumeApi } from '@/api/resume'
 import { useAiTask } from '@/composables/useAiTask'
@@ -6,7 +6,8 @@ import { useAiTask } from '@/composables/useAiTask'
 export interface UseResumeJobMatchSessionOptions {
   jobId: string
   jobTitle?: string
-  jobParsed: boolean
+  /** 必须是 ref/getter：详情是异步加载的，直接传布尔值会永远停在初始的 false */
+  jobParsed: Ref<boolean>
 }
 
 export function useResumeJobMatchSession(options: UseResumeJobMatchSessionOptions) {
@@ -39,13 +40,13 @@ export function useResumeJobMatchSession(options: UseResumeJobMatchSessionOption
   /** 是否具备分析前置条件 */
   const canAnalyze = computed(() => {
     if (!selectedResume.value) return false
-    return options.jobParsed && selectedResume.value.parseStatus === 'SUCCESS'
+    return options.jobParsed.value && selectedResume.value.parseStatus === 'SUCCESS'
   })
 
   /** 前置未满足原因提示 */
   const analyzeDisabledReason = computed(() => {
     if (!selectedResumeId.value) return '请先选择一份简历'
-    if (!options.jobParsed) return '请先解析本职位 JD'
+    if (!options.jobParsed.value) return '请先解析本职位 JD'
     if (selectedResume.value?.parseStatus !== 'SUCCESS') return '所选简历尚未解析完成'
     return ''
   })

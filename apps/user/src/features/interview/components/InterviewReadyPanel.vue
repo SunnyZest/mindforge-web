@@ -77,7 +77,7 @@ const emit = defineEmits<{
         重新出题
       </el-button>
     </div>
-    <p class="pane__note">重新出题会覆盖现有的 {{ questions.length }} 道题。</p>
+    <p class="pane__note">重新出题会覆盖现有的 {{ questions?.length ?? 0 }} 道题。</p>
   </section>
 </template>
 

@@ -276,7 +276,7 @@ export function useStreamChat() {
     }
   }
 
-  async function onFeedback(m: { messageId: string }, rating: string): Promise<void> {
+  async function onFeedback(m: { messageId: string }, rating: 'UP' | 'DOWN'): Promise<void> {
     try {
       await ragApi.feedback({ messageId: m.messageId, rating })
       ElMessage.success('已反馈，谢谢')

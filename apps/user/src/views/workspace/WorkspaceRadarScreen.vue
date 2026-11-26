@@ -2,7 +2,10 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import type { GrowthTrendPointVO } from '@mindforge/shared'
+
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
+import GrowthTrendChart from './GrowthTrendChart.vue'
 
 const props = defineProps<{
   stats: {
@@ -11,6 +14,14 @@ const props = defineProps<{
     appliedCount: number
     interviewingCount: number
     offerCount: number
+    weakCount: number
+  }
+  growth: {
+    points: GrowthTrendPointVO[]
+    latestScore: number | null
+    delta: number | null
+    averageScore: number | null
+    masteredCount: number
     weakCount: number
   }
 }>()
@@ -46,6 +57,28 @@ const conversionRate = computed(() => {
 
     <!-- Bento Grid 便当盒网格 -->
     <div class="bento-grid">
+      <!-- 卡 0: 能力成长曲线 (跨 4 列，优先展示"看得见的进步") -->
+      <div
+        v-reveal="{ delay: 40, beam: true }"
+        class="bento-card col-span-4 growth-card"
+      >
+        <div class="bento-header">
+          <div>
+            <div class="bento-label">能力成长曲线</div>
+            <div class="bento-subheading">每一场模拟面试的综合得分与技术深度变化</div>
+          </div>
+          <span class="bento-badge badge-blue">看得见的进步</span>
+        </div>
+        <GrowthTrendChart
+          :points="growth.points"
+          :latest-score="growth.latestScore"
+          :delta="growth.delta"
+          :average-score="growth.averageScore"
+          :mastered-count="growth.masteredCount"
+          :weak-count="growth.weakCount"
+        />
+      </div>
+
       <!-- 卡 1: 投递全流程漏斗 (跨 2 列) -->
       <div
         v-reveal="{ delay: 80, beam: true }"
@@ -255,6 +288,19 @@ const conversionRate = computed(() => {
 
 .bento-card.col-span-2 {
   grid-column: span 2;
+}
+
+.bento-card.col-span-4 {
+  grid-column: span 4;
+}
+
+.growth-card {
+  cursor: default;
+  gap: var(--mf-space-4);
+}
+
+.growth-card:hover {
+  transform: none;
 }
 
 .bento-header {

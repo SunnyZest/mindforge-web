@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
 
-import type { AiEngineStatus } from '@mindforge/shared'
+import type { AiEngineStatus, GrowthTrendPointVO } from '@mindforge/shared'
 
+import { growthApi } from '@/api/growth'
 import { interviewApi } from '@/api/interview'
 import { jobApi } from '@/api/job'
 import { resumeApi } from '@/api/resume'
@@ -34,6 +35,16 @@ const stats = reactive({
   weakCount: 0,
   masteredCount: 0,
   averageScore: null as number | null,
+})
+
+/** 成长曲线：全部来自 /app/growth/trend，不新增存储 */
+const growth = reactive({
+  points: [] as GrowthTrendPointVO[],
+  latestScore: null as number | null,
+  delta: null as number | null,
+  averageScore: null as number | null,
+  masteredCount: 0,
+  weakCount: 0,
 })
 
 /* ========== 5 核心业务板块定义与指示器状态控制 ========== */
@@ -103,6 +114,16 @@ onMounted(async () => {
             stats.weakCount = r.weakCount
             stats.masteredCount = r.masteredCount
             stats.averageScore = r.averageScore
+          })
+        : Promise.resolve(),
+      auth.can('app:interview:read')
+        ? growthApi.trend(90).then((r) => {
+            growth.points = r.points
+            growth.latestScore = r.latestScore
+            growth.delta = r.delta
+            growth.averageScore = r.averageScore
+            growth.masteredCount = r.masteredCount
+            growth.weakCount = r.weakCount
           })
         : Promise.resolve(),
       systemApi
@@ -177,6 +198,7 @@ onUnmounted(() => {
       >
         <WorkspaceRadarScreen
           :stats="stats"
+          :growth="growth"
         />
       </section>
 

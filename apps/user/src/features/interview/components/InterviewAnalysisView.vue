@@ -19,28 +19,28 @@ defineProps<{
     <p v-if="analysis.comment" class="a__comment">{{ analysis.comment }}</p>
 
     <!-- 答漏的点 —— 逐题反馈里最有用的部分，放前面 -->
-    <template v-if="analysis.missingPoints.length">
+    <template v-if="analysis.missingPoints?.length">
       <h4 class="a__label">答漏的点</h4>
       <ul class="points points--warn">
         <li v-for="(p, i) in analysis.missingPoints" :key="i">{{ p }}</li>
       </ul>
     </template>
 
-    <template v-if="analysis.technical?.strengths.length">
+    <template v-if="analysis.technical?.strengths?.length">
       <h4 class="a__label">技术上的亮点</h4>
       <ul class="points points--ok">
         <li v-for="(s, i) in analysis.technical.strengths" :key="i">{{ s }}</li>
       </ul>
     </template>
 
-    <template v-if="analysis.technical?.weaknesses.length">
+    <template v-if="analysis.technical?.weaknesses?.length">
       <h4 class="a__label">技术上的不足</h4>
       <ul class="points points--warn">
         <li v-for="(s, i) in analysis.technical.weaknesses" :key="i">{{ s }}</li>
       </ul>
     </template>
 
-    <template v-if="analysis.communication?.issues.length">
+    <template v-if="analysis.communication?.issues?.length">
       <h4 class="a__label">表达上的问题</h4>
       <ul class="points points--warn">
         <li v-for="(s, i) in analysis.communication.issues" :key="i">{{ s }}</li>

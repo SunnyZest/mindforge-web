@@ -87,7 +87,7 @@ const emit = defineEmits<{
         </div>
 
         <!-- 参考答案要点只在答完之后给 -->
-        <div v-if="current.expectedPoints.length" class="block">
+        <div v-if="current.expectedPoints?.length" class="block">
           <h3 class="block__label">参考要点</h3>
           <ul class="points">
             <li v-for="(p, i) in current.expectedPoints" :key="i">{{ p }}</li>

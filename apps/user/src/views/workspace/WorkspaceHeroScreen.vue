@@ -128,11 +128,11 @@ function onSummonAgent(prompt?: string): void {
         <div class="cockpit-grid">
           <div class="cockpit-box">
             <div class="cockpit-box__val text-primary">
-              <AnimatedNumber
-                :value="stats.averageScore ?? 86.5"
-                :decimals="stats.averageScore ? 1 : 0"
-              />
-              <span class="cockpit-box__unit">分</span>
+              <template v-if="stats.averageScore !== null">
+                <AnimatedNumber :value="stats.averageScore" :decimals="1" />
+                <span class="cockpit-box__unit">分</span>
+              </template>
+              <span v-else>—</span>
             </div>
             <div class="cockpit-box__lbl">模拟面试均分</div>
           </div>

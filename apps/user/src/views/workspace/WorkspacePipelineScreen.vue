@@ -52,11 +52,14 @@ const router = useRouter()
           <div class="mini-panel">
             <div class="mini-row">
               <span class="mini-label">核心求职简历</span>
-              <span class="mini-badge text-emerald">已解析就绪 ({{ stats.resumeCount || 2 }} 份)</span>
+              <span v-if="stats.resumeCount > 0" class="mini-badge text-emerald">
+                已解析就绪 ({{ stats.resumeCount }} 份)
+              </span>
+              <span v-else class="mini-badge text-emerald">暂无简历，点击上传</span>
             </div>
             <div class="mini-row">
               <span class="mini-label">STAR 表达诊断</span>
-              <span class="mini-hint">4 处量化改写建议待采纳</span>
+              <span class="mini-hint">AI 逐段给出量化改写建议</span>
             </div>
           </div>
         </div>
@@ -88,11 +91,14 @@ const router = useRouter()
           <div class="mini-panel">
             <div class="mini-row">
               <span class="mini-label">重点追踪职位</span>
-              <span class="mini-badge text-purple">推进中 ({{ stats.appliedCount || 1 }} 个)</span>
+              <span v-if="stats.appliedCount > 0" class="mini-badge text-purple">
+                推进中 ({{ stats.appliedCount }} 个)
+              </span>
+              <span v-else class="mini-badge text-purple">暂无进行中的投递</span>
             </div>
             <div class="mini-row">
               <span class="mini-label">硬技能匹配度</span>
-              <span class="mini-hint">88% 关键技术栈重合良好</span>
+              <span class="mini-hint">结合简历与 JD 计算匹配度</span>
             </div>
           </div>
         </div>
@@ -128,7 +134,10 @@ const router = useRouter()
             </div>
             <div class="mini-row">
               <span class="mini-label">待攻克薄弱项</span>
-              <span class="mini-hint text-rose">错题本 {{ stats.weakCount || 2 }} 题待重练</span>
+              <span v-if="stats.weakCount > 0" class="mini-hint text-rose">
+                错题本 {{ stats.weakCount }} 题待重练
+              </span>
+              <span v-else class="mini-hint text-rose">暂无待重练错题</span>
             </div>
           </div>
         </div>

@@ -33,7 +33,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'open-source', s: SourceVO): void
-  (e: 'feedback', m: MessageVO, rating: string): void
+  (e: 'feedback', m: MessageVO, rating: 'UP' | 'DOWN'): void
   (e: 'use-starter', prompt: string): void
 }>()
 
@@ -45,6 +45,17 @@ async function scrollToBottom(): Promise<void> {
 }
 
 defineExpose({ scrollToBottom })
+
+/**
+ * 只有真正落库的助手消息才能打分。
+ * `partial-` / `err-` 是前端本地生成的临时气泡（流式中断、生成失败），
+ * 它们在数据库里没有对应记录，打分必然失败。
+ */
+function canFeedback(m: MessageVO): boolean {
+  return m.role === 'ASSISTANT'
+    && !m.messageId.startsWith('partial-')
+    && !m.messageId.startsWith('err-')
+}
 </script>
 
 <template>
@@ -88,11 +99,11 @@ defineExpose({ scrollToBottom })
         </div>
 
         <!-- 助手消息反馈按钮 -->
-        <div v-if="m.role === 'ASSISTANT' && !m.messageId.startsWith('partial')" class="fb">
-          <button type="button" class="fb__btn" @click="emit('feedback', m, 'HELPFUL')">
+        <div v-if="canFeedback(m)" class="fb">
+          <button type="button" class="fb__btn" @click="emit('feedback', m, 'UP')">
             <el-icon><CircleCheck /></el-icon>有用
           </button>
-          <button type="button" class="fb__btn" @click="emit('feedback', m, 'NOT_HELPFUL')">
+          <button type="button" class="fb__btn" @click="emit('feedback', m, 'DOWN')">
             <el-icon><CircleClose /></el-icon>不准
           </button>
         </div>

@@ -214,35 +214,39 @@ export const useAiTaskStore = defineStore('aiTask', () => {
     }).then((res) => { if (res?.id) task.id = res.id }).catch(() => {})
 
     const promise = (async () => {
+      // 必须通过 tasks.value[key] 这个响应式代理改状态：直接改上面的 task
+      // 是原始对象，Vue 收不到通知，任务完成后页面仍会停在「进行中」
+      // （典型表现：思考流一直挡住答题面板 / 按钮永远显示「分析中」）。
+      const live = (tasks.value[key] ?? task) as AiTaskItem<T>
       try {
         const result = await runner()
-        task.status = 'success'
-        task.endTime = Date.now()
-        task.result = result
-        task.notified = false
-        activeNotification.value = task as AiTaskItem<unknown>
+        live.status = 'success'
+        live.endTime = Date.now()
+        live.result = result
+        live.notified = false
+        activeNotification.value = live as AiTaskItem<unknown>
         saveToSession(key, result)
 
-        if (task.id) {
-          void aiTaskApi.updateTask(task.id, {
+        if (live.id) {
+          void aiTaskApi.updateTask(live.id, {
             status: 'SUCCESS',
-            elapsedSeconds: task.elapsed,
+            elapsedSeconds: live.elapsed,
             resultJson: typeof result === 'object' ? JSON.stringify(result) : String(result),
           }).catch(() => {})
         }
         return result
       } catch (err: unknown) {
-        task.status = 'failed'
-        task.endTime = Date.now()
+        live.status = 'failed'
+        live.endTime = Date.now()
         const errMsg = err instanceof Error ? err.message : String(err)
-        task.error = errMsg
-        task.notified = false
-        activeNotification.value = task as AiTaskItem<unknown>
+        live.error = errMsg
+        live.notified = false
+        activeNotification.value = live as AiTaskItem<unknown>
 
-        if (task.id) {
-          void aiTaskApi.updateTask(task.id, {
+        if (live.id) {
+          void aiTaskApi.updateTask(live.id, {
             status: 'FAILED',
-            elapsedSeconds: task.elapsed,
+            elapsedSeconds: live.elapsed,
             errorMessage: errMsg,
           }).catch(() => {})
         }

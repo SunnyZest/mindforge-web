@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { MagicStick } from '@element-plus/icons-vue'
 import type { ResumeOptimizeItem } from '@mindforge/shared'
-import AiThinkingStream from '@/components/AiThinkingStream.vue'
 import {
   OPTIMIZE_TARGETS,
   useResumeOptimizeSession,
 } from '../composables/useResumeOptimizeSession'
 import OptimizeNeedFactList from './OptimizeNeedFactList.vue'
 import OptimizeRewriteList from './OptimizeRewriteList.vue'
+import ResumeOptimizeProgress from './ResumeOptimizeProgress.vue'
 
 const props = defineProps<{
   resumeId: string
@@ -24,6 +24,10 @@ const {
   result,
   running,
   elapsed,
+  stage,
+  progress,
+  logs,
+  estimatedSeconds,
   appliedSet,
   rewrites,
   needFacts,
@@ -77,19 +81,23 @@ const {
       description="AI 优化要基于结构化后的内容做，先点上面的「解析」。"
     />
 
-    <!-- AI 深度思考推理流可视化（CoT 步骤链 + 实时打字机推演） -->
-    <AiThinkingStream
-      v-if="running || result"
-      :running="running"
+    <!-- 真实任务进度：阶段与百分比来自后端 SSE，不再使用前端模拟动画 -->
+    <ResumeOptimizeProgress
+      v-if="running"
       :elapsed="elapsed"
-      mode="optimize"
-      :show-completed-summary="true"
+      :stage="stage"
+      :progress="progress"
+      :logs="logs"
+      :estimated-seconds="estimatedSeconds"
     />
 
     <template v-if="result">
       <!-- 总评 -->
       <div class="overall">
         <p v-if="result.summary" class="overall__text">{{ result.summary }}</p>
+        <el-tag v-if="result.cached" size="small" type="info" effect="plain">
+          24 小时内已分析过，直接复用结果
+        </el-tag>
         <span v-if="result.overallScore !== null" class="overall__score">
           参考分 {{ result.overallScore }}
         </span>

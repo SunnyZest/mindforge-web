@@ -152,6 +152,7 @@ onMounted(() => {
       :radar-dims="session.radarDims.value"
       :can-render-radar="session.canRenderRadar.value"
       :generating="session.finishTask.running.value"
+      :interview-title="session.detail.value?.title ?? ''"
       @generate-report="session.onFinish(id)"
     />
   </div>
