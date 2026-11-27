@@ -7,11 +7,12 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# 安装 pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# 安装 pnpm（与根 package.json 的 packageManager 保持一致）
+RUN corepack enable && corepack prepare pnpm@12.10.1 --activate
 
 # 复制依赖定义文件利用 Docker 层缓存
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# ⚠️ 必须带上 tsconfig.base.json —— apps/*/tsconfig.json 都 extends 它
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/admin/package.json ./apps/admin/
 COPY apps/user/package.json ./apps/user/
@@ -22,7 +23,6 @@ RUN pnpm install --frozen-lockfile
 # 复制代码
 COPY packages/ ./packages/
 COPY apps/ ./apps/
-COPY tsconfig.json ./
 
 # 全量构建
 RUN pnpm build
