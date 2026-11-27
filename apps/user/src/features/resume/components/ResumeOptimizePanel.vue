@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MagicStick } from '@element-plus/icons-vue'
 import type { ResumeOptimizeItem } from '@mindforge/shared'
+import { watch } from 'vue'
 import {
   OPTIMIZE_TARGETS,
   useResumeOptimizeSession,
@@ -13,6 +14,8 @@ const props = defineProps<{
   resumeId: string
   /** 简历没解析过时置灰 —— 后端会返回 40001「请先解析再优化」 */
   disabled: boolean
+  /** 从示例简历首次进入时自动跑一次，省掉再点一下 */
+  autoRun?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -38,6 +41,18 @@ const {
   resumeId: props.resumeId,
   onApplyRewrite: (item) => emit('applyRewrite', item),
 })
+
+// 只对「从示例简历进入」的首次解析完成触发一次：
+// restore() 会先接管已有任务/缓存结果，有缓存时这里不会重复提交。
+watch(
+  () => props.disabled,
+  async (disabled) => {
+    if (disabled || !props.autoRun) return
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    if (!running.value && !result.value) void run()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -51,7 +66,7 @@ const {
           </span>
         </h2>
         <p class="opt__sub">
-          已接入 全站官方智库行业标杆参考。满意的改写建议可点击「一键采纳到简历」直接替换并导出 PDF。
+          已参考全站优秀简历的写法。满意的改写建议可点击「一键采纳到简历」直接替换并导出 PDF。
         </p>
       </div>
 
@@ -136,10 +151,7 @@ const {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-5);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-lg);
+  padding: var(--mf-space-4) 0;
 }
 
 .opt__head {

@@ -15,11 +15,12 @@ import WorkspaceHeroScreen from './workspace/WorkspaceHeroScreen.vue'
 import WorkspacePipelineScreen from './workspace/WorkspacePipelineScreen.vue'
 import WorkspaceRadarScreen from './workspace/WorkspaceRadarScreen.vue'
 import WorkspaceScreenIndicator from './workspace/WorkspaceScreenIndicator.vue'
+import WorkspaceTodayActions from './workspace/WorkspaceTodayActions.vue'
 import WorkspaceToolkitScreen from './workspace/WorkspaceToolkitScreen.vue'
 
 const auth = useAuthStore()
 
-/* ========== AI 引擎状态与全局指标 ========== */
+/* ========== AI 状态与全局指标 ========== */
 
 const aiStatus = ref<AiEngineStatus | 'CHECKING'>('CHECKING')
 const statsLoading = ref(true)
@@ -50,10 +51,10 @@ const growth = reactive({
 /* ========== 5 核心业务板块定义与指示器状态控制 ========== */
 
 const SCREENS = [
-  { id: 'section-hero', label: '智能指挥舱', tag: '01' },
-  { id: 'section-pipeline', label: '求职核心链路', tag: '02' },
-  { id: 'section-radar', label: '全景战况雷达', tag: '03' },
-  { id: 'section-toolkit', label: '高频算子矩阵', tag: '04' },
+  { id: 'section-hero', label: '求职总览', tag: '01' },
+  { id: 'section-pipeline', label: '求职全流程', tag: '02' },
+  { id: 'section-radar', label: '求职数据', tag: '03' },
+  { id: 'section-toolkit', label: '常用工具', tag: '04' },
   { id: 'section-diff', label: '平台核心优势', tag: '05' },
 ]
 
@@ -178,10 +179,14 @@ onUnmounted(() => {
           :ai-status="aiStatus"
           :stats="stats"
           @navigate="scrollToScreen"
-        />
+        >
+          <template #hero-actions>
+            <WorkspaceTodayActions :stats="stats" :loading="statsLoading" />
+          </template>
+        </WorkspaceHeroScreen>
       </section>
 
-      <!-- Section 1: 求职核心链路演播厅 -->
+      <!-- Section 1: 求职全流程演示 -->
       <section
         id="workspace-section-1"
         class="ws-section"
@@ -202,7 +207,7 @@ onUnmounted(() => {
         />
       </section>
 
-      <!-- Section 3: 高频 AI 算子快捷舱 -->
+      <!-- Section 3: 常用工具快捷入口 -->
       <section
         id="workspace-section-3"
         class="ws-section"

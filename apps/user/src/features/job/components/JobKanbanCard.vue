@@ -144,18 +144,13 @@ function isUpcoming(iso: string | null): boolean {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-2);
-  padding: var(--mf-space-3);
-  background-color: var(--mf-bg-surface);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-md);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color 0.16s ease;
 }
 
 .k-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
-  border-color: var(--mf-glass-border-strong);
+  background: color-mix(in srgb, var(--mf-text-primary) 4%, transparent);
 }
 
 .k-card__top {
@@ -208,12 +203,11 @@ function isUpcoming(iso: string | null): boolean {
 }
 
 .pill {
-  padding: 1px 6px;
+  padding: 0;
   font-size: 10px;
-  border-radius: var(--mf-radius-pill);
-  background: var(--mf-bg-subtle);
+  background: none;
   color: var(--mf-text-secondary);
-  border: 1px solid var(--mf-glass-border-soft);
+  border: none;
 }
 
 .pill--match-high { background: rgba(34, 197, 94, 0.12); color: #16a34a; }
@@ -228,23 +222,16 @@ function isUpcoming(iso: string | null): boolean {
   align-items: center;
   font-size: 11px;
   color: var(--mf-text-tertiary);
-  padding: 2px 6px;
-  background: var(--mf-bg-subtle);
-  border-radius: var(--mf-radius-sm);
 }
 
 .k-card__schedule--upcoming {
   color: var(--mf-warning-text);
-  background: var(--mf-warning-subtle);
 }
 
 .k-card__notes {
   margin: 0;
   font-size: 11px;
   color: var(--mf-text-tertiary);
-  background: var(--mf-bg-subtle);
-  padding: 4px 6px;
-  border-radius: var(--mf-radius-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -256,6 +243,5 @@ function isUpcoming(iso: string | null): boolean {
   justify-content: flex-end;
   gap: var(--mf-space-1);
   padding-top: var(--mf-space-1);
-  border-top: 1px dashed var(--mf-glass-border-soft);
 }
 </style>

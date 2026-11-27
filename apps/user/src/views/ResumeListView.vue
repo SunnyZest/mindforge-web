@@ -117,6 +117,34 @@ async function onFileChange(event: Event): Promise<void> {
 
 // ---------- 操作 ----------
 /**
+ * 新用户没有简历时，用内置示例走一遍「上传 → 解析 → 优化」，
+ * 目标是 1 分钟内看到第一个真实结果，而不是先花时间准备文件。
+ */
+async function onTrySample(): Promise<void> {
+  if (uploading.value) return
+  uploading.value = true
+  try {
+    const res = await fetch('/sample-resume.md')
+    if (!res.ok) throw new Error('示例简历加载失败')
+    const text = await res.text()
+    const file = new File([text], 'MindForge 示例简历.md', { type: 'text/markdown' })
+    const created = await resumeApi.upload(file)
+    // 解析是同步慢接口，发出去就跳详情页，由详情页轮询状态
+    void resumeApi.parse(created.id).catch(() => {})
+    ElMessage.success('示例简历已上传，正在解析')
+    await router.push({
+      name: 'resume-detail',
+      params: { id: created.id },
+      query: { fromSample: '1' },
+    })
+  } catch (e) {
+    fail(e, '示例简历加载失败')
+  } finally {
+    uploading.value = false
+  }
+}
+
+/**
  * 触发解析。
  *
  * ⚠️ 这个接口是**同步**的，一次 10~40 秒（改之前同一份简历实测 175~195 秒），所以这里**不等它返回**：
@@ -178,7 +206,7 @@ onMounted(load)
     <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">我的简历</h1>
-        <p class="page__sub">上传后点「解析」，AI 会读出你的经历、技能和项目</p>
+        <p class="page__sub">管理和优化你的求职简历</p>
       </div>
 
       <div class="page__actions">
@@ -210,48 +238,48 @@ onMounted(load)
       </div>
     </header>
 
-    <div v-loading="loading" class="grid">
+    <div v-loading="loading" class="list">
       <article
         v-for="(r, idx) in rows"
         :key="r.id"
-        v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
-        class="card"
+        v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+        class="row"
       >
-        <div class="card__head">
-          <el-icon class="card__icon"><Document /></el-icon>
-          <div class="card__main">
-            <button type="button" class="card__name" @click="onOptimize(r)">
+        <el-icon class="row__icon"><Document /></el-icon>
+        <div class="row__main">
+          <div class="row__title">
+            <button type="button" class="row__name" @click="onOptimize(r)">
               {{ r.name }}
             </button>
-            <span class="card__meta">
-              {{ r.targetPosition || '未填目标职位' }} · {{ formatBytes(r.fileSize) }}
+            <span class="tag" :class="`tag--${STATUS_TONE[r.parseStatus]}`">
+              {{ STATUS_TEXT[r.parseStatus] ?? r.parseStatus }}
             </span>
           </div>
-          <span class="tag" :class="`tag--${STATUS_TONE[r.parseStatus]}`">
-            {{ STATUS_TEXT[r.parseStatus] ?? r.parseStatus }}
+          <span class="row__meta">
+            {{ r.targetPosition || '未填目标职位' }} · {{ formatBytes(r.fileSize) }} · 上传于
+            {{ formatDateTime(r.createdAt) }}
           </span>
         </div>
 
-        <p class="card__time">上传于 {{ formatDateTime(r.createdAt) }}</p>
-
-        <div class="card__foot">
+        <div class="row__actions">
           <!--
             解析按钮的文案随状态变：
               没解析过 → 「解析」
               解析失败 → 「重试解析」
               解析中   → 「解析中…」并禁用（同步接口要跑几十秒，再点只会撞 409）
-              已解析   → 走下面那个「重新解析」
+              已解析   → 走「重新解析」
           -->
           <el-button
             v-if="r.parseStatus !== 'SUCCESS'"
             size="small"
+            link
             :icon="Refresh"
             :disabled="r.parseStatus === 'PARSING'"
             @click="onParse(r)"
           >
             {{ parseButtonText(r.parseStatus) }}
           </el-button>
-          <el-button v-else size="small" :icon="Refresh" @click="onParse(r)">重新解析</el-button>
+          <el-button v-else size="small" link :icon="Refresh" @click="onParse(r)">重新解析</el-button>
 
           <el-button
             size="small"
@@ -264,15 +292,20 @@ onMounted(load)
             AI 优化
           </el-button>
 
-          <el-button size="small" text type="danger" :icon="Delete" @click="onRemove(r)">
+          <el-button size="small" link type="danger" :icon="Delete" @click="onRemove(r)">
             删除
           </el-button>
         </div>
       </article>
     </div>
 
-    <el-empty v-if="empty" description="还没有简历，点右上角上传一份">
-      <el-button type="primary" :icon="DocumentAdd" @click="pickFile">上传简历</el-button>
+    <el-empty v-if="empty" description="还没有简历">
+      <div class="empty__actions">
+        <el-button type="primary" :icon="DocumentAdd" :loading="uploading" @click="pickFile">
+          上传简历
+        </el-button>
+        <el-button :loading="uploading" @click="onTrySample">用示例简历体验</el-button>
+      </div>
     </el-empty>
 
     <el-pagination
@@ -295,6 +328,11 @@ onMounted(load)
   gap: var(--mf-space-6);
   max-width: 1240px;
   margin: 0 auto;
+}
+
+.empty__actions {
+  display: flex;
+  gap: var(--mf-space-2);
 }
 
 .page__head {
@@ -367,66 +405,51 @@ onMounted(load)
   }
 }
 
-/* ---------- 卡片 ---------- */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--mf-space-5);
-  min-height: 120px;
-}
-
-.card {
-  position: relative;
+/* ---------- 简历列表：平铺行 ---------- */
+.list {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  overflow: hidden;
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  min-height: 120px;
+  border-top: 1px solid var(--mf-border-soft);
 }
 
-.card:hover {
-  transform: translateY(-3px);
-  border-color: var(--mf-border-strong);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
-}
-
-.card__head {
+.row {
   display: flex;
-  gap: var(--mf-space-3);
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--mf-space-4);
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color 0.16s ease;
 }
 
-.card__icon {
-  display: grid;
+.row:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+}
+
+.row__icon {
   flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
   font-size: 18px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--mf-primary), #6366f1);
-  border-radius: var(--mf-radius-md);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+  color: var(--mf-primary);
 }
 
-.card__main {
+.row__main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.row__title {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-2);
   min-width: 0;
 }
 
 /* 名字做成按钮而不是链接：它触发的是跳转，但语义上是「打开这一份」，
    而且用 button 能天然拿到键盘可达性 */
-.card__name {
+.row__name {
   padding: 0;
   font-size: var(--mf-font-md);
   font-weight: var(--mf-weight-medium);
@@ -437,32 +460,41 @@ onMounted(load)
   border: none;
 }
 
-.card__name:hover {
+.row__name:hover {
   color: var(--mf-primary);
 }
 
-.card__name:focus-visible {
+.row__name:focus-visible {
   outline: 2px solid var(--mf-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-.card__meta {
+.row__meta {
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
 }
 
-.card__time {
-  margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.card__foot {
+.row__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-2);
-  margin-top: auto;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.row__actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+@media (max-width: 720px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .row__actions {
+    width: 100%;
+    padding-left: 34px;
+  }
 }
 
 /* ---------- 状态标签 ---------- */

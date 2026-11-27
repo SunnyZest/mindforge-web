@@ -232,7 +232,7 @@ watch(activeView, (view) => {
       <div>
         <h1 class="page__title">模拟面试与错题特训</h1>
         <p class="page__sub">
-          按你的简历和目标岗位出题，答完逐题点评 + 自动归集薄弱错题反复重练刷分
+          按简历和目标岗位出题，面试后自动复盘
         </p>
       </div>
 
@@ -296,67 +296,63 @@ watch(activeView, (view) => {
         </div>
       </div>
 
-      <div v-loading="loading" class="grid">
+      <div v-loading="loading" class="list">
         <article
           v-for="(it, idx) in rows"
           :key="it.id"
-          v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
-          class="card"
-          :class="{ 'card--selected': selectedIds.includes(it.id), 'card--selectable': batchMode }"
+          v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+          class="row"
+          :class="{ 'row--selected': selectedIds.includes(it.id), 'row--selectable': batchMode }"
           @click="batchMode ? toggleSelect(it.id) : undefined"
         >
-          <div v-if="batchMode" class="card__select">
-            <el-checkbox
-              :model-value="selectedIds.includes(it.id)"
-              @click.stop
-              @change="(val: unknown) => onCardCheck(it.id, val)"
-            />
-          </div>
-          <div class="card__head">
-            <el-icon class="card__icon"><Microphone /></el-icon>
-            <div class="card__main">
-              <button type="button" class="card__name" @click="openRoom(it)">{{ it.title }}</button>
-              <span class="card__meta">
-                {{ TYPE_TEXT[it.interviewType] ?? it.interviewType }} ·
-                {{ DIFF_TEXT[it.difficulty] ?? it.difficulty }}
-                <template v-if="it.questionCount"> · {{ it.questionCount }} 道题</template>
+          <el-checkbox
+            v-if="batchMode"
+            class="row__select"
+            :model-value="selectedIds.includes(it.id)"
+            @click.stop
+            @change="(val: unknown) => onCardCheck(it.id, val)"
+          />
+          <el-icon class="row__icon"><Microphone /></el-icon>
+          <div class="row__main">
+            <div class="row__title">
+              <button type="button" class="row__name" @click="openRoom(it)">{{ it.title }}</button>
+              <span class="tag" :class="`tag--${STATUS_TONE[it.status]}`">
+                {{ STATUS_TEXT[it.status] ?? it.status }}
               </span>
             </div>
-            <span class="tag" :class="`tag--${STATUS_TONE[it.status]}`">
-              {{ STATUS_TEXT[it.status] ?? it.status }}
+            <span class="row__meta">
+              {{ TYPE_TEXT[it.interviewType] ?? it.interviewType }} ·
+              {{ DIFF_TEXT[it.difficulty] ?? it.difficulty }}
+              <template v-if="it.questionCount"> · {{ it.questionCount }} 道题</template>
+              · {{ formatDateTime(it.createdAt) }}
             </span>
-          </div>
 
-          <!-- 进度条：进行中的面试最需要知道「还剩几题」 -->
-          <div v-if="it.status === 'IN_PROGRESS' && it.questionCount" class="progress">
-            <div class="progress__bar">
-              <div
-                class="progress__fill"
-                :style="{ width: ((it.answeredCount ?? 0) / it.questionCount) * 100 + '%' }"
-              />
+            <!-- 进度条：进行中的面试最需要知道「还剩几题」 -->
+            <div v-if="it.status === 'IN_PROGRESS' && it.questionCount" class="progress">
+              <div class="progress__bar">
+                <div
+                  class="progress__fill"
+                  :style="{ width: ((it.answeredCount ?? 0) / it.questionCount) * 100 + '%' }"
+                />
+              </div>
+              <span class="progress__text">{{ it.answeredCount ?? 0 }} / {{ it.questionCount }}</span>
             </div>
-            <span class="progress__text">{{ it.answeredCount ?? 0 }} / {{ it.questionCount }}</span>
-          </div>
 
-          <p class="card__foot-line">
             <!--
               ⚠️ 这里是「答题均分」（interview_question.score 的算术平均），
                  不是报告里的「综合得分」（技术 40 / 问题解决 20 / 沟通 20 / 工程 10 / 岗位 10）。
-                 两个数会同时出现且数值接近，标签必须写清是哪一个 ——
-                 写成「平均 X 分」会让人以为是报告那个总分。
             -->
             <el-tooltip
               v-if="it.averageScore !== null"
-              content="每道题得分的平均。报告里的综合分是按五个维度加权算的，两者不是一回事。"
+              content="每道题得分的平均。报告里的综合分是从五个方面综合算的，两者不是一回事。"
               placement="top"
             >
-              <span class="card__score">答题均分 {{ it.averageScore }}</span>
+              <span class="row__score">答题均分 {{ it.averageScore }}</span>
             </el-tooltip>
-            <span class="card__time">{{ formatDateTime(it.createdAt) }}</span>
-          </p>
+          </div>
 
-          <div class="card__foot">
-            <el-button size="small" type="primary" :icon="Right" @click="openRoom(it)">
+          <div class="row__actions">
+            <el-button size="small" link type="primary" :icon="Right" @click="openRoom(it)">
               {{
                 it.status === 'FINISHED'
                   ? '看报告'
@@ -365,14 +361,14 @@ watch(activeView, (view) => {
                     : '开始'
               }}
             </el-button>
-            <el-button size="small" text type="danger" :icon="Delete" @click="onRemove(it)">
+            <el-button size="small" link type="danger" :icon="Delete" @click="onRemove(it)">
               删除
             </el-button>
           </div>
         </article>
       </div>
 
-      <el-empty v-if="empty" description="还没有面试，点右上角新建一场">
+      <el-empty v-if="empty" description="还没有面试">
         <el-button type="primary" :icon="Plus" @click="createVisible = true">新建面试</el-button>
       </el-empty>
 
@@ -433,12 +429,9 @@ watch(activeView, (view) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--mf-space-2) var(--mf-space-4);
-  background: color-mix(in srgb, var(--mf-primary) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-primary) 25%, transparent);
-  border-radius: var(--mf-radius-lg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: var(--mf-space-3) 0;
+  border-top: 1px solid var(--mf-border-soft);
+  border-bottom: 1px solid var(--mf-border-soft);
 }
 
 .batch-bar__tip {
@@ -491,81 +484,62 @@ watch(activeView, (view) => {
   outline-offset: 2px;
 }
 
-/* ---------- 卡片 ---------- */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--mf-space-5);
-  min-height: 120px;
-}
-
-.card {
-  position: relative;
+/* ---------- 面试列表：平铺行 ---------- */
+.list {
   display: flex;
   flex-direction: column;
+  min-height: 120px;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.row {
+  display: flex;
+  align-items: center;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  overflow: hidden;
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color 0.16s ease;
 }
 
-.card:hover {
-  transform: translateY(-3px);
-  border-color: var(--mf-border-strong);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
+.row:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
 }
 
-.card--selectable {
+.row--selectable {
   cursor: pointer;
   user-select: none;
 }
 
-.card--selected {
+.row--selected {
   background-color: var(--mf-primary-subtle);
-  border-color: var(--mf-primary);
 }
 
-.card__select {
-  position: absolute;
-  top: var(--mf-space-3);
-  right: var(--mf-space-3);
-  z-index: 2;
-}
-
-.card__head {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: flex-start;
-}
-
-.card__icon {
-  display: grid;
+.row__select {
   flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  font-size: 18px;
-  color: #fff;
-  background: linear-gradient(135deg, #10b981, #06b6d4);
-  border-radius: var(--mf-radius-md);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
 }
 
-.card__main {
+.row__icon {
+  flex: none;
+  font-size: 18px;
+  color: var(--mf-primary);
+}
+
+.row__main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
-.card__name {
+.row__title {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-2);
+  min-width: 0;
+}
+
+.row__name {
   padding: 0;
   font-size: var(--mf-font-md);
   font-weight: var(--mf-weight-medium);
@@ -576,19 +550,47 @@ watch(activeView, (view) => {
   border: none;
 }
 
-.card__name:hover {
+.row__name:hover {
   color: var(--mf-primary-text);
 }
 
-.card__name:focus-visible {
+.row__name:focus-visible {
   outline: 2px solid var(--mf-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-.card__meta {
+.row__meta {
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
+}
+
+.row__score {
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-primary-text);
+}
+
+.row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.row__actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+@media (max-width: 720px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .row__actions {
+    width: 100%;
+    padding-left: 34px;
+  }
 }
 
 /* ---------- 进度 ---------- */
@@ -617,32 +619,6 @@ watch(activeView, (view) => {
   flex: none;
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
-}
-
-.card__foot-line {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.card__score {
-  font-weight: var(--mf-weight-medium);
-  color: var(--mf-primary-text);
-}
-
-.card__time {
-  margin-left: auto;
-}
-
-.card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-2);
-  margin-top: auto;
 }
 
 /* ---------- 状态标签 ---------- */

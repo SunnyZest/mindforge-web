@@ -20,7 +20,7 @@ const emit = defineEmits<{
       改写建议
       <span class="block__count">{{ rewrites.length }}</span>
     </h3>
-    <p class="block__note">事实没变，只是换个说法。可点击「一键采纳到简历」自动替换原句。</p>
+    <p class="block__note">事实不变，只调整表达；可一键采纳替换原句。</p>
 
     <article v-for="(it, i) in rewrites" :key="i" class="item">
       <span class="item__where">{{ TARGET_LABEL[it.target ?? ''] ?? '整体' }}</span>

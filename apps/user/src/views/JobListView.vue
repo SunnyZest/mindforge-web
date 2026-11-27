@@ -197,7 +197,7 @@ async function onBatchDelete(): Promise<void> {
   const count = selectedIds.value.length
   try {
     await ElMessageBox.confirm(
-      `确定批量删除选中的 ${count} 个职位 JD 吗？此操作不可恢复。`,
+      `确定批量删除选中的 ${count} 个职位吗？此操作不可恢复。`,
       '批量删除确认',
       {
         type: 'warning',
@@ -242,7 +242,7 @@ onMounted(load)
     <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">目标职位</h1>
-        <p class="page__sub">把想投的 JD 粘进来，AI 会读出它真正看重什么</p>
+        <p class="page__sub">管理想投的职位与投递进度</p>
       </div>
 
       <div class="page__actions">
@@ -271,7 +271,7 @@ onMounted(load)
     </header>
 
     <!-- ---------- 求职投递看板 CRM ---------- -->
-    <JobKanbanBoard v-if="viewMode === 'kanban'" ref="kanbanRef" :keyword="query.keyword" />
+    <JobKanbanBoard v-if="viewMode === 'kanban'" ref="kanbanRef" :keyword="query.keyword" @create="onCreate" />
 
     <!-- ---------- 面试日历（笔试/面试时间节点） ---------- -->
     <JobCalendarBoard
@@ -301,49 +301,46 @@ onMounted(load)
         </div>
       </div>
 
-    <div v-loading="loading" class="grid">
+    <div v-loading="loading" class="list">
       <article
         v-for="(j, idx) in rows"
         :key="j.id"
-        v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
-        class="card"
-        :class="{ 'card--selected': selectedIds.includes(j.id), 'card--selectable': batchMode }"
+        v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+        class="row"
+        :class="{ 'row--selected': selectedIds.includes(j.id), 'row--selectable': batchMode }"
         @click="batchMode ? toggleSelect(j.id) : undefined"
       >
-        <div v-if="batchMode" class="card__select">
-          <el-checkbox
-            :model-value="selectedIds.includes(j.id)"
-            @click.stop
-            @change="(val: unknown) => onCardCheck(j.id, val)"
-          />
-        </div>
-        <div class="card__head">
-          <el-icon class="card__icon"><Briefcase /></el-icon>
-          <div class="card__main">
-            <button type="button" class="card__name" @click="openDetail(j)">
+        <el-checkbox
+          v-if="batchMode"
+          class="row__select"
+          :model-value="selectedIds.includes(j.id)"
+          @click.stop
+          @change="(val: unknown) => onCardCheck(j.id, val)"
+        />
+        <el-icon class="row__icon"><Briefcase /></el-icon>
+        <div class="row__main">
+          <div class="row__title">
+            <button type="button" class="row__name" @click="openDetail(j)">
               {{ j.title }}
             </button>
-            <span class="card__meta">
-              {{ [j.companyName, j.location].filter(Boolean).join(' · ') || '未填公司/地点' }}
+            <span class="tag" :class="`tag--${STATUS_TONE[j.parseStatus]}`">
+              {{ STATUS_TEXT[j.parseStatus] ?? j.parseStatus }}
             </span>
           </div>
-          <span class="tag" :class="`tag--${STATUS_TONE[j.parseStatus]}`">
-            {{ STATUS_TEXT[j.parseStatus] ?? j.parseStatus }}
+          <span class="row__meta">
+            {{ [j.companyName, j.location].filter(Boolean).join(' · ') || '未填公司/地点' }}
+            <template v-if="j.experienceRequired"> · {{ j.experienceRequired }}</template>
+            <template v-if="j.educationRequired"> · {{ j.educationRequired }}</template>
+            · {{ formatDateTime(j.createdAt) }}
           </span>
+          <!-- 解析失败要把原因摆出来，别只留一个红标签 -->
+          <p v-if="j.parseStatus === 'FAILED'" class="row__err">解析失败，点「重试解析」再试一次</p>
         </div>
 
-        <p class="card__reqs">
-          <span v-if="j.experienceRequired">{{ j.experienceRequired }}</span>
-          <span v-if="j.educationRequired">{{ j.educationRequired }}</span>
-          <span class="card__time">{{ formatDateTime(j.createdAt) }}</span>
-        </p>
-
-        <!-- 解析失败要把原因摆出来，别只留一个红标签 -->
-        <p v-if="j.parseStatus === 'FAILED'" class="card__err">解析失败，点「重试解析」再试一次</p>
-
-        <div class="card__foot">
+        <div class="row__actions">
           <el-button
             size="small"
+            link
             :icon="MagicStick"
             :loading="parsing === j.id"
             :disabled="parsing !== null"
@@ -351,12 +348,12 @@ onMounted(load)
           >
             {{ parsing === j.id ? '解析中' : j.parseStatus === 'SUCCESS' ? '重新解析' : '解析' }}
           </el-button>
-          <el-button size="small" :icon="Edit" :disabled="parsing !== null" @click="onEdit(j)">
+          <el-button size="small" link :icon="Edit" :disabled="parsing !== null" @click="onEdit(j)">
             编辑
           </el-button>
           <el-button
             size="small"
-            text
+            link
             type="danger"
             :icon="Delete"
             :disabled="parsing !== null"
@@ -368,7 +365,7 @@ onMounted(load)
       </article>
     </div>
 
-    <el-empty v-if="empty" description="还没有职位，点右上角添加一个">
+    <el-empty v-if="empty" description="还没有职位">
       <el-button type="primary" :icon="Plus" @click="onCreate">添加职位</el-button>
     </el-empty>
 
@@ -433,12 +430,9 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--mf-space-2) var(--mf-space-4);
-  background: color-mix(in srgb, var(--mf-primary) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-primary) 25%, transparent);
-  border-radius: var(--mf-radius-lg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: var(--mf-space-3) 0;
+  border-top: 1px solid var(--mf-border-soft);
+  border-bottom: 1px solid var(--mf-border-soft);
 }
 
 .batch-bar__tip {
@@ -456,81 +450,62 @@ onMounted(load)
   gap: var(--mf-space-2);
 }
 
-/* ---------- 卡片 ---------- */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--mf-space-5);
-  min-height: 120px;
-}
-
-.card {
-  position: relative;
+/* ---------- 职位列表：平铺行 ---------- */
+.list {
   display: flex;
   flex-direction: column;
+  min-height: 120px;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.row {
+  display: flex;
+  align-items: center;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  overflow: hidden;
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color 0.16s ease;
 }
 
-.card:hover {
-  transform: translateY(-3px);
-  border-color: var(--mf-border-strong);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
+.row:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
 }
 
-.card--selectable {
+.row--selectable {
   cursor: pointer;
   user-select: none;
 }
 
-.card--selected {
+.row--selected {
   background-color: var(--mf-primary-subtle);
-  border-color: var(--mf-primary);
 }
 
-.card__select {
-  position: absolute;
-  top: var(--mf-space-3);
-  right: var(--mf-space-3);
-  z-index: 2;
-}
-
-.card__head {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: flex-start;
-}
-
-.card__icon {
-  display: grid;
+.row__select {
   flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  font-size: 18px;
-  color: #fff;
-  background: linear-gradient(135deg, #8b5cf6, #ec4899);
-  border-radius: var(--mf-radius-md);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
 }
 
-.card__main {
+.row__icon {
+  flex: none;
+  font-size: 18px;
+  color: var(--mf-primary);
+}
+
+.row__main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
-.card__name {
+.row__title {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-2);
+  min-width: 0;
+}
+
+.row__name {
   padding: 0;
   font-size: var(--mf-font-md);
   font-weight: var(--mf-weight-medium);
@@ -541,47 +516,47 @@ onMounted(load)
   border: none;
 }
 
-.card__name:hover {
+.row__name:hover {
   color: var(--mf-primary-text);
 }
 
-.card__name:focus-visible {
+.row__name:focus-visible {
   outline: 2px solid var(--mf-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-.card__meta {
+.row__meta {
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
 }
 
-.card__reqs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-3);
-  align-items: center;
-  margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-secondary);
-}
-
-.card__time {
-  margin-left: auto;
-  color: var(--mf-text-tertiary);
-}
-
-.card__err {
-  margin: 0;
+.row__err {
+  margin: 2px 0 0;
   font-size: var(--mf-font-xs);
   color: var(--mf-danger-text);
 }
 
-.card__foot {
+.row__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-2);
-  margin-top: auto;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.row__actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+@media (max-width: 720px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .row__actions {
+    width: 100%;
+    padding-left: 34px;
+  }
 }
 
 /* ---------- 状态标签 ---------- */

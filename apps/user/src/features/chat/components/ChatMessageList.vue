@@ -67,7 +67,7 @@ function canFeedback(m: MessageVO): boolean {
       :class="`msg--${m.role.toLowerCase()}`"
     >
       <div class="msg__bubble">
-        <!-- Agent 工具调度轨迹 -->
+        <!-- 求职助手查询轨迹 -->
         <AgentToolTraceCard
           v-if="m.role === 'ASSISTANT' && m.toolTrace?.length"
           :items="m.toolTrace"
@@ -124,14 +124,14 @@ function canFeedback(m: MessageVO): boolean {
           <template v-if="enableAgent">
             {{
               streamingToolTrace.length
-                ? 'Agent 正在综合工具结果生成回答…'
-                : '求职助手 Agent 正在分析意图并规划工具调度…'
+                ? '助手正在整理查询结果并生成回答…'
+                : '求职助手正在理解你的问题…'
             }}
           </template>
           <template v-else>
             {{
               hasKnowledgeBase
-                ? '正在双路联合检索（个人知识库 + 全站官方智库）…'
+                ? '正在同时查找你的资料和官方智库…'
                 : '正在思考回答…'
             }}
           </template>
@@ -163,7 +163,7 @@ function canFeedback(m: MessageVO): boolean {
         :image-size="72"
         :description="
           enableAgent
-            ? '求职助手 Agent 已就绪 —— 可自主联动投递看板、简历、错题本、知识库与外部 MCP 工具'
+            ? '求职助手已就绪 —— 会自动联动投递看板、简历、错题本和知识库来回答你的问题'
             : '问点什么吧 —— 优先基于知识库资料回答，未收录时由通用专业顾问为您解答'
         "
       />

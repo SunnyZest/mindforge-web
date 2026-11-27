@@ -203,7 +203,7 @@ onMounted(load)
       <!-- 左：JD 原文 -->
       <section class="pane">
         <h2 class="pane__title">
-          JD 原文
+          职位描述原文
           <a
             v-if="safeSourceUrl"
             class="pane__link"
@@ -231,7 +231,7 @@ onMounted(load)
         <el-empty
           v-if="!detail?.structuredJson"
           :image-size="80"
-          description="点上面的「解析」，AI 会读出职责、技能和经验要求"
+          description="解析后自动提取职责、技能与要求"
         />
 
         <div v-else class="s">
@@ -268,7 +268,7 @@ onMounted(load)
             </h3>
             <!-- ⚠️ 措辞留余地：后端的规则是「没写必须就算 false」，
                  所以这里是「没明确说是硬性的」，不等于「明确说了可选」 -->
-            <p class="s__hint">JD 里没明确写「必须」的，都归到这里。</p>
+            <p class="s__hint">职位描述里没明确写「必须」的，都归到这里。</p>
             <div class="chips">
               <button
                 v-for="sk in softSkills"
@@ -394,13 +394,8 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
+  border-top: 1px solid var(--mf-border-soft);
 }
 
 .pane__title {

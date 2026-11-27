@@ -3,7 +3,7 @@ import { Back, Check, Delete } from '@element-plus/icons-vue'
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import AiThinkingStream from '@/components/AiThinkingStream.vue'
+import AiWaitPanel from '@/components/AiWaitPanel.vue'
 import {
   InterviewAnsweringPanel,
   InterviewReadyPanel,
@@ -49,7 +49,7 @@ onMounted(() => {
         <p class="head__meta">
           <template v-if="session.detail.value">
             {{ TYPE_TEXT[session.detail.value.interviewType] ?? session.detail.value.interviewType }} ·
-            {{ DIFF_TEXT[session.detail.value.difficulty] ?? session.detail.value.difficulty }} · 官方智库真题增强
+            {{ DIFF_TEXT[session.detail.value.difficulty] ?? session.detail.value.difficulty }} · 已结合全站真题出题
             <template v-if="session.questions.value.length">
               · 已答 {{ session.answeredCount.value }}/{{ session.questions.value.length }}
             </template>
@@ -84,30 +84,29 @@ onMounted(() => {
       </div>
     </header>
 
-    <!-- AI 深度思考推理流可视化（出题阶段） -->
-    <AiThinkingStream
+    <!-- 出题等待：只有真实耗时，不演阶段 -->
+    <AiWaitPanel
       v-if="session.generateTask.running.value"
-      :running="session.generateTask.running.value"
+      title="正在出题"
+      detail="结合你的简历和目标岗位生成题目"
       :elapsed="session.generateTask.elapsed.value"
-      mode="interview_generate"
     />
 
-    <!-- AI 深度思考推理流可视化（生成报告阶段） -->
-    <AiThinkingStream
+    <!-- 报告等待 -->
+    <AiWaitPanel
       v-else-if="session.finishTask.running.value"
-      :running="session.finishTask.running.value"
+      title="正在生成复盘报告"
+      detail="逐题评分并整理错题"
       :elapsed="session.finishTask.elapsed.value"
-      mode="interview_report"
     />
 
-    <!-- 单题作答评分等待提示 -->
-    <div v-else-if="session.answerTask.running.value" class="waiting">
-      <span class="waiting__spinner" />
-      <div>
-        <p class="waiting__title">正在深度评析作答内容，已用时 {{ session.answerTask.elapsed.value }} 秒</p>
-        <p class="waiting__sub">AI 面试官正在综合评分并准备下一道针对性考题，请稍候...</p>
-      </div>
-    </div>
+    <!-- 单题作答评分等待 -->
+    <AiWaitPanel
+      v-else-if="session.answerTask.running.value"
+      title="正在评析这道题"
+      detail="评分完成后会给出下一道题"
+      :elapsed="session.answerTask.elapsed.value"
+    />
 
     <!-- 加载失败 -->
     <section v-if="session.stage.value === 'failed'" class="pane pane--center">
@@ -199,60 +198,11 @@ onMounted(() => {
   align-items: center;
 }
 
-.waiting {
-  display: flex;
-  gap: var(--mf-space-4);
-  align-items: center;
-  padding: var(--mf-space-5);
-  background-color: var(--mf-bg-subtle);
-  border-radius: var(--mf-radius-md);
-}
-
-.waiting__spinner {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--mf-border-strong);
-  border-top-color: var(--mf-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .waiting__spinner {
-    animation: none;
-  }
-}
-
-.waiting__title {
-  margin: 0 0 2px;
-  font-size: var(--mf-font-sm);
-  font-weight: var(--mf-weight-medium);
-}
-
-.waiting__sub {
-  margin: 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
 .pane {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
 }
 
 .pane--center {

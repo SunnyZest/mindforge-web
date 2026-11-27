@@ -60,7 +60,7 @@ export function useChatSession() {
 
   async function openNew(presetKb = '', isAgent = false): Promise<void> {
     newForm.knowledgeBaseId = presetKb
-    newForm.title = presetKb ? '' : isAgent ? '求职 Agent 对话' : '与通用顾问的对话'
+    newForm.title = presetKb ? '' : isAgent ? '求职助手对话' : '与通用顾问的对话'
     newVisible.value = true
 
     if (!kbs.value.length) {

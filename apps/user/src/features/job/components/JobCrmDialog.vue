@@ -173,7 +173,7 @@ async function onSave(): Promise<void> {
       </div>
 
       <p class="crm-hint">
-        提醒时间清空后，看板卡片上就不再出现这条待办；日历里的面试场次不受影响。
+        清空提醒后，看板不再显示这条待办。
       </p>
 
       <el-form-item label="求职跟进备忘 / 复盘笔记">

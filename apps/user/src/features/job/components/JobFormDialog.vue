@@ -49,7 +49,7 @@ const rules: FormRules<typeof form> = {
   experienceRequired: [{ max: 128, message: '最长 128 个字符', trigger: 'blur' }],
   educationRequired: [{ max: 128, message: '最长 128 个字符', trigger: 'blur' }],
   jobDescription: [
-    { required: true, message: '请粘贴 JD 正文', trigger: 'blur' },
+    { required: true, message: '请粘贴职位描述', trigger: 'blur' },
     { max: 50000, message: '职位描述最长 50000 个字符', trigger: 'blur' },
   ],
 }
@@ -176,7 +176,7 @@ async function onSubmit(): Promise<void> {
         <el-input v-model="form.sourceUrl" placeholder="可空" maxlength="1000" />
       </el-form-item>
 
-      <el-form-item label="JD 正文" prop="jobDescription">
+      <el-form-item label="职位描述" prop="jobDescription">
         <el-input
           v-model="form.jobDescription"
           type="textarea"

@@ -37,7 +37,7 @@ const emit = defineEmits<{
     </template>
     <template v-else>
       <p class="pane__text">
-        点下面的按钮让 AI 结合你的简历、目标岗位及全站官方智库高频真题为你出题。这一步要等一会儿。
+        点下面的按钮，AI 会结合你的简历、目标岗位及全站高频真题为你出题。这一步要等一会儿。
       </p>
       <el-button
         type="primary"
@@ -86,13 +86,7 @@ const emit = defineEmits<{
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
 }
 
 .pane--center {

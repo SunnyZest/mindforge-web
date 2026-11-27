@@ -297,12 +297,12 @@ onMounted(load)
           :closable="false"
           show-icon
           style="margin-bottom: var(--mf-space-4)"
-          title="管理端创建的知识库将自动作为全站【官方智库】全局共享，所有求职者均可查阅并关联问答。"
+          title="管理端创建的知识库作为官方智库，全站用户可查阅。"
         />
         <el-form-item label="知识库名称" required>
           <el-input
             v-model="form.name"
-            placeholder="例如：MindForge 官方求职与面试真题智库"
+            placeholder="例如：官方智库"
             maxlength="100"
             show-word-limit
           />

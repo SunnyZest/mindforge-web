@@ -515,6 +515,34 @@ async function onCommand(command: string): Promise<void> {
   overflow-y: auto;
 }
 
+/* 中窄屏：压缩品牌与导航间距，保证 8 个核心入口不被挤出视口 */
+@media (width <= 1100px) {
+  .layout__bar {
+    padding: 0 var(--mf-space-4);
+  }
+
+  .layout__name,
+  .layout__user-text {
+    display: none;
+  }
+
+  .layout__nav {
+    gap: 0;
+  }
+
+  .nav__item {
+    padding: 6px 6px;
+    font-size: 13px;
+  }
+}
+
+@media (width <= 900px) {
+  .nav__more .nav__text,
+  .nav__more .nav__caret {
+    display: none;
+  }
+}
+
 /* 窄屏：隐藏导航文字只留图标，别让顶栏挤爆 */
 @media (width <= 720px) {
   .nav__text {

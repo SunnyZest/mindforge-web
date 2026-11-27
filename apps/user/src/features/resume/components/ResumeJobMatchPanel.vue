@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Aim } from '@element-plus/icons-vue'
-import { toRef } from 'vue'
+import { Aim, ArrowRight, Briefcase, Document, Microphone } from '@element-plus/icons-vue'
+import { toRef, type Component } from 'vue'
+import { useRouter } from 'vue-router'
 
-import AiThinkingStream from '@/components/AiThinkingStream.vue'
+import AiWaitPanel from '@/components/AiWaitPanel.vue'
 import { useJobMatchScore } from '../composables/useJobMatchScore'
 import { useResumeJobMatchSession } from '../composables/useResumeJobMatchSession'
 import ResumeMatchSummaryCard from './ResumeMatchSummaryCard.vue'
@@ -13,6 +14,8 @@ const props = defineProps<{
   jobTitle: string
   jobParsed: boolean
 }>()
+
+const router = useRouter()
 
 const {
   resumes,
@@ -33,6 +36,30 @@ const {
 const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchScore({
   analysis,
 })
+
+const nextActions: Array<{ title: string; icon: Component; action: () => void }> = [
+  {
+    title: '去改简历',
+    icon: Document,
+    action: () => {
+      if (selectedResumeId.value) {
+        void router.push({ name: 'resume-detail', params: { id: selectedResumeId.value } })
+      } else {
+        void router.push({ name: 'resumes' })
+      }
+    },
+  },
+  {
+    title: '去投递看板',
+    icon: Briefcase,
+    action: () => void router.push('/jobs?view=kanban'),
+  },
+  {
+    title: '练一场面试',
+    icon: Microphone,
+    action: () => void router.push('/interviews'),
+  },
+]
 </script>
 
 <template>
@@ -98,13 +125,12 @@ const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchS
       </div>
     </header>
 
-    <!-- AI 深度思考推理流可视化（CoT 步骤链 + 实时打字机推演） -->
-    <AiThinkingStream
-      v-if="running || analysis"
-      :running="running"
+    <!-- 分析等待：只有真实耗时，不演阶段 -->
+    <AiWaitPanel
+      v-if="running"
+      title="正在分析岗位匹配度"
+      detail="逐条比对简历与岗位要求"
       :elapsed="elapsed"
-      mode="match"
-      :show-completed-summary="true"
     />
 
     <!-- 未分析过的引导空状态 -->
@@ -128,6 +154,20 @@ const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchS
         :items="sortedItems"
         :count-by-verdict="countByVerdict"
       />
+
+      <div class="next-actions">
+        <button
+          v-for="a in nextActions"
+          :key="a.title"
+          type="button"
+          class="next-action"
+          @click="a.action()"
+        >
+          <el-icon><component :is="a.icon" /></el-icon>
+          <span class="next-action__title">{{ a.title }}</span>
+          <el-icon class="next-action__arrow"><ArrowRight /></el-icon>
+        </button>
+      </div>
     </div>
   </el-card>
 </template>
@@ -199,5 +239,49 @@ const { activeTab, sortedItems, countByVerdict, radarDimensions } = useJobMatchS
   flex-direction: column;
   gap: var(--mf-space-5);
   margin-top: var(--mf-space-4);
+}
+
+.next-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.next-action {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-2);
+  padding: 10px 0;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-primary);
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--mf-border-soft);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.next-action:last-child {
+  border-bottom: none;
+}
+
+.next-action:hover {
+  color: var(--mf-primary);
+}
+
+.next-action__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.next-action__arrow {
+  flex-shrink: 0;
+  color: var(--mf-text-tertiary);
+}
+
+@media (max-width: 720px) {
+  .next-actions {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

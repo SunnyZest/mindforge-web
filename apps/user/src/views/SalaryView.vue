@@ -139,9 +139,7 @@ onMounted(() => {
       <div>
         <h2 class="page__title">薪酬测算</h2>
         <p class="page__desc">
-          按城市、岗位、年限推算一个参考区间。这是
-          <strong>AI 估算，不是市场行情</strong>
-          —— 系统没有真实薪酬样本，结果只用来判断数量级，不能拿去谈薪。
+          AI 估算的参考区间，不是市场行情，不建议直接用于谈薪。
         </p>
       </div>
     </header>
@@ -212,7 +210,7 @@ onMounted(() => {
             <el-icon><TrendCharts /></el-icon>
             开始估算
           </el-button>
-          <span class="form__hint">同参数 7 天内不会重复估算，直接给你上次的结果</span>
+          <span class="form__hint">同参数 7 天内直接复用上次结果</span>
         </div>
       </el-form>
     </el-card>
@@ -230,7 +228,7 @@ onMounted(() => {
           </p>
         </div>
         <el-tag v-if="confidence" :type="confidence.type" effect="plain" size="large">
-          置信度：{{ confidence.label }}
+          可信度：{{ confidence.label }}
         </el-tag>
       </div>
 
@@ -292,7 +290,6 @@ onMounted(() => {
     <el-card class="page__card" shadow="never">
       <div class="history__head">
         <h3 class="history__title">估算历史</h3>
-        <span class="history__hint">点一行可以回看当时的区间</span>
       </div>
 
       <el-table
@@ -315,7 +312,7 @@ onMounted(() => {
         <el-table-column label="年包 P50" width="120">
           <template #default="{ row }">{{ moneyWan(row.annualP50) }}</template>
         </el-table-column>
-        <el-table-column label="置信度" width="100">
+        <el-table-column label="可信度" width="100">
           <template #default="{ row }">
             <el-tag v-if="row.confidence" :type="CONFIDENCE_META[row.confidence as SalaryConfidence].type" size="small" effect="plain">
               {{ CONFIDENCE_META[row.confidence as SalaryConfidence].label }}
@@ -371,12 +368,10 @@ onMounted(() => {
 
 .page__card {
   flex: none;
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+}
+
+.page__card :deep(.el-card__body) {
+  padding: var(--mf-space-4) 0;
 }
 
 .page__pager {
@@ -523,10 +518,5 @@ onMounted(() => {
   margin: 0;
   font-size: var(--mf-font-md, 15px);
   font-weight: 500;
-}
-
-.history__hint {
-  font-size: var(--mf-font-xs, 12px);
-  color: var(--mf-text-tertiary);
 }
 </style>

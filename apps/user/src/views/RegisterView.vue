@@ -8,8 +8,10 @@ import { BizError } from '@mindforge/shared'
 
 import { authApi } from '@/api/auth'
 import { useCodeCountdown } from '@/composables/useCodeCountdown'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const auth = useAuthStore()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -114,10 +116,16 @@ async function onSubmit(): Promise<void> {
       password: form.password,
     })
 
-    // 后端注册完【不会】自动登录，所以要跳回登录页让用户登一次。
-    // 把用户名带上，省得他再打一遍。
-    ElMessage.success('注册成功，请登录')
-    await router.replace({ name: 'login', query: { username: form.username } })
+    // 注册完直接登录并进简历页 —— 新用户的第一件事就是上传简历，
+    // 少一次「跳登录页重新输账号密码」能明显降低第一次的流失。
+    try {
+      await auth.login({ username: form.username, password: form.password })
+      ElMessage.success('注册成功')
+      await router.replace({ name: 'resumes' })
+    } catch {
+      ElMessage.success('注册成功，请登录')
+      await router.replace({ name: 'login', query: { username: form.username } })
+    }
   } catch (e) {
     ElMessage.error(e instanceof BizError ? e.message : '注册失败，请稍后重试')
   } finally {

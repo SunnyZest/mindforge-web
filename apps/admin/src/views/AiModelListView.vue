@@ -282,7 +282,7 @@ onMounted(reload)
            语义更准（不用在弹窗里再选一次用途，选错用途的后果是「加了配置却没效果」）。
            两个入口并排放着只会让人犹豫点哪个。 -->
       <span class="ai__hint">
-        下面配的是后端调模型用的地址和 Key，保存后最多 60 秒生效，不用重启服务。
+        这里配置后端调用模型用的地址和 Key，保存后最多 60 秒生效。
       </span>
       <span v-if="effective" class="ai__sync">
         快照时间 {{ formatDateTime(effective.refreshedAt) }}

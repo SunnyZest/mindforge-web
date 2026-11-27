@@ -100,8 +100,7 @@ onMounted(load)
   <el-card shadow="never">
     <div class="filters">
       <span class="filters__hint">
-        角色决定用户能做什么。改完权限后要等用户<b>下次登录</b>才生效 —— 权限是登录时随 token
-        一起下发的，不会实时推送。
+        权限改动在用户下次登录后生效。
       </span>
       <el-button v-if="auth.can('admin:role:create')" type="primary" @click="onCreate">
         新增角色

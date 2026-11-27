@@ -141,8 +141,7 @@ onMounted(loadKbs)
       <div>
         <h2 class="page__title">知识库搜索</h2>
         <p class="page__sub">
-          按语义检索你上传的资料 —— 搜「怎么排查慢查询」也能命中写了「索引失效」的段落，
-          这是关键词匹配做不到的
+          能按意思搜索，不只是关键词匹配
         </p>
       </div>
     </header>
@@ -170,7 +169,7 @@ onMounted(loadKbs)
 
       <div class="search__row search__row--options">
         <el-select v-model="kbId" placeholder="全部知识库" clearable class="search__kb">
-          <el-option label="全部知识库（含官方智库）" value="" />
+          <el-option label="全部资料（含官方智库）" value="" />
           <el-option
             v-for="kb in kbs"
             :key="kb.id"
@@ -184,10 +183,10 @@ onMounted(loadKbs)
         </el-select>
 
         <el-tooltip
-          content="用重排序模型对结果重新精排，更准但更慢；管理端没配 RERANK 模型时会自动退回向量序"
+          content="开启后会对搜索结果重新排序，更准但稍慢；未配置该项时会自动使用普通排序"
           placement="top"
         >
-          <el-checkbox v-model="useRerank" label="结果精排" />
+          <el-checkbox v-model="useRerank" label="智能排序" />
         </el-tooltip>
       </div>
     </section>
@@ -202,7 +201,7 @@ onMounted(loadKbs)
           </span>
           <el-tag v-if="reranked" size="small" type="success" effect="plain">
             <el-icon><MagicStick /></el-icon>
-            已精排
+            已优化排序
           </el-tag>
         </div>
 
@@ -256,7 +255,7 @@ onMounted(loadKbs)
         </ul>
       </template>
 
-      <el-empty v-else description="输入关键词开始语义搜索" :image-size="110" />
+      <el-empty v-else description="输入关键词开始搜索" :image-size="110" />
     </section>
   </div>
 </template>

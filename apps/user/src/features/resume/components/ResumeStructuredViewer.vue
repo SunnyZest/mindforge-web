@@ -21,7 +21,7 @@ const emit = defineEmits<{
     <el-empty
       v-if="!structuredJson"
       :image-size="80"
-      description="点上面的「解析」，AI 会读出你的经历、技能和项目"
+      description="解析后展示经历、技能与项目"
     />
 
     <div v-else class="s">
@@ -171,13 +171,7 @@ const emit = defineEmits<{
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
 }
 
 .pane__title {

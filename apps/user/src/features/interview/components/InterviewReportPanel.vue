@@ -4,8 +4,9 @@ import {
   type InterviewQuestionVO,
   type InterviewReportVO,
 } from '@mindforge/shared'
-import { Share } from '@element-plus/icons-vue'
-import { ref } from 'vue'
+import { ArrowRight, Document, Microphone, Notebook, Share } from '@element-plus/icons-vue'
+import { ref, type Component } from 'vue'
+import { useRouter } from 'vue-router'
 import { renderMarkdown } from '@/utils/markdown'
 import InterviewQuestionReviewList from './InterviewQuestionReviewList.vue'
 import InterviewReportRadar from './InterviewReportRadar.vue'
@@ -24,7 +25,14 @@ const emit = defineEmits<{
   (e: 'generate-report'): void
 }>()
 
+const router = useRouter()
 const shareVisible = ref(false)
+
+const nextActions: Array<{ title: string; path: string; icon: Component }> = [
+  { title: '重练本次失分题', path: '/interviews?view=mistakes', icon: Notebook },
+  { title: '再练一场', path: '/interviews', icon: Microphone },
+  { title: '按建议改简历', path: '/resumes', icon: Document },
+]
 </script>
 
 <template>
@@ -52,7 +60,7 @@ const shareVisible = ref(false)
             </div>
 
             <p class="scores__note">
-              综合分由分项得分按固定权重加权得出。权重是产品设定，用来对比自己的多场练习，不代表招聘方的评价标准。
+              综合分仅用于自我对比，不代表招聘方评价。
             </p>
 
             <div
@@ -98,6 +106,23 @@ const shareVisible = ref(false)
         <el-empty v-if="!report.suggestions.length" :image-size="60" description="（无）" />
       </section>
 
+      <section class="pane">
+        <h2 class="pane__title">接下来</h2>
+        <div class="next-actions">
+          <button
+            v-for="a in nextActions"
+            :key="a.title"
+            type="button"
+            class="next-action"
+            @click="router.push(a.path)"
+          >
+            <el-icon><component :is="a.icon" /></el-icon>
+            <span class="next-action__title">{{ a.title }}</span>
+            <el-icon class="next-action__arrow"><ArrowRight /></el-icon>
+          </button>
+        </div>
+      </section>
+
       <!-- 逐题回顾子组件 -->
       <InterviewQuestionReviewList :questions="questions" />
 
@@ -135,13 +160,7 @@ const shareVisible = ref(false)
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
 }
 
 .pane--center {
@@ -281,5 +300,49 @@ const shareVisible = ref(false)
 
 .points--warn {
   color: var(--mf-warning);
+}
+
+.next-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.next-action {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-space-2);
+  padding: 10px 0;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-primary);
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--mf-border-soft);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.next-action:last-child {
+  border-bottom: none;
+}
+
+.next-action:hover {
+  color: var(--mf-primary);
+}
+
+.next-action__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.next-action__arrow {
+  flex-shrink: 0;
+  color: var(--mf-text-tertiary);
+}
+
+@media (max-width: 720px) {
+  .next-actions {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

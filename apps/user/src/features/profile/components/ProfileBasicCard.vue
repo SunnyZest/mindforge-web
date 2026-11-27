@@ -98,12 +98,7 @@ async function onUploadAvatar(options: UploadRequestOptions): Promise<void> {
 
 <style scoped>
 .profile__card {
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-2) 0;
 }
 
 .profile__title {

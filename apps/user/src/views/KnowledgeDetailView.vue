@@ -50,7 +50,7 @@ const STATUS_TEXT: Record<string, string> = {
   UPLOADED: '待处理',
   PARSING: '处理中',
   PARSED: '已解析',
-  CHUNKED: '已分块',
+  CHUNKED: '已分段',
   COMPLETED: '已完成',
   FAILED: '失败',
 }
@@ -66,8 +66,8 @@ const STATUS_TONE: Record<string, 'neutral' | 'warning' | 'success' | 'danger'> 
 /** 三个子阶段的中文名 */
 const STAGES: { key: 'parseStatus' | 'chunkStatus' | 'vectorStatus'; label: string }[] = [
   { key: 'parseStatus', label: '解析' },
-  { key: 'chunkStatus', label: '分块' },
-  { key: 'vectorStatus', label: '向量' },
+  { key: 'chunkStatus', label: '分段' },
+  { key: 'vectorStatus', label: '索引' },
 ]
 
 const STAGE_TEXT: Record<string, string> = {
@@ -113,7 +113,7 @@ async function load(options: { silent?: boolean } = {}): Promise<void> {
 }
 
 /**
- * 有文档还在处理中就自动刷新 —— 「解析 → 分块 → 向量」是后端异步跑的，
+ * 有文档还在处理中就自动刷新 —— 「解析 → 分段 → 建立索引」是后端异步跑的，
  * 光靠手动点根本不知道什么时候好。逻辑在 composables/useAutoRefresh.ts。
  */
 const {
@@ -153,7 +153,7 @@ async function onFileChange(event: Event): Promise<void> {
   try {
     if (validFiles.length === 1) {
       await knowledgeApi.uploadDocument(id.value, validFiles[0])
-      ElMessage.success('已上传，正在后台处理（解析 → 分块 → 向量）')
+      ElMessage.success('已上传，正在后台处理（解析 → 分段 → 建立索引）')
     } else {
       const results = await Promise.allSettled(
         validFiles.map((file) => knowledgeApi.uploadDocument(id.value, file)),
@@ -213,7 +213,7 @@ async function onBatchDelete(): Promise<void> {
   const count = selectedRows.value.length
   try {
     await ElMessageBox.confirm(
-      `确定删除选中的 ${count} 篇文档？分块和向量索引也会一起删掉，操作不可恢复。`,
+      `确定删除选中的 ${count} 篇文档？分段内容和搜索索引也会一起删掉，操作不可恢复。`,
       '批量删除确认',
       {
         type: 'warning',
@@ -289,7 +289,7 @@ async function onDownload(d: DocumentVO): Promise<void> {
 
 async function onRemove(d: DocumentVO): Promise<void> {
   try {
-    await ElMessageBox.confirm(`确定删除「${d.fileName}」？分块和向量也会一起删掉。`, '删除文档', {
+    await ElMessageBox.confirm(`确定删除「${d.fileName}」？分段内容和搜索索引也会一起删掉。`, '删除文档', {
       type: 'warning',
       confirmButtonText: '删除',
       cancelButtonText: '取消',
@@ -348,7 +348,7 @@ onMounted(load)
       </div>
       <div class="stat">
         <span class="stat__n">{{ stats?.chunkCount ?? '-' }}</span>
-        <span class="stat__t">分块</span>
+        <span class="stat__t">分段</span>
       </div>
       <div class="stat">
         <span class="stat__n stat__n--ok">{{ stats?.completedDocuments ?? '-' }}</span>
@@ -388,7 +388,7 @@ onMounted(load)
               上传文档
             </el-button>
           </template>
-          <el-tag v-else type="info" effect="plain">官方智库仅只读浏览，不可上传</el-tag>
+          <el-tag v-else type="info" effect="plain">官方智库仅供浏览，不能上传</el-tag>
         </div>
       </div>
 
@@ -518,8 +518,18 @@ onMounted(load)
       <el-empty
         v-if="empty"
         :image-size="80"
-        :description="kb?.isSystem === 1 ? '该官方智库暂无文档' : '还没有文档，点右上角上传 —— 支持 PDF / Word / 文本 / Markdown'"
-      />
+        :description="kb?.isSystem === 1 ? '该官方智库暂无文档' : '还没有文档'"
+      >
+        <el-button
+          v-if="kb?.isSystem !== 1"
+          type="primary"
+          :icon="Upload"
+          :loading="uploading"
+          @click="pickFile"
+        >
+          上传文档
+        </el-button>
+      </el-empty>
 
       <el-pagination
         v-if="total > query.pageSize"
@@ -603,13 +613,7 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--mf-space-5);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
 }
 
 .stat__n {
@@ -637,13 +641,8 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-4) 0;
+  border-top: 1px solid var(--mf-border-soft);
   transition: all var(--mf-duration-fast) var(--mf-ease-out);
 }
 

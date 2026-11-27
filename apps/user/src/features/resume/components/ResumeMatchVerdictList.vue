@@ -44,7 +44,7 @@ const emit = defineEmits<{
         </button>
       </div>
       <p class="tabs-note">
-        优先处理<strong>真实缺口</strong>与<strong>表达缺口</strong>，可显著提升简历通过率。
+        优先处理<strong>真实缺口</strong>与<strong>表达缺口</strong>。
       </p>
     </div>
 
@@ -145,12 +145,10 @@ const emit = defineEmits<{
 }
 
 .verdict-item {
-  padding: var(--mf-space-4);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-left-width: 4px;
-  border-radius: var(--mf-radius-md);
-  transition: transform var(--mf-duration-fast) var(--mf-ease-out);
+  padding: var(--mf-space-2) 0 var(--mf-space-2) var(--mf-space-4);
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-left-color: var(--mf-border-soft);
 }
 
 .verdict-item--real_gap {

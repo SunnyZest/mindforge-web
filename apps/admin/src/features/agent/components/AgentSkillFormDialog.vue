@@ -147,7 +147,7 @@ async function onSubmit(): Promise<void> {
       :closable="false"
       show-icon
       class="skill-alert"
-      title="渐进式披露机制：日常对话只向大模型注入「技能编码 + 触发摘要」（极省 Token）；仅当任务命中时，Agent 自动调用 load_skill 按需加载完整 SOP。"
+      title="日常只注入技能编码与触发摘要；任务命中时才加载完整 SOP。"
     />
 
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top">

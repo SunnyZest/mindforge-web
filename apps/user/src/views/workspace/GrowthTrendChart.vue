@@ -197,10 +197,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--mf-bg-surface) 45%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-border) 30%, transparent);
-  border-radius: var(--mf-radius-md);
+  padding: 6px 0;
 }
 
 .growth__num {
@@ -238,12 +235,9 @@ onUnmounted(() => {
   gap: 4px;
   align-items: center;
   justify-content: center;
-  min-height: 160px;
+  min-height: 140px;
   font-size: var(--mf-font-sm);
   color: var(--mf-text-tertiary);
-  background: color-mix(in srgb, var(--mf-bg-surface) 35%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--mf-border) 40%, transparent);
-  border-radius: var(--mf-radius-md);
 }
 
 .growth__empty p {

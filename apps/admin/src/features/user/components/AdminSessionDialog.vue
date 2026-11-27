@@ -100,7 +100,7 @@ watch(visible, (open) => {
     <div class="session-modal">
       <div class="session-modal__toolbar">
         <p class="session-modal__desc">
-          查看当前管理员账号在管理端所有存活的会话。如发现异常登录设备可立即剔除。
+          如发现异常登录设备可立即剔除。
         </p>
         <div class="session-modal__btns">
           <el-button size="small" :icon="Refresh" :loading="loading" @click="loadSessions">

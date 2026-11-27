@@ -46,17 +46,17 @@ function onKeydown(e: Event | KeyboardEvent): void {
 
     <div class="composer__foot">
       <div class="composer__left">
-        <!-- 求职助手 Agent 模式开关 -->
+        <!-- 求职助手模式开关 -->
         <button
           type="button"
           class="agent-toggle"
           :class="{ 'agent-toggle--on': enableAgent }"
           :disabled="sending"
-          title="开启后由 AI 自动感知意图并调用投递看板、简历、错题本、双路混合检索、外部 HTTP/MCP 工具与领域 Skills"
+          title="开启后 AI 会自动理解你的问题，并调用投递看板、简历、错题本、知识库等工具来回答"
           @click="emit('update:enableAgent', !enableAgent)"
         >
           <el-icon><MagicStick /></el-icon>
-          <span>求职 Agent</span>
+          <span>求职助手</span>
           <span class="agent-toggle__dot" />
         </button>
 
@@ -84,9 +84,9 @@ function onKeydown(e: Event | KeyboardEvent): void {
           </el-select>
         </div>
         <span v-else-if="enableAgent" class="composer__hint">
-          已开启多工具自主调度（投递看板 / 简历 / 错题本 / 知识库 / MCP）
+          基于看板、简历、错题本回答
         </span>
-        <span v-else class="composer__hint">优先基于知识库回答，未收录内容由通用顾问补充</span>
+        <span v-else class="composer__hint">优先参考你的资料</span>
       </div>
 
       <div class="composer__right">

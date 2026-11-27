@@ -30,3 +30,5 @@ pnpm-debug.log*
 #   都是本地资料，会随对话频繁变动，进库只会制造无意义 diff 与冲突。
 *.md
 !README.md
+# 示例简历是前端运行时资源，必须进库，否则“用示例简历体验”线上 404
+!apps/user/public/sample-resume.md

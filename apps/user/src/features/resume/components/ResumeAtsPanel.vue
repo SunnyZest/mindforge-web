@@ -42,7 +42,7 @@ const canScore = computed(() => Boolean(selectedJobId.value) && jobParsed.value)
 
 const disabledReason = computed(() => {
   if (!selectedJobId.value) return '请先选择一个目标职位'
-  if (!jobParsed.value) return '该职位还没有解析过，请先解析 JD'
+  if (!jobParsed.value) return '该职位还没有解析过，请先解析职位描述'
   return ''
 })
 
@@ -116,11 +116,11 @@ onMounted(loadJobs)
       <div class="ats__head">
         <div class="ats__title">
           <el-icon><TrendCharts /></el-icon>
-          <span>ATS 关键词跑分</span>
+          <span>关键词匹配评分</span>
           <el-tooltip
             effect="dark"
             placement="top"
-            content="机器筛简历的视角：只算 JD 里的关键词在简历里出现了没有。纯本地计算，毫秒级返回，同一输入永远同一分。能力匹不匹配请看上面的「简历-JD 匹配分析」。"
+            content="模拟企业系统筛简历：只看职位描述里的关键词有没有出现在简历中。纯本地计算，很快返回，同样的内容分数固定。能力是否匹配请看上面的「简历与岗位匹配分析」。"
           >
             <el-icon class="ats__help"><Warning /></el-icon>
           </el-tooltip>

@@ -10,7 +10,7 @@ declare module 'vue' {
     AgentToolTraceCard: typeof import('./src/features/chat/components/AgentToolTraceCard.vue')['default']
     AiTaskGlobalNotice: typeof import('./src/components/task/AiTaskGlobalNotice.vue')['default']
     AiTaskTopCapsule: typeof import('./src/components/task/AiTaskTopCapsule.vue')['default']
-    AiThinkingStream: typeof import('./src/components/AiThinkingStream.vue')['default']
+    AiWaitPanel: typeof import('./src/components/AiWaitPanel.vue')['default']
     AnimatedNumber: typeof import('./src/components/AnimatedNumber.vue')['default']
     ChatComposer: typeof import('./src/features/chat/components/ChatComposer.vue')['default']
     ChatMessageList: typeof import('./src/features/chat/components/ChatMessageList.vue')['default']
@@ -55,6 +55,7 @@ declare module 'vue' {
     ElTag: typeof import('element-plus/es')['ElTag']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
     ElUpload: typeof import('element-plus/es')['ElUpload']
+    EmptyGuidePanel: typeof import('./src/components/empty/EmptyGuidePanel.vue')['default']
     InterviewAnalysisView: typeof import('./src/features/interview/components/InterviewAnalysisView.vue')['default']
     InterviewAnsweringPanel: typeof import('./src/features/interview/components/InterviewAnsweringPanel.vue')['default']
     InterviewCreateDialog: typeof import('./src/features/interview/components/InterviewCreateDialog.vue')['default']
@@ -103,10 +104,6 @@ declare module 'vue' {
     StudioA4Preview: typeof import('./src/features/resume/components/StudioA4Preview.vue')['default']
     StudioFormEditor: typeof import('./src/features/resume/components/StudioFormEditor.vue')['default']
     StudioToolbar: typeof import('./src/features/resume/components/StudioToolbar.vue')['default']
-    ThinkingCollapsedBar: typeof import('./src/components/thinking/ThinkingCollapsedBar.vue')['default']
-    ThinkingHeader: typeof import('./src/components/thinking/ThinkingHeader.vue')['default']
-    ThinkingStagesBar: typeof import('./src/components/thinking/ThinkingStagesBar.vue')['default']
-    ThinkingTimelineCard: typeof import('./src/components/thinking/ThinkingTimelineCard.vue')['default']
   }
   export interface ComponentCustomProperties {
     vLoading: typeof import('element-plus/es')['ElLoadingDirective']

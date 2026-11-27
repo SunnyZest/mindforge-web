@@ -29,7 +29,7 @@ const emit = defineEmits<{
   <div class="studio-foot">
     <div class="studio-foot__left">
       <span class="studio-foot__tip">
-        导出由服务端生成，排版与字体固定，文字可被 ATS 解析
+        导出由服务端生成，排版与字体固定，文字可被招聘系统识别
       </span>
       <div v-if="showZoom" class="zoom-controls">
         <el-button

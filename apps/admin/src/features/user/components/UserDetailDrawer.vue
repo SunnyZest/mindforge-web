@@ -251,7 +251,7 @@ watch(
           </StatusTag>
           <span v-if="!roleItems.length" class="empty">该用户没有任何角色</span>
         </div>
-        <p class="hint">角色决定权限。这里显示的是角色本身，下面是这些角色**实际带来**的权限。</p>
+        <p class="hint">角色决定权限，下面是这些角色实际带来的权限。</p>
       </section>
 
       <!-- 有效权限 -->

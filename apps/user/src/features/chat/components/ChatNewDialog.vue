@@ -71,7 +71,7 @@ function onSubmit(): void {
           </el-option>
         </el-select>
         <p v-if="localForm.knowledgeBaseId" class="opt-tip">
-          双路检索已开启：提问时将同时检索当前所选知识库与全站官方智库，并经 Rerank 联合精排。
+          提问时会同时查找你选的资料和全站官方智库，挑选最相关的内容回答。
         </p>
       </el-form-item>
 

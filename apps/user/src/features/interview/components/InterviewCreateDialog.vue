@@ -127,7 +127,7 @@ async function onSubmit(): Promise<void> {
   if (!valid) return
 
   // ⚠️ 既没选简历也没选职位时，要求至少提供一个明确的面试标题（如「Java 研发工程师」），
-  //    后端与 AI 会依据该标题结合全站官方智库自动定制全真考卷，杜绝新手卡死无从上手的死胡同。
+  //    后端与 AI 会依据该标题结合全站真题自动出题，杜绝新手卡死无从上手的死胡同。
   if (!form.resumeId && !form.jobId && !form.title.trim()) {
     ElMessage.warning('请选择关联简历/职位，或填写面试标题（例如：Java 核心研发、全栈工程师）以启动演练')
     return
@@ -167,7 +167,7 @@ async function onSubmit(): Promise<void> {
         <span class="newcomer-box__title">尚未准备简历或目标岗位？</span>
       </div>
       <p class="newcomer-box__desc">
-        建议先准备真实简历或职位以获得最高个性化出题；也可以直接<strong>选择下方预设</strong>，即刻体验官方智库全真模拟：
+        也可以直接选一个预设岗位快速开始：
       </p>
       <div class="newcomer-box__presets">
         <el-button
@@ -209,7 +209,7 @@ async function onSubmit(): Promise<void> {
         <el-input v-model="form.title" placeholder="如：Java 核心研发工程师，留空则按职位/简历自动生成" maxlength="255" />
       </el-form-item>
 
-      <!-- 这两个都可空 —— 不选且填写标题即为「通用模拟面试」，AI 结合官方智库真题定制考卷 -->
+      <!-- 这两个都可空 —— 不选且填写标题即为「通用模拟面试」，AI 结合全站真题出题 -->
       <div class="row">
         <el-form-item label="基于简历">
           <el-select v-model="form.resumeId" placeholder="不选这个" clearable>
@@ -222,7 +222,7 @@ async function onSubmit(): Promise<void> {
             >
               <span>{{ r.name }}</span>
               <!-- 没解析的标出来并禁用 —— 后端没结构化数据可用，出了题也不贴简历 -->
-              <span v-if="r.parseStatus !== 'SUCCESS'" class="opt__hint">（未解析）</span>
+              <span v-if="r.parseStatus !== 'SUCCESS'" class="opt__hint">（尚未解析完成）</span>
             </el-option>
           </el-select>
           <p v-if="!loadingRefs && resumes.length === 0" class="field-link">
@@ -240,7 +240,7 @@ async function onSubmit(): Promise<void> {
               :disabled="j.parseStatus !== 'SUCCESS'"
             >
               <span>{{ j.title }}</span>
-              <span v-if="j.parseStatus !== 'SUCCESS'" class="opt__hint">（未解析）</span>
+              <span v-if="j.parseStatus !== 'SUCCESS'" class="opt__hint">（尚未解析完成）</span>
             </el-option>
           </el-select>
           <p v-if="!loadingRefs && jobs.length === 0" class="field-link">
@@ -250,7 +250,7 @@ async function onSubmit(): Promise<void> {
       </div>
 
       <p class="hint hint--top">
-        💡 建议选择<strong>简历或职位</strong>；若均未选择，将根据您填写的<strong>面试标题</strong>与全站官方智库自动定制全真考卷。
+        不选简历或职位也能出题，会按标题匹配全站真题。
       </p>
 
       <el-form-item label="面试类型">

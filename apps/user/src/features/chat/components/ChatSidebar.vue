@@ -34,7 +34,7 @@ const emit = defineEmits<{
         <div class="conv__main">
           <span class="conv__title">{{ c.title }}</span>
           <span class="conv__meta">
-            {{ c.knowledgeBaseId ? '私域+官方双路' : '通用顾问' }} · {{ c.messageCount ?? 0 }} 条 · {{ formatDateTime(c.updatedAt) }}
+            {{ c.knowledgeBaseId ? '我的资料 + 官方智库' : '通用顾问' }} · {{ c.messageCount ?? 0 }} 条 · {{ formatDateTime(c.updatedAt) }}
           </span>
         </div>
         <el-button

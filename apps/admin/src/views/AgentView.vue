@@ -341,7 +341,7 @@ onMounted(reloadAll)
     <div class="agent-bar">
       <div class="agent-bar__info">
         <span class="agent-bar__hint">
-          统一管理求职助手 Agent 可调度的内置工具、外部 HTTP 接口、MCP Server 工具与渐进式领域技能（Skills）。变更提交后自动推送热刷新，也可随时手动触发同步。
+          统一管理内置工具、外部接口、MCP 工具与 Skills，改动后自动同步。
         </span>
         <div class="agent-bar__stats">
           <span class="stat-pill">工具 {{ toolStats.enabled }}/{{ toolStats.total }} 启用</span>

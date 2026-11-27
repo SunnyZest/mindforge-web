@@ -36,7 +36,7 @@ function onFileChange(event: Event): void {
   <div class="input-pane">
     <el-radio-group v-model="sourceTab" class="tab-group">
       <el-radio-button value="text">粘贴邮件 / 沟通内容</el-radio-button>
-      <el-radio-button value="file">上传文件 / 截图（OCR）</el-radio-button>
+      <el-radio-button value="file">上传文件 / 截图（自动识别）</el-radio-button>
     </el-radio-group>
 
     <!-- 文本输入 -->
@@ -50,7 +50,7 @@ function onFileChange(event: Event): void {
         placeholder="把面试邮件或聊天记录完整粘贴到这里（包含公司、岗位、面试轮次、时间、地点/会议号）..."
       />
       <p class="tip">
-        提示：内容越完整识别越准。若缺少年份，AI 会按距今最近的一个未来时间推算。
+        内容越完整识别越准；缺年份时按最近的未来时间推算。
       </p>
     </div>
 

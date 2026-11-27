@@ -180,7 +180,7 @@ watch(
       <!-- 总分与排名单独一行表，避免塞进上面的维度表 -->
       <div class="board__totals">
         <div class="board__totals-row">
-          <span class="board__totals-label">加权总分</span>
+          <span class="board__totals-label">综合总分</span>
           <span v-for="item in result.offers" :key="item.offerId" class="board__totals-cell">
             {{ item.totalScore.toFixed(2) }}
           </span>

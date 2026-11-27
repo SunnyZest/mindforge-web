@@ -111,7 +111,7 @@ const emit = defineEmits<{
             <label class="ffield"><span>担任角色</span><el-input v-model="p.role" placeholder="如 核心开发 / 负责人" /></label>
           </div>
           <label class="ffield">
-            <span>项目背景、架构设计与量化成果</span>
+            <span>项目背景、职责与具体成果</span>
             <el-input v-model="p.description" type="textarea" :rows="4" />
           </label>
         </div>
@@ -142,7 +142,7 @@ const emit = defineEmits<{
       <!-- Tab 5: 简历原文 -->
       <template v-else>
         <div class="raw-toolbar">
-          <span>用于 AI 面试出题与职位 JD 匹配分析：</span>
+          <span>用于 AI 面试出题与职位匹配分析：</span>
           <el-button size="small" :icon="RefreshLeft" @click="emit('syncStructuredToRaw')">从左侧结构化表单生成全文</el-button>
         </div>
         <el-input v-model="rawContent" type="textarea" :rows="18" maxlength="50000" show-word-limit />

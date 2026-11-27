@@ -111,8 +111,7 @@ async function onSubmit(): Promise<void> {
     append-to-body
   >
     <p class="hint">
-      这是人工纠错入口 —— AI 服务卡住导致一直 PENDING 时，把状态改成实际结果。 三段状态由后端和 AI
-      服务分别推进，改完不会重跑流水线。
+      人工纠错入口：AI 服务卡住时使用，改完不会重跑流水线。
     </p>
 
     <el-form label-width="90px">

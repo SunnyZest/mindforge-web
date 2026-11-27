@@ -103,7 +103,7 @@ async function beforeReminderChange(): Promise<boolean> {
         <div class="reminder__text">
           <span class="reminder__label">面试与待办邮件提醒</span>
           <span class="reminder__hint">
-            日程开始前 24 小时内，把这段时间的安排汇总成一封邮件，一天最多一封。
+            日程开始前 24 小时内汇总成一封邮件，每天最多一封。
           </span>
         </div>
         <el-switch
@@ -132,12 +132,7 @@ async function beforeReminderChange(): Promise<boolean> {
 }
 
 .profile__card {
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-2) 0;
 }
 
 .profile__title {

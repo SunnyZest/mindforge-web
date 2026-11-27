@@ -51,6 +51,13 @@ async function load(options: { silent?: boolean } = {}): Promise<void> {
 }
 
 /**
+ * 从示例简历进来时，解析可能还没开始（后端置 PARSING 有延迟）。
+ * 这个标记让轮询一直等到终态，避免详情页只看到一次 PENDING 就停住。
+ * 只认 URL 上的标记，清掉 query 后刷新页面不会重复触发。
+ */
+const fromSample = ref(route.query.fromSample === '1')
+
+/**
  * 解析接口本身是同步的（实测 10~40 秒才返回），前端不等它，
  * 靠这里 5 秒一轮去看 parseStatus 变了没有。
  */
@@ -59,9 +66,22 @@ const {
   exhausted,
   resume,
 } = useAutoRefresh({
-  shouldContinue: () => detail.value?.parseStatus === 'PARSING',
+  shouldContinue: () =>
+    detail.value?.parseStatus === 'PARSING' ||
+    (fromSample.value &&
+      detail.value?.parseStatus !== 'SUCCESS' &&
+      detail.value?.parseStatus !== 'FAILED'),
   onRefresh: () => load({ silent: true }),
 })
+
+watch(
+  () => detail.value?.parseStatus,
+  (status) => {
+    if (status === 'SUCCESS' && fromSample.value) {
+      void router.replace({ name: 'resume-detail', params: { id: id.value } })
+    }
+  },
+)
 
 /** 解析按钮文案：解析中要明确写「在跑」，不然用户会以为按钮坏了 */
 const parseText = computed(() => {
@@ -220,7 +240,7 @@ onMounted(load)
           :disabled="!detail || detail.parseStatus !== 'SUCCESS'"
           @click="scrollToSection('resume-ats-section')"
         >
-          ATS 评分 ▾
+          系统筛选评分 ▾
         </el-button>
 
         <el-button
@@ -275,6 +295,7 @@ onMounted(load)
       <ResumeOptimizePanel
         :resume-id="id"
         :disabled="detail?.parseStatus !== 'SUCCESS'"
+        :auto-run="fromSample"
         @apply-rewrite="onApplyRewrite"
       />
     </div>

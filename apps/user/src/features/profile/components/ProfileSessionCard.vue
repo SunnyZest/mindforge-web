@@ -85,7 +85,7 @@ onMounted(loadSessions)
       <div class="session-card__head">
         <div>
           <span class="profile__title">登录设备与安全</span>
-          <p class="session-card__subtitle">查看并管理当前账号在用户端活跃的登录设备与会话</p>
+          <p class="session-card__subtitle">管理当前登录的设备</p>
         </div>
         <div class="session-card__actions">
           <el-button size="small" :icon="Refresh" :loading="loading" @click="loadSessions">
@@ -154,12 +154,7 @@ onMounted(loadSessions)
 
 <style scoped>
 .profile__card {
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  padding: var(--mf-space-2) 0;
 }
 
 .profile__title {

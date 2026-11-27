@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { BizError, formatDateTime, type KnowledgeBaseVO } from '@mindforge/shared'
 
 import { knowledgeApi } from '@/api/knowledge'
+import EmptyGuidePanel from '@/components/empty/EmptyGuidePanel.vue'
 import KnowledgeBaseDialog from '@/features/knowledge/components/KnowledgeBaseDialog.vue'
 
 const router = useRouter()
@@ -87,6 +88,8 @@ async function onRemove(row: KnowledgeBaseVO): Promise<void> {
 }
 
 const empty = computed(() => !loading.value && rows.value.length === 0)
+/** 有搜索词时，“空”是筛选结果为空，不显示新用户示例 */
+const hasFilter = computed(() => query.keyword.trim() !== '')
 
 onMounted(load)
 </script>
@@ -96,7 +99,7 @@ onMounted(load)
     <header v-reveal="{ duration: 480 }" class="page__head">
       <div>
         <h1 class="page__title">知识库</h1>
-        <p class="page__sub">把资料传进来，问答时 AI 会引用原文出处</p>
+        <p class="page__sub">管理你的个人资料库</p>
       </div>
 
       <div class="page__actions">
@@ -112,41 +115,39 @@ onMounted(load)
       </div>
     </header>
 
-    <div v-loading="loading" class="grid">
+    <div v-loading="loading" class="kb-list">
       <article
         v-for="(kb, idx) in rows"
         :key="kb.id"
-        v-reveal="{ delay: (idx % 3) * 55, duration: 500, beam: true }"
-        class="card"
+        v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+        class="kb-row"
       >
-        <div class="card__head">
-          <el-icon class="card__icon"><Collection /></el-icon>
-          <div class="card__main">
-            <div class="card__name-row">
-              <button type="button" class="card__name" @click="openDetail(kb)">{{ kb.name }}</button>
-              <el-tag v-if="kb.isSystem === 1" type="success" size="small" effect="plain" round>
-                官方智库
-              </el-tag>
-            </div>
-            <span class="card__meta">
-              {{ kb.documentCount ?? 0 }} 份文档 · 建于 {{ formatDateTime(kb.createdAt) }}
-            </span>
+        <el-icon class="kb-row__icon"><Collection /></el-icon>
+        <div class="kb-row__main">
+          <div class="kb-row__title">
+            <button type="button" class="kb-row__name" @click="openDetail(kb)">{{ kb.name }}</button>
+            <el-tag v-if="kb.isSystem === 1" type="success" size="small" effect="plain" round>
+              官方智库
+            </el-tag>
           </div>
+          <span class="kb-row__meta">
+            {{ kb.documentCount ?? 0 }} 份文档 · 建于 {{ formatDateTime(kb.createdAt) }}
+          </span>
+          <p v-if="kb.description" class="kb-row__desc">{{ kb.description }}</p>
         </div>
 
-        <p v-if="kb.description" class="card__desc">{{ kb.description }}</p>
-        <p v-else class="card__desc card__desc--empty">（没有描述）</p>
-
-        <div class="card__foot">
-          <el-button size="small" type="primary" :icon="ChatDotRound" @click="startChat(kb)">
+        <div class="kb-row__actions">
+          <el-button size="small" link type="primary" :icon="ChatDotRound" @click="startChat(kb)">
             问答
           </el-button>
-          <el-button size="small" :icon="Right" @click="openDetail(kb)">文档</el-button>
-          <el-button v-if="kb.isSystem !== 1" size="small" :icon="Edit" @click="onEdit(kb)">编辑</el-button>
+          <el-button size="small" link :icon="Right" @click="openDetail(kb)">文档</el-button>
+          <el-button v-if="kb.isSystem !== 1" size="small" link :icon="Edit" @click="onEdit(kb)">
+            编辑
+          </el-button>
           <el-button
             v-if="kb.isSystem !== 1"
             size="small"
-            text
+            link
             type="danger"
             :icon="Delete"
             @click="onRemove(kb)"
@@ -157,9 +158,20 @@ onMounted(load)
       </article>
     </div>
 
-    <el-empty v-if="empty" description="还没有知识库，点右上角新建一个">
-      <el-button type="primary" :icon="Plus" @click="onCreate">新建知识库</el-button>
-    </el-empty>
+    <EmptyGuidePanel v-if="empty && !hasFilter" title="还没有知识库">
+      <div class="demo-qa">
+        <div class="demo-qa__q">MySQL 索引失效的常见场景？</div>
+        <div class="demo-qa__a">
+          隐式类型转换、在索引列上做函数运算、前导模糊匹配…
+          <span class="demo-qa__src">引用自《MySQL 面经》第 3 段 · 示例</span>
+        </div>
+      </div>
+      <template #actions>
+        <el-button type="primary" :icon="Plus" @click="onCreate">新建知识库</el-button>
+      </template>
+    </EmptyGuidePanel>
+
+    <el-empty v-else-if="empty" description="没有找到匹配的知识库" />
 
     <el-pagination
       v-if="total > query.pageSize"
@@ -207,6 +219,41 @@ onMounted(load)
   line-height: 1.6;
 }
 
+.demo-qa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mf-space-3);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.demo-qa__q {
+  align-self: flex-end;
+  padding: 10px 14px;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-primary);
+  background: color-mix(in srgb, var(--mf-primary) 10%, transparent);
+  border-radius: var(--mf-radius-lg);
+}
+
+.demo-qa__a {
+  align-self: flex-start;
+  padding: 12px 14px;
+  font-size: var(--mf-font-sm);
+  line-height: 1.7;
+  color: var(--mf-text-secondary);
+  background: var(--mf-glass-subtle);
+  border: 1px dashed var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-lg);
+}
+
+.demo-qa__src {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+}
+
 .page__actions {
   display: flex;
   gap: var(--mf-space-3);
@@ -217,69 +264,48 @@ onMounted(load)
   width: 200px;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--mf-space-5);
-  min-height: 120px;
-}
-
-.card {
-  position: relative;
+.kb-list {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-4);
-  padding: var(--mf-space-6);
-  overflow: hidden;
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  min-height: 120px;
+  border-top: 1px solid var(--mf-border-soft);
 }
 
-.card:hover {
-  transform: translateY(-3px);
-  border-color: var(--mf-border-strong);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
-}
-
-.card__head {
+.kb-row {
   display: flex;
-  gap: var(--mf-space-3);
   align-items: flex-start;
+  gap: var(--mf-space-4);
+  padding: 20px 8px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color 0.16s ease;
 }
 
-.card__icon {
-  display: grid;
+.kb-row:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+}
+
+.kb-row__icon {
   flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  margin-top: 2px;
   font-size: 18px;
-  color: #fff;
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-  border-radius: var(--mf-radius-md);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+  color: var(--mf-primary);
 }
 
-.card__main {
+.kb-row__main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
-.card__name-row {
+.kb-row__title {
   display: flex;
   align-items: center;
   gap: var(--mf-space-2);
 }
 
-.card__name {
+.kb-row__name {
   padding: 0;
   font-size: var(--mf-font-md);
   font-weight: var(--mf-weight-medium);
@@ -290,37 +316,48 @@ onMounted(load)
   border: none;
 }
 
-.card__name:hover {
+.kb-row__name:hover {
   color: var(--mf-primary-text);
 }
 
-.card__name:focus-visible {
+.kb-row__name:focus-visible {
   outline: 2px solid var(--mf-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-.card__meta {
+.kb-row__meta {
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
 }
 
-.card__desc {
-  margin: 0;
+.kb-row__desc {
+  margin: 2px 0 0;
   font-size: var(--mf-font-sm);
   line-height: 1.6;
   color: var(--mf-text-secondary);
 }
 
-.card__desc--empty {
-  color: var(--mf-text-tertiary);
+.kb-row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
 }
 
-.card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-2);
-  margin-top: auto;
+.kb-row__actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+@media (max-width: 720px) {
+  .kb-row {
+    flex-wrap: wrap;
+  }
+
+  .kb-row__actions {
+    width: 100%;
+    padding-left: 34px;
+  }
 }
 
 .page__pager {

@@ -629,7 +629,7 @@ onMounted(() => {
             clearable
           />
           <div class="import-tip">
-            系统将调用原生网页提取引擎，自动去除广告、导航等干扰，精准提取正文并转换为 Markdown 入库。
+            自动提取网页正文并转为 Markdown 入库。
           </div>
         </el-form-item>
       </el-form>

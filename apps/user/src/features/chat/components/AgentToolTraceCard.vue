@@ -41,11 +41,11 @@ const totalDurationMs = computed(() =>
 const headerSummary = computed(() => {
   if (runningCount.value > 0) {
     const running = props.items.find((i) => i.status === 'running')
-    return `正在调用工具：${running?.displayName || running?.toolName || running?.name || '处理中'}…`
+    return `正在为你查询：${running?.displayName || running?.toolName || running?.name || '处理中'}…`
   }
   const failText = failedCount.value > 0 ? `（${failedCount.value} 项失败）` : ''
   const msText = totalDurationMs.value > 0 ? ` · 共 ${totalDurationMs.value}ms` : ''
-  return `已调度 ${props.items.length} 次工具${failText}${msText}`
+  return `已为你查询 ${props.items.length} 次${failText}${msText}`
 })
 
 function toolTypeLabel(toolType?: string): string {
@@ -55,10 +55,10 @@ function toolTypeLabel(toolType?: string): string {
       return '内置'
     case 'HTTP_API':
     case 'HTTP':
-      return 'HTTP'
+      return '外部服务'
     case 'MCP_HTTP':
     case 'MCP':
-      return 'MCP'
+      return '外部工具'
     case 'SKILL':
       return '技能'
     default:
@@ -146,7 +146,7 @@ function getArgsContent(item: ChatToolTraceItem): string {
             <CircleClose />
           </el-icon>
 
-          <span class="trace__step">Step {{ item.step ?? index + 1 }}</span>
+          <span class="trace__step">第 {{ item.step ?? index + 1 }} 步</span>
           <span class="trace__name">{{ item.displayName || item.toolName || item.name }}</span>
           <span
             class="trace__badge"

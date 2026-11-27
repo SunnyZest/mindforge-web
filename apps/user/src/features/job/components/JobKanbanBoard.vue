@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Trophy } from '@element-plus/icons-vue'
+import { Plus, Trophy } from '@element-plus/icons-vue'
 import { toRef } from 'vue'
 import { useRouter } from 'vue-router'
 import type { JobApplicationStage, JobKanbanCardVO } from '@mindforge/shared'
+import EmptyGuidePanel from '@/components/empty/EmptyGuidePanel.vue'
 import JobCrmDialog from '@/features/job/components/JobCrmDialog.vue'
 import { STAGE_TONES, useJobKanban } from '../composables/useJobKanban'
 import JobKanbanCard from './JobKanbanCard.vue'
@@ -10,6 +11,10 @@ import JobKanbanStatsStrip from './JobKanbanStatsStrip.vue'
 
 const props = defineProps<{
   keyword?: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'create'): void
 }>()
 
 const router = useRouter()
@@ -23,6 +28,13 @@ const {
   onQuickStageChange,
   openCrmDialog,
 } = useJobKanban(toRef(props, 'keyword'))
+
+/** 新用户空状态里的静态示例，不写库、不可交互 */
+const DEMO_COLUMNS = [
+  { title: '待投递', job: 'Java 后端开发', company: 'A 公司' },
+  { title: '面试中', job: '前端工程师', company: 'B 公司' },
+  { title: '已获 Offer', job: '全栈开发', company: 'C 公司' },
+]
 
 function openDetail(card: JobKanbanCardVO): void {
   void router.push({ name: 'job-detail', params: { id: card.id } })
@@ -43,16 +55,32 @@ defineExpose({ refresh: loadData })
     <!-- 顶部统计指标通栏子组件 -->
     <JobKanbanStatsStrip :stats="stats" />
 
+    <EmptyGuidePanel
+      v-if="!loading && stats.totalTracked === 0"
+      title="看板还是空的"
+    >
+      <div class="demo-board">
+        <div v-for="col in DEMO_COLUMNS" :key="col.title" class="demo-board__col">
+          <span class="demo-board__head">{{ col.title }}</span>
+          <div class="demo-board__card">
+            <span class="demo-board__tag">示例</span>
+            <span class="demo-board__job">{{ col.job }}</span>
+            <span class="demo-board__company">{{ col.company }}</span>
+          </div>
+        </div>
+      </div>
+      <template #actions>
+        <el-button type="primary" :icon="Plus" @click="emit('create')">添加第一个职位</el-button>
+      </template>
+    </EmptyGuidePanel>
+
     <!-- 8 列横向流动看板 -->
-    <div class="board">
+    <div v-else class="board">
       <div v-for="col in columns" :key="col.stage" class="column">
         <!-- 列头 -->
         <header
           class="column__head"
-          :style="{
-            backgroundColor: STAGE_TONES[col.stage]?.bg,
-            borderTopColor: STAGE_TONES[col.stage]?.color,
-          }"
+          :style="{ borderTopColor: STAGE_TONES[col.stage]?.color }"
         >
           <div class="column__title-wrap">
             <span class="column__title" :style="{ color: STAGE_TONES[col.stage]?.color }">
@@ -65,7 +93,7 @@ defineExpose({ refresh: loadData })
             v-if="col.stage === 'OFFER'"
             to="/offers"
             class="column__offer-link"
-            title="把拿到的 Offer 录进五维对比器"
+            title="把拿到的 Offer 录进对比工具"
           >
             <el-icon><Trophy /></el-icon>
             <span>去对比</span>
@@ -105,6 +133,56 @@ defineExpose({ refresh: loadData })
   width: 100%;
 }
 
+.demo-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mf-space-5);
+}
+
+.demo-board__col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--mf-space-3) 0;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.demo-board__head {
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+}
+
+.demo-board__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--mf-border-soft);
+}
+
+.demo-board__tag {
+  font-size: 10px;
+  color: var(--mf-text-tertiary);
+}
+
+.demo-board__job {
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+}
+
+.demo-board__company {
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+}
+
+@media (max-width: 720px) {
+  .demo-board {
+    grid-template-columns: 1fr;
+  }
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(8, minmax(240px, 1fr));
@@ -117,11 +195,13 @@ defineExpose({ refresh: loadData })
 .column {
   display: flex;
   flex-direction: column;
-  background-color: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-lg);
+  border-right: 1px solid var(--mf-border-soft);
   overflow: hidden;
   max-height: 75vh;
+}
+
+.column:last-child {
+  border-right: none;
 }
 
 .column__head {
@@ -130,8 +210,7 @@ defineExpose({ refresh: loadData })
   justify-content: space-between;
   padding: 10px 12px;
   border-top: 3px solid transparent;
-  background-color: var(--mf-bg-surface);
-  border-bottom: 1px solid var(--mf-glass-border-soft);
+  border-bottom: 1px solid var(--mf-border-soft);
 }
 
 .column__title-wrap {
@@ -175,8 +254,8 @@ defineExpose({ refresh: loadData })
 .column__cards {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 0;
+  padding: 0 10px 8px 0;
   overflow-y: auto;
   flex: 1;
 }
@@ -188,7 +267,5 @@ defineExpose({ refresh: loadData })
   height: 90px;
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
-  border: 1px dashed var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-md);
 }
 </style>

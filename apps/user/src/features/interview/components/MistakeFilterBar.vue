@@ -36,19 +36,16 @@ const MASTERY_TABS: { label: string; value: MistakeMasteryStatus }[] = [
       <div class="stat-card">
         <span class="stat-card__label">累计已答题目</span>
         <strong class="stat-card__value">{{ stats.totalAnswered }}</strong>
-        <span class="stat-card__sub">来自已完成的模拟面试</span>
       </div>
 
       <div class="stat-card stat-card--warn">
         <span class="stat-card__label">待攻克薄弱项 (&lt;75分)</span>
         <strong class="stat-card__value">{{ stats.weakCount }}</strong>
-        <span class="stat-card__sub">建议针对漏答要点重新作答</span>
       </div>
 
       <div class="stat-card stat-card--ok">
         <span class="stat-card__label">已攻克掌握 (≥75分)</span>
         <strong class="stat-card__value">{{ stats.masteredCount }}</strong>
-        <span class="stat-card__sub">重练达标后自动移入掌握库</span>
       </div>
 
       <div class="stat-card">
@@ -56,7 +53,6 @@ const MASTERY_TABS: { label: string; value: MistakeMasteryStatus }[] = [
         <strong class="stat-card__value">
           {{ stats.averageScore !== null ? `${stats.averageScore} 分` : '—' }}
         </strong>
-        <span class="stat-card__sub">随单题重练刷分实时更新</span>
       </div>
     </div>
 
@@ -138,10 +134,8 @@ const MASTERY_TABS: { label: string; value: MistakeMasteryStatus }[] = [
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-1);
-  padding: var(--mf-space-4);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-lg);
+  padding: var(--mf-space-2) 0 var(--mf-space-2) var(--mf-space-4);
+  border-left: 2px solid var(--mf-border-soft);
 }
 
 .stat-card--warn {
@@ -169,11 +163,6 @@ const MASTERY_TABS: { label: string; value: MistakeMasteryStatus }[] = [
 
 .stat-card--ok .stat-card__value {
   color: var(--mf-success);
-}
-
-.stat-card__sub {
-  font-size: 11px;
-  color: var(--mf-text-tertiary);
 }
 
 .toolbar {

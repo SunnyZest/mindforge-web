@@ -57,3 +57,15 @@ body {
   scrollbar-color: var(--mf-border-strong) transparent;
   scrollbar-width: thin;
 }
+
+/* ---------- 内容卡片去材质 ----------
+ * 内容层（列表、面板、统计）不再有玻璃底、描边和投影，只保留布局与留白；
+ * 登录、注册这类独立页面的卡片仍需要承载表单，保留原材质。
+ */
+:root .el-card:not(.auth__card):not(.soon__card) {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

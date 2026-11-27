@@ -281,7 +281,6 @@ onUnmounted(() => {
       <div class="card-head">
         <div>
           <h2 class="card-head__title">数据概览</h2>
-          <p class="card-head__desc">全站核心资源与服务实时统计</p>
         </div>
         <el-button :loading="loading" @click="load">刷新</el-button>
       </div>
@@ -347,7 +346,6 @@ onUnmounted(() => {
       <el-card shadow="never" class="shortcuts-card">
         <div class="card-head">
           <h3 class="card-head__sub">常用管理工作台</h3>
-          <span class="shortcuts-hint">高频功能直达</span>
         </div>
 
         <div class="shortcuts">

@@ -484,7 +484,7 @@ onUnmounted(() => {
     <header class="page__head">
       <div>
         <h1 class="page__title">AI 用量</h1>
-        <p class="page__sub">看请求量、token 消耗和耗时 —— 回答「钱花在哪个场景、哪个模型上」</p>
+        <p class="page__sub">请求量、Token 消耗与耗时统计</p>
       </div>
 
       <div class="page__actions">
@@ -569,9 +569,6 @@ onUnmounted(() => {
             <el-icon class="title-icon"><TrendCharts /></el-icon>
             AI 调用量与 Token 消耗趋势
           </h2>
-          <p class="pane__note">
-            每日 API 调用频次（左轴）与 Token 吞吐波动曲线（右轴）实时联动监控
-          </p>
         </div>
       </div>
 
@@ -589,13 +586,6 @@ onUnmounted(() => {
               <el-icon class="title-icon"><PieChart /></el-icon>
               {{ pieDimension === 'scene' ? '业务场景消耗占比' : '模型规格消耗占比' }}
             </h2>
-            <p class="pane__note">
-              {{
-                pieDimension === 'scene'
-                  ? '各求职业务模块的模型调用与资源开销'
-                  : '不同厂商与模型规格的总体调用比重'
-              }}
-            </p>
           </div>
           <div class="pane__toggles">
             <el-radio-group v-model="pieDimension" size="small" @change="renderPieChart">
@@ -619,7 +609,6 @@ onUnmounted(() => {
           <el-icon class="title-icon"><Cpu /></el-icon>
           场景与模型明细
         </h2>
-        <p class="pane__note">细粒度请求、成功率与平均延迟数据留痕</p>
 
         <el-table :data="byModel" border stripe size="small" :row-key="rowKey" max-height="350">
           <el-table-column label="场景" min-width="120">

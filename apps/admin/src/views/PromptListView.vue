@@ -133,7 +133,7 @@ onMounted(load)
     <header class="page__head">
       <div>
         <h1 class="page__title">Prompt 管理</h1>
-        <p class="page__sub">按「场景 → 变体 → 版本」组织。只有生效中的那个版本会被真正使用。</p>
+        <p class="page__sub">按场景 → 变体 → 版本组织，仅生效版本会被使用。</p>
       </div>
 
       <div class="page__actions">

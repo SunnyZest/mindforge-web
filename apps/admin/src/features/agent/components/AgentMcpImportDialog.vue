@@ -166,7 +166,7 @@ async function onImport(): Promise<void> {
       :closable="false"
       show-icon
       class="mcp-alert"
-      title="支持 Streamable HTTP（JSON-RPC 2.0）协议的外部 MCP Server。系统内置 SSRF 校验，自动拦截内网与回环地址。"
+      title="支持 Streamable HTTP 协议的 MCP Server，自动拦截内网与回环地址。"
     />
 
     <div class="mcp-form">

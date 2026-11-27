@@ -75,12 +75,7 @@ const recentLogs = computed(() => props.logs.slice(-6))
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-5);
-  padding: var(--mf-space-5) var(--mf-space-6);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  padding: var(--mf-space-4) 0;
 }
 
 .opt-progress__head {

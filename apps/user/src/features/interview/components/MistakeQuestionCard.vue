@@ -124,16 +124,13 @@ const DIFF_TEXT: Record<string, string> = {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-3);
-  padding: var(--mf-space-4);
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
+  padding: var(--mf-space-2) 0 var(--mf-space-2) var(--mf-space-4);
   border-left: 3px solid var(--mf-warning);
-  border-radius: var(--mf-radius-lg);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
 .mcard:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
 }
 
 .mcard--mastered {

@@ -34,7 +34,7 @@ const TOOLS: QuickTool[] = [
     title: '简历 AI 精修',
     tag: '高频',
     tagType: 'primary',
-    desc: '逐段量化改写建议 · STAR 法则改写 · PDF 导出',
+    desc: '逐段改写建议 · STAR 法则改写 · PDF 导出',
     icon: EditPen,
     route: '/resumes',
     color: '#3b82f6',
@@ -44,7 +44,7 @@ const TOOLS: QuickTool[] = [
     title: '岗位精准匹配',
     tag: '推荐',
     tagType: 'purple',
-    desc: '硬技能重叠度分析 · 胜任力五类差距诊断',
+    desc: '技能匹配分析 · 五类差距诊断',
     icon: Aim,
     route: '/jobs?view=grid',
     color: '#8b5cf6',
@@ -54,7 +54,7 @@ const TOOLS: QuickTool[] = [
     title: '实战模拟面试',
     tag: '核心',
     tagType: 'amber',
-    desc: '真题靶向命制 · 多轮动态深度追问 · 五维评分',
+    desc: '结合真题出题 · 多轮深度追问 · 五项能力评分',
     icon: Microphone,
     route: '/interviews',
     color: '#f59e0b',
@@ -64,7 +64,7 @@ const TOOLS: QuickTool[] = [
     title: '邀约截图识别',
     tag: '特色',
     tagType: 'cyan',
-    desc: 'OCR 自动抽取面试时间、地点并落入日程看板',
+    desc: '自动识别截图中的面试时间、地点并加入日程',
     icon: Calendar,
     route: '/jobs?view=calendar',
     color: '#06b6d4',
@@ -81,10 +81,10 @@ const TOOLS: QuickTool[] = [
   },
   {
     id: 'agent-qa',
-    title: '求职 Agent 问答',
-    tag: 'Agent',
+    title: '求职助手问答',
+    tag: '智能',
     tagType: 'emerald',
-    desc: '自主调度看板/简历/错题工具，双路混合检索',
+    desc: '自动调用看板、简历、错题本等工具，结合你的资料回答',
     icon: MagicStick,
     route: '/chat?agent=1',
     color: '#10b981',
@@ -101,18 +101,12 @@ function navigateTo(route: string): void {
     <!-- 屏头 -->
     <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
       <div>
-        <div class="screen-tag">03 · 算子中心 (TOOLKIT)</div>
-        <h2 class="screen-title">高频 AI 算子快捷舱</h2>
-        <p class="screen-desc">
-          常用核心功能一触即发，无需层层翻找，精准解决当前求职痛点
-        </p>
-      </div>
-      <div class="screen-tip">
-        <span>6 HIGH-FREQ OPERATORS</span>
+        <div class="screen-tag">03 · 常用工具</div>
+        <h2 class="screen-title">常用工具快捷入口</h2>
       </div>
     </div>
 
-    <!-- 算子矩阵 3×2 网格 -->
+    <!-- 工具网格 3×2 -->
     <div class="tools-matrix">
       <div
         v-for="(tool, idx) in TOOLS"
@@ -121,14 +115,9 @@ function navigateTo(route: string): void {
         class="tool-card"
         @click="navigateTo(tool.route)"
       >
-        <div class="tool-glow-line" :style="{ backgroundColor: tool.color }" />
-
         <div
           class="tool-icon-box"
-          :style="{
-            backgroundColor: `${tool.color}18`,
-            color: tool.color,
-          }"
+          :style="{ color: tool.color }"
         >
           <el-icon :size="22">
             <component :is="tool.icon" />
@@ -157,16 +146,11 @@ function navigateTo(route: string): void {
       </div>
     </div>
 
-    <!-- 底部全流程闭环指引条 -->
-    <div v-reveal="{ delay: 320, duration: 750, beam: true }" class="toolkit-bottom-bar">
-      <div class="bar-left">
-        <span class="bar-pulse" />
-        <span class="bar-text">求职闭环就绪 · 数据实时多端同步</span>
-      </div>
-
+    <!-- 返回顶部 -->
+    <div v-reveal="{ delay: 320, duration: 750 }" class="toolkit-bottom">
       <button type="button" class="back-to-hero-btn" @click="emit('navigate', 0)">
         <el-icon><Top /></el-icon>
-        <span>返回指挥舱 (顶部)</span>
+        <span>返回顶部总览</span>
       </button>
     </div>
   </div>
@@ -195,11 +179,7 @@ function navigateTo(route: string): void {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  padding: 3px 10px;
-  border-radius: var(--mf-radius-pill);
   margin-bottom: 8px;
-  background: rgba(139, 92, 246, 0.12);
-  border: 1px solid rgba(139, 92, 246, 0.28);
   color: #8b5cf6;
 }
 
@@ -211,75 +191,33 @@ function navigateTo(route: string): void {
   margin: 0 0 4px;
 }
 
-.screen-desc {
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  margin: 0;
-}
-
-.screen-tip {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-/* 算子矩阵 3×2 网格 */
+/* 工具网格 3×2：无卡片，仅用分隔线和留白 */
 .tools-matrix {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--mf-space-5);
+  gap: 0 var(--mf-space-6);
 }
 
 .tool-card {
   position: relative;
-  background: color-mix(in srgb, var(--mf-bg-surface) 45%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
-  border-radius: var(--mf-radius-xl);
-  padding: var(--mf-space-5);
   display: flex;
   align-items: center;
   gap: var(--mf-space-4);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  padding: var(--mf-space-5) 0;
+  border-top: 1px solid var(--mf-border-soft);
   cursor: pointer;
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
-  overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
-.tool-glow-line {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  opacity: 0;
-  transition: opacity var(--mf-duration-fast) ease;
-}
-
-.tool-card:hover .tool-glow-line {
-  opacity: 1;
-}
-
-.tool-card:hover {
-  border-color: var(--mf-border-strong);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.06);
+.tool-card:hover .tool-title {
+  color: var(--mf-primary);
 }
 
 .tool-icon-box {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--mf-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform var(--mf-duration-fast) var(--mf-ease-spring);
-}
-
-.tool-card:hover .tool-icon-box {
-  transform: scale(1.08) rotate(3deg);
 }
 
 .tool-content {
@@ -315,16 +253,14 @@ function navigateTo(route: string): void {
 .tool-badge {
   font-size: 11px;
   font-weight: var(--mf-weight-semibold);
-  padding: 2px 7px;
-  border-radius: var(--mf-radius-pill);
 }
 
-.badge-primary { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
-.badge-purple { background: rgba(139, 92, 246, 0.12); color: #8b5cf6; }
-.badge-amber { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
-.badge-cyan { background: rgba(6, 182, 212, 0.12); color: #06b6d4; }
-.badge-rose { background: rgba(244, 63, 94, 0.12); color: #f43f5e; }
-.badge-emerald { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+.badge-primary { color: #3b82f6; }
+.badge-purple { color: #8b5cf6; }
+.badge-amber { color: #f59e0b; }
+.badge-cyan { color: #06b6d4; }
+.badge-rose { color: #f43f5e; }
+.badge-emerald { color: #10b981; }
 
 .tool-arrow {
   color: var(--mf-text-tertiary);
@@ -337,66 +273,29 @@ function navigateTo(route: string): void {
   transform: translateX(3px);
 }
 
-/* 底部全流程闭环指引条 */
-.toolkit-bottom-bar {
-  margin-top: var(--mf-space-6);
-  padding: 16px 22px;
-  border-radius: var(--mf-radius-xl);
-  background: color-mix(in srgb, var(--mf-bg-surface) 40%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+/* 返回顶部：右上角纯文本入口 */
+.toolkit-bottom {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.bar-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.bar-pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
-  animation: pulse-green 2s infinite ease-out;
-}
-
-@keyframes pulse-green {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-  70% { box-shadow: 0 0 0 8px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-
-.bar-text {
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  font-weight: var(--mf-weight-medium);
+  justify-content: flex-end;
+  margin-top: var(--mf-space-5);
+  padding-top: var(--mf-space-4);
+  border-top: 1px solid var(--mf-border-soft);
 }
 
 .back-to-hero-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
-  border-radius: var(--mf-radius-md);
-  background: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-border-subtle);
-  color: var(--mf-text-primary);
+  padding: 0;
+  color: var(--mf-text-tertiary);
   font-size: var(--mf-font-xs);
-  font-weight: var(--mf-weight-semibold);
   cursor: pointer;
-  transition: all var(--mf-duration-fast) ease;
+  background: none;
+  border: none;
+  transition: color var(--mf-duration-fast) ease;
 }
 
 .back-to-hero-btn:hover {
-  background: var(--mf-glass-tint);
-  border-color: var(--mf-border-strong);
   color: var(--mf-primary);
 }
 

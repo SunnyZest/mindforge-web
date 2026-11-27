@@ -95,8 +95,7 @@ onMounted(load)
       <div>
         <h2 class="page__title">最近删除</h2>
         <p class="page__desc">
-          删除的 Offer 与面试日程会先放在这里，<strong>30 天内可以恢复</strong>。
-          过期后无法找回 —— 恢复只是把删除标记去掉，不会还原删除之后做过的修改。
+          删除的内容保留 30 天，可恢复；恢复不会还原删除后的修改。
         </p>
       </div>
     </header>
@@ -184,12 +183,11 @@ onMounted(load)
 }
 
 .page__card {
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+  background: transparent;
+}
+
+.page__card :deep(.el-card__body) {
+  padding: var(--mf-space-4) 0;
 }
 
 .rb__expiring {

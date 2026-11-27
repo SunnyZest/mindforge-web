@@ -40,10 +40,10 @@ const greeting = computed(() => {
 })
 
 const AI_STATUS_META: Record<AiEngineStatus | 'CHECKING', { tone: string; label: string }> = {
-  CHECKING: { tone: 'neutral', label: '正在检测 AI 引擎…' },
-  READY: { tone: 'success', label: 'AI 核心引擎就绪 · Agent 待命' },
-  DEGRADED: { tone: 'warning', label: 'AI 引擎未配置完成' },
-  OFFLINE: { tone: 'danger', label: 'AI 引擎暂时不可用' },
+  CHECKING: { tone: 'neutral', label: '正在检测 AI 服务…' },
+  READY: { tone: 'success', label: 'AI 助手已就绪' },
+  DEGRADED: { tone: 'warning', label: 'AI 服务尚未配置完成' },
+  OFFLINE: { tone: 'danger', label: 'AI 服务暂时不可用' },
 }
 
 const currentAiMeta = computed(() => AI_STATUS_META[props.aiStatus])
@@ -80,7 +80,7 @@ function onSummonAgent(prompt?: string): void {
           </span>
         </h1>
         <p class="hero-subtitle">
-          简历、职位、面试、知识库与求职 Agent —— 把求职全流程收进一条高效智能闭环。
+          简历、职位、面试、知识库与求职助手 —— 把求职全流程放在一个地方完成。
         </p>
       </div>
 
@@ -88,41 +88,27 @@ function onSummonAgent(prompt?: string): void {
       <div v-reveal="{ delay: 220, duration: 750 }" class="hero-actions">
         <button type="button" class="btn-agent-summon" @click="onSummonAgent()">
           <el-icon class="btn-icon"><MagicStick /></el-icon>
-          <span>召唤求职 Agent</span>
+          <span>唤起求职助手</span>
         </button>
 
         <button type="button" class="btn-flow" @click="emit('navigate', 1)">
-          <span>探索求职链路</span>
+          <span>查看求职全流程</span>
           <el-icon><ArrowRight /></el-icon>
         </button>
       </div>
 
-      <!-- 智能推荐意图气泡 -->
-      <div v-reveal="{ delay: 300, duration: 780, beam: true }" class="hero-intent-box">
-        <div class="intent-text">
-          <span class="intent-sparkle">💡</span>
-          <span class="intent-msg">推荐意图：“复盘我的面试薄弱项，帮我出一份本周冲刺计划”</span>
-        </div>
-        <button
-          type="button"
-          class="intent-action-btn"
-          @click="onSummonAgent('复盘我的面试薄弱项，帮我出一份本周冲刺计划')"
-        >
-          一键提问 →
-        </button>
-      </div>
+      <!-- 今日行动：直接占掉原来静态推荐气泡的位置 -->
+      <slot name="hero-actions" />
     </div>
 
-    <!-- 右侧：备战实力仪表盘 -->
+    <!-- 右侧：备战实力数据 -->
     <div v-reveal="{ delay: 240, duration: 780, beam: true }" class="hero-screen__right">
-      <div class="cockpit-card">
-        <div class="cockpit-glow" />
+      <div class="cockpit">
         <div class="cockpit-header">
           <div class="cockpit-title">
             <el-icon><TrendCharts /></el-icon>
-            <span>备战综合实力态势</span>
+            <span>求职状态</span>
           </div>
-          <span class="cockpit-tag">实时同步</span>
         </div>
 
         <div class="cockpit-grid">
@@ -228,7 +214,7 @@ function onSummonAgent(prompt?: string): void {
 
 .pulse-badge--neutral {
   background: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-border-subtle);
+  border: 1px solid var(--mf-border-soft);
   color: var(--mf-text-secondary);
 }
 
@@ -335,143 +321,62 @@ function onSummonAgent(prompt?: string): void {
   transform: translateY(-2px);
 }
 
-.hero-intent-box {
+/* 右侧实力数据：无容器，靠分隔线与字号建立层级 */
+.cockpit {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mf-space-3);
-  padding: 12px 18px;
-  background: color-mix(in srgb, var(--mf-primary) 5%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--mf-primary) 32%, transparent);
-  border-radius: var(--mf-radius-md);
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-secondary);
-  max-width: 620px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.intent-text {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.intent-sparkle {
-  font-size: 14px;
-}
-
-.intent-msg {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.intent-action-btn {
-  flex: none;
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: var(--mf-font-xs);
-  font-weight: var(--mf-weight-semibold);
-  color: var(--mf-primary);
-  cursor: pointer;
-  transition: color var(--mf-duration-fast) var(--mf-ease-out);
-}
-
-.intent-action-btn:hover {
-  text-decoration: underline;
-}
-
-/* 右侧实力仪表盘：淡化卡片边界，增强与背景融合度 */
-.cockpit-card {
-  position: relative;
-  background: color-mix(in srgb, var(--mf-bg-surface) 40%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-border) 35%, transparent);
-  border-radius: var(--mf-radius-xl);
-  padding: var(--mf-space-6);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-  overflow: hidden;
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
-}
-
-.cockpit-card:hover {
-  border-color: var(--mf-border-strong);
-  transform: translateY(-3px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06);
-}
-
-.cockpit-glow {
-  position: absolute;
-  top: -50px;
-  right: -50px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--mf-primary-glow) 0%, transparent 70%);
-  pointer-events: none;
+  flex-direction: column;
+  gap: var(--mf-space-4);
 }
 
 .cockpit-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--mf-space-5);
 }
 
 .cockpit-title {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--mf-font-sm);
-  font-weight: var(--mf-weight-semibold);
-  color: var(--mf-text-secondary);
-}
-
-.cockpit-tag {
-  font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-  color: var(--mf-primary);
-  background: rgba(59, 130, 246, 0.12);
-  padding: 2px 8px;
-  border-radius: var(--mf-radius-pill);
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  letter-spacing: 0.06em;
+  color: var(--mf-text-tertiary);
 }
 
 .cockpit-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--mf-space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .cockpit-box {
-  background: color-mix(in srgb, var(--mf-bg-surface) 35%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-border) 25%, transparent);
-  border-radius: var(--mf-radius-lg);
-  padding: var(--mf-space-4);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 0 18px 24px;
+  border-left: 1px solid var(--mf-border-soft);
 }
 
-.cockpit-box:hover {
-  border-color: var(--mf-border-strong);
-  background: color-mix(in srgb, var(--mf-bg-surface) 50%, transparent);
-  transform: translateY(-2px);
+.cockpit-box:nth-child(odd) {
+  padding-left: 0;
+  border-left: none;
+}
+
+.cockpit-box:nth-child(n + 3) {
+  border-top: 1px solid var(--mf-border-soft);
 }
 
 .cockpit-box__val {
-  font-size: 28px;
+  font-size: 32px;
   font-weight: var(--mf-weight-bold);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   line-height: 1.1;
-  margin-bottom: 6px;
 }
 
 .cockpit-box__unit {
+  margin-left: 3px;
   font-size: 13px;
   font-weight: var(--mf-weight-normal);
-  margin-left: 2px;
   color: var(--mf-text-tertiary);
 }
 
