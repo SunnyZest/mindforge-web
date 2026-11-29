@@ -27,6 +27,11 @@ function initialViewMode(): ViewMode {
 }
 
 const viewMode = ref<ViewMode>(initialViewMode())
+const VIEW_MODES: { value: ViewMode; label: string }[] = [
+  { value: 'kanban', label: '投递看板' },
+  { value: 'calendar', label: '面试日历' },
+  { value: 'grid', label: '列表' },
+]
 const kanbanRef = ref<InstanceType<typeof JobKanbanBoard> | null>(null)
 const calendarRef = ref<InstanceType<typeof JobCalendarBoard> | null>(null)
 
@@ -211,9 +216,7 @@ async function onBatchDelete(): Promise<void> {
 
   batchDeleting.value = true
   try {
-    const results = await Promise.allSettled(
-      selectedIds.value.map((id) => jobApi.remove(id)),
-    )
+    const results = await Promise.allSettled(selectedIds.value.map((id) => jobApi.remove(id)))
     const successCount = results.filter((r) => r.status === 'fulfilled').length
     ElMessage.success(`已成功删除 ${successCount} 个职位`)
     clearSelection()
@@ -238,19 +241,14 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
-    <header v-reveal="{ duration: 480 }" class="page__head">
+  <div class="mf-list-page">
+    <header v-reveal="{ duration: 480 }" class="mf-page-head">
       <div>
-        <h1 class="page__title">目标职位</h1>
-        <p class="page__sub">管理想投的职位与投递进度</p>
+        <h1 class="mf-page-title">目标职位</h1>
+        <p class="mf-page-sub">管理想投的职位与投递进度</p>
       </div>
 
-      <div class="page__actions">
-        <el-radio-group v-model="viewMode" class="page__mode-switch">
-          <el-radio-button value="kanban">投递看板 CRM</el-radio-button>
-          <el-radio-button value="calendar">面试日历</el-radio-button>
-          <el-radio-button value="grid">卡片列表</el-radio-button>
-        </el-radio-group>
+      <div class="mf-page-actions">
         <el-input
           v-model="query.keyword"
           placeholder="搜职位或公司"
@@ -270,8 +268,26 @@ onMounted(load)
       </div>
     </header>
 
+    <div class="mf-tabs">
+      <button
+        v-for="mode in VIEW_MODES"
+        :key="mode.value"
+        type="button"
+        class="mf-tabs__item"
+        :class="{ 'mf-tabs__item--on': viewMode === mode.value }"
+        @click="viewMode = mode.value"
+      >
+        {{ mode.label }}
+      </button>
+    </div>
+
     <!-- ---------- 求职投递看板 CRM ---------- -->
-    <JobKanbanBoard v-if="viewMode === 'kanban'" ref="kanbanRef" :keyword="query.keyword" @create="onCreate" />
+    <JobKanbanBoard
+      v-if="viewMode === 'kanban'"
+      ref="kanbanRef"
+      :keyword="query.keyword"
+      @create="onCreate"
+    />
 
     <!-- ---------- 面试日历（笔试/面试时间节点） ---------- -->
     <JobCalendarBoard
@@ -301,84 +317,106 @@ onMounted(load)
         </div>
       </div>
 
-    <div v-loading="loading" class="list">
-      <article
-        v-for="(j, idx) in rows"
-        :key="j.id"
-        v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
-        class="row"
-        :class="{ 'row--selected': selectedIds.includes(j.id), 'row--selectable': batchMode }"
-        @click="batchMode ? toggleSelect(j.id) : undefined"
-      >
-        <el-checkbox
-          v-if="batchMode"
-          class="row__select"
-          :model-value="selectedIds.includes(j.id)"
-          @click.stop
-          @change="(val: unknown) => onCardCheck(j.id, val)"
-        />
-        <el-icon class="row__icon"><Briefcase /></el-icon>
-        <div class="row__main">
-          <div class="row__title">
-            <button type="button" class="row__name" @click="openDetail(j)">
-              {{ j.title }}
-            </button>
-            <span class="tag" :class="`tag--${STATUS_TONE[j.parseStatus]}`">
-              {{ STATUS_TEXT[j.parseStatus] ?? j.parseStatus }}
-            </span>
-          </div>
-          <span class="row__meta">
-            {{ [j.companyName, j.location].filter(Boolean).join(' · ') || '未填公司/地点' }}
-            <template v-if="j.experienceRequired"> · {{ j.experienceRequired }}</template>
-            <template v-if="j.educationRequired"> · {{ j.educationRequired }}</template>
-            · {{ formatDateTime(j.createdAt) }}
+      <section v-if="!empty" class="mf-section">
+        <header class="mf-section__head">
+          <span class="mf-section__title">
+            职位列表
+            <span class="mf-section__count">{{ total }} 个</span>
           </span>
-          <!-- 解析失败要把原因摆出来，别只留一个红标签 -->
-          <p v-if="j.parseStatus === 'FAILED'" class="row__err">解析失败，点「重试解析」再试一次</p>
-        </div>
+        </header>
 
-        <div class="row__actions">
-          <el-button
-            size="small"
-            link
-            :icon="MagicStick"
-            :loading="parsing === j.id"
-            :disabled="parsing !== null"
-            @click="onParse(j)"
+        <div v-loading="loading" class="mf-list">
+          <article
+            v-for="(j, idx) in rows"
+            :key="j.id"
+            v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+            class="mf-row"
+            :class="{
+              'mf-row--selected': selectedIds.includes(j.id),
+              'mf-row--selectable': batchMode,
+            }"
+            @click="batchMode ? toggleSelect(j.id) : undefined"
           >
-            {{ parsing === j.id ? '解析中' : j.parseStatus === 'SUCCESS' ? '重新解析' : '解析' }}
-          </el-button>
-          <el-button size="small" link :icon="Edit" :disabled="parsing !== null" @click="onEdit(j)">
-            编辑
-          </el-button>
-          <el-button
-            size="small"
-            link
-            type="danger"
-            :icon="Delete"
-            :disabled="parsing !== null"
-            @click="onRemove(j)"
-          >
-            删除
-          </el-button>
+            <el-checkbox
+              v-if="batchMode"
+              class="mf-row__select"
+              :model-value="selectedIds.includes(j.id)"
+              @click.stop
+              @change="(val: unknown) => onCardCheck(j.id, val)"
+            />
+            <el-icon class="mf-row__icon"><Briefcase /></el-icon>
+            <div class="mf-row__main">
+              <div class="mf-row__title">
+                <button type="button" class="mf-row__name" @click="openDetail(j)">
+                  {{ j.title }}
+                </button>
+                <span class="mf-tag" :class="`mf-tag--${STATUS_TONE[j.parseStatus]}`">
+                  {{ STATUS_TEXT[j.parseStatus] ?? j.parseStatus }}
+                </span>
+              </div>
+              <span class="mf-row__meta">
+                {{ [j.companyName, j.location].filter(Boolean).join(' · ') || '未填公司/地点' }}
+                <template v-if="j.experienceRequired"> · {{ j.experienceRequired }}</template>
+                <template v-if="j.educationRequired"> · {{ j.educationRequired }}</template>
+                · {{ formatDateTime(j.createdAt) }}
+              </span>
+              <!-- 解析失败要把原因摆出来，别只留一个红标签 -->
+              <p v-if="j.parseStatus === 'FAILED'" class="mf-row__err">
+                解析失败，点「重试解析」再试一次
+              </p>
+            </div>
+
+            <div class="mf-row__actions">
+              <el-button
+                size="small"
+                link
+                :icon="MagicStick"
+                :loading="parsing === j.id"
+                :disabled="parsing !== null"
+                @click="onParse(j)"
+              >
+                {{
+                  parsing === j.id ? '解析中' : j.parseStatus === 'SUCCESS' ? '重新解析' : '解析'
+                }}
+              </el-button>
+              <el-button
+                size="small"
+                link
+                :icon="Edit"
+                :disabled="parsing !== null"
+                @click="onEdit(j)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                size="small"
+                link
+                type="danger"
+                :icon="Delete"
+                :disabled="parsing !== null"
+                @click="onRemove(j)"
+              >
+                删除
+              </el-button>
+            </div>
+          </article>
         </div>
-      </article>
-    </div>
+      </section>
 
-    <el-empty v-if="empty" description="还没有职位">
-      <el-button type="primary" :icon="Plus" @click="onCreate">添加职位</el-button>
-    </el-empty>
+      <el-empty v-if="empty" description="还没有职位">
+        <el-button type="primary" :icon="Plus" @click="onCreate">添加职位</el-button>
+      </el-empty>
 
-    <el-pagination
-      v-if="total > query.pageSize"
-      v-model:current-page="query.page"
-      v-model:page-size="query.pageSize"
-      :total="total"
-      :page-sizes="[12, 24, 48]"
-      layout="total, sizes, prev, pager, next"
-      class="page__pager"
-      @change="() => load()"
-    />
+      <el-pagination
+        v-if="total > query.pageSize"
+        v-model:current-page="query.page"
+        v-model:page-size="query.pageSize"
+        :total="total"
+        :page-sizes="[12, 24, 48]"
+        layout="total, sizes, prev, pager, next"
+        class="page__pager"
+        @change="() => load()"
+      />
     </template>
 
     <JobFormDialog v-model="formVisible" :job="formJob" @saved="onJobSaved" />
@@ -386,42 +424,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mf-space-6);
-  max-width: 1240px;
-  margin: 0 auto;
-}
-
-.page__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.page__title {
-  margin: 0 0 var(--mf-space-1);
-  font-size: var(--mf-font-xl);
-  font-weight: var(--mf-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.page__sub {
-  margin: 0;
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  line-height: 1.6;
-}
-
-.page__actions {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: center;
-}
-
 .page__search {
   width: 200px;
 }
@@ -450,143 +452,11 @@ onMounted(load)
   gap: var(--mf-space-2);
 }
 
-/* ---------- 职位列表：平铺行 ---------- */
-.list {
-  display: flex;
-  flex-direction: column;
-  min-height: 120px;
-  border-top: 1px solid var(--mf-border-soft);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-4);
-  padding: 16px 8px;
-  border-bottom: 1px solid var(--mf-border-soft);
-  transition: background-color 0.16s ease;
-}
-
-.row:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
-}
-
-.row--selectable {
-  cursor: pointer;
-  user-select: none;
-}
-
-.row--selected {
-  background-color: var(--mf-primary-subtle);
-}
-
-.row__select {
-  flex: none;
-}
-
-.row__icon {
-  flex: none;
-  font-size: 18px;
-  color: var(--mf-primary);
-}
-
-.row__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.row__title {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-2);
-  min-width: 0;
-}
-
-.row__name {
-  padding: 0;
-  font-size: var(--mf-font-md);
-  font-weight: var(--mf-weight-medium);
-  color: var(--mf-text-primary);
-  text-align: left;
-  cursor: pointer;
-  background: none;
-  border: none;
-}
-
-.row__name:hover {
-  color: var(--mf-primary-text);
-}
-
-.row__name:focus-visible {
-  outline: 2px solid var(--mf-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.row__meta {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.row__err {
+/* ---------- 职位列表 ---------- */
+.mf-row__err {
   margin: 2px 0 0;
   font-size: var(--mf-font-xs);
   color: var(--mf-danger-text);
-}
-
-.row__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-}
-
-.row__actions :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
-
-@media (max-width: 720px) {
-  .row {
-    flex-wrap: wrap;
-  }
-
-  .row__actions {
-    width: 100%;
-    padding-left: 34px;
-  }
-}
-
-/* ---------- 状态标签 ---------- */
-.tag {
-  flex: none;
-  padding: 0 var(--mf-space-2);
-  font-size: var(--mf-font-xs);
-  line-height: 20px;
-  white-space: nowrap;
-  border-radius: var(--mf-radius-pill);
-}
-
-.tag--neutral {
-  color: var(--mf-text-secondary);
-  background-color: var(--mf-bg-subtle);
-}
-
-.tag--warning {
-  color: var(--mf-warning-text);
-  background-color: var(--mf-warning-subtle);
-}
-
-.tag--success {
-  color: var(--mf-success-text);
-  background-color: var(--mf-success-subtle);
-}
-
-.tag--danger {
-  color: var(--mf-danger-text);
-  background-color: var(--mf-danger-subtle);
 }
 
 .page__pager {

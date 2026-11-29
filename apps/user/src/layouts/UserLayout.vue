@@ -16,7 +16,7 @@ import {
   Trophy,
   User,
 } from '@element-plus/icons-vue'
-import { computed, onMounted, onUnmounted, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AiTaskGlobalNotice from '@/components/task/AiTaskGlobalNotice.vue'
@@ -41,10 +41,21 @@ function handleBeforeUnload(e: BeforeUnloadEvent): void {
 onMounted(() => {
   window.addEventListener('beforeunload', handleBeforeUnload)
   void aiTask.fetchActiveTasks()
+
+  if (barRef.value) {
+    barHeight.value = Math.round(barRef.value.getBoundingClientRect().height)
+    barObserver = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height
+      if (h) barHeight.value = Math.round(h)
+    })
+    barObserver.observe(barRef.value)
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
+  barObserver?.disconnect()
+  barObserver = null
 })
 
 /**
@@ -104,6 +115,8 @@ const menus = computed(() =>
     .getRoutes()
     .filter((r) => r.meta.title && r.name)
     .filter((r) => !r.meta.permission || auth.can(r.meta.permission))
+    // 知识搜索已提到顶栏搜索框，不再作为菜单项重复出现
+    .filter((r) => r.name !== 'knowledge-search')
     .sort((a, b) => (a.meta.order ?? 99) - (b.meta.order ?? 99))
     .map((r) => ({
       name: String(r.name),
@@ -123,17 +136,34 @@ const menus = computed(() =>
  *   固定名单在任何宽度下表现一致，也省掉了 ResizeObserver。
  *
  * 进这个名单的判断标准：**不是每天都要点的**。
- *   · 知识搜索 —— 是「知识库」里的一个动作，不是并列的一级入口
  *   · 最近删除 —— 低频，且误删后才知道有它
  *   · 个人资料 —— 右上角头像下拉里已经有同一个入口，这里是重复的
+ *
+ * 知识搜索已经提升为顶栏搜索框，不再走这个名单。
  */
-const SECONDARY = new Set(['knowledge-search', 'recycle-bin', 'profile'])
+const SECONDARY = new Set(['recycle-bin', 'profile'])
 
 const primaryMenus = computed(() => menus.value.filter((m) => !SECONDARY.has(m.name)))
 const moreMenus = computed(() => menus.value.filter((m) => SECONDARY.has(m.name)))
 
 /** 当前路由落在「更多」里时，让「更多」本身高亮 —— 否则用户看不出自己在哪 */
 const moreActive = computed(() => moreMenus.value.some((m) => m.path === route.path))
+
+/* ========== 顶栏知识搜索 ========== */
+
+const keyword = ref('')
+const barRef = ref<HTMLElement | null>(null)
+/** 顶栏实际高度：一行 60，两行更高。工作台整屏高度靠它扣减 */
+const barHeight = ref(60)
+let barObserver: ResizeObserver | null = null
+
+function goSearch(): void {
+  const q = keyword.value.trim()
+  void router.push({
+    name: 'knowledge-search',
+    ...(q ? { query: { q } } : {}),
+  })
+}
 
 async function onMoreCommand(name: string): Promise<void> {
   await router.push({ name })
@@ -164,7 +194,7 @@ async function onCommand(command: string): Promise<void> {
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout" :style="{ '--mf-bar-height': `${barHeight}px` }">
     <!-- 全局后台任务完成/失败浮动通知条 -->
     <AiTaskGlobalNotice />
 
@@ -172,7 +202,7 @@ async function onCommand(command: string): Promise<void> {
          玻璃配方（着色 / 模糊 / 无障碍降级）全交给共享的 .mf-glass--edge。
          ⚠️ 别在这儿手写 backdrop-filter —— 手写的那份会漏掉
             prefers-reduced-transparency 降级，无障碍就破了。 -->
-    <header class="layout__bar mf-glass--edge">
+    <header ref="barRef" class="layout__bar mf-glass--edge">
       <div class="layout__brand">
         <span class="layout__logo">M</span>
         <span class="layout__name">MindForge</span>
@@ -233,6 +263,27 @@ async function onCommand(command: string): Promise<void> {
           </template>
         </el-dropdown>
       </nav>
+
+      <!-- 知识搜索：常用动作常驻顶栏，不再藏在「更多」里。
+           宽屏与品牌同一行，窄屏时导航独占第二行。 -->
+      <form
+        v-if="auth.can('app:rag:search')"
+        class="nav__search"
+        role="search"
+        @submit.prevent="goSearch"
+      >
+        <button type="submit" class="nav__search-btn" aria-label="搜索知识库">
+          <el-icon><Search /></el-icon>
+        </button>
+        <input
+          v-model="keyword"
+          class="nav__search-input"
+          type="search"
+          placeholder="搜面经、面试题、技术文档"
+          aria-label="搜索知识库中的面经、面试题和技术文档"
+          title="搜索知识库中的面经、面试题和技术文档"
+        />
+      </form>
 
       <div class="layout__actions">
         <!-- 顶栏全局 AI 任务进行中进度胶囊与任务清单 -->
@@ -298,10 +349,11 @@ async function onCommand(command: string): Promise<void> {
 .layout__bar {
   display: flex;
   flex: none;
-  gap: var(--mf-space-6);
+  flex-wrap: wrap;
+  gap: 6px var(--mf-space-6);
   align-items: center;
-  height: 60px;
-  padding: 0 var(--mf-space-6);
+  min-height: 60px;
+  padding: 8px var(--mf-space-6);
   border-bottom: 1px solid var(--mf-glass-border-soft);
 }
 
@@ -336,17 +388,11 @@ async function onCommand(command: string): Promise<void> {
 /* ---------- 导航 ---------- */
 .layout__nav {
   display: flex;
-  flex: 1;
-  gap: var(--mf-space-1);
+  flex: 1 1 640px;
+  flex-wrap: wrap;
+  gap: 4px var(--mf-space-1);
   align-items: center;
   min-width: 0;
-  overflow-x: auto;
-  /* 横向滚动条在顶栏里很丑，而且鼠标用户不需要它 —— 滚轮/触摸板照样能滚 */
-  scrollbar-width: none;
-}
-
-.layout__nav::-webkit-scrollbar {
-  display: none;
 }
 
 .nav__item {
@@ -413,6 +459,68 @@ async function onCommand(command: string): Promise<void> {
 .nav__caret {
   font-size: 12px;
   opacity: 0.55;
+}
+
+/* ---------- 顶栏知识搜索 ---------- */
+.nav__search {
+  display: flex;
+  flex: 0 0 clamp(200px, 22vw, 320px);
+  gap: 4px;
+  align-items: center;
+  min-width: 132px;
+  height: 32px;
+  padding: 0 6px;
+  background-color: var(--mf-glass-tint);
+  border: 1px solid var(--mf-glass-border-soft);
+  border-radius: var(--mf-radius-pill);
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.nav__search:focus-within {
+  background-color: var(--mf-bg-surface);
+  border-color: color-mix(in srgb, var(--mf-primary) 35%, transparent);
+}
+
+.nav__search-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--mf-text-tertiary);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.nav__search-btn:hover {
+  color: var(--mf-primary);
+}
+
+.nav__search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--mf-text-primary);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.nav__search-input::placeholder {
+  color: var(--mf-text-tertiary);
+}
+
+.nav__search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
 }
 
 /* ---------- 右侧 ---------- */
@@ -515,10 +623,46 @@ async function onCommand(command: string): Promise<void> {
   overflow-y: auto;
 }
 
-/* 中窄屏：压缩品牌与导航间距，保证 8 个核心入口不被挤出视口 */
+/* 一行放不下时：品牌与操作在上，导航独占一行；再窄时导航内部继续换行 */
+@media (width <= 1700px) {
+  .layout__bar {
+    display: grid;
+    grid-template-areas:
+      'brand search actions'
+      'nav nav nav';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding: 6px var(--mf-space-6);
+  }
+
+  .layout__brand {
+    grid-area: brand;
+  }
+
+  .layout__nav {
+    grid-area: nav;
+    flex: none;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .nav__search {
+    grid-area: search;
+    justify-self: start;
+    width: clamp(200px, 26vw, 340px);
+    margin-left: var(--mf-space-4);
+  }
+
+  .layout__actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+}
+
+/* 中窄屏：压缩品牌与导航间距，保证核心入口不被挤出视口 */
 @media (width <= 1100px) {
   .layout__bar {
-    padding: 0 var(--mf-space-4);
+    padding: 6px var(--mf-space-4);
   }
 
   .layout__name,
@@ -527,7 +671,8 @@ async function onCommand(command: string): Promise<void> {
   }
 
   .layout__nav {
-    gap: 0;
+    column-gap: 0;
+    row-gap: 2px;
   }
 
   .nav__item {
@@ -543,6 +688,12 @@ async function onCommand(command: string): Promise<void> {
   }
 }
 
+@media (width <= 420px) {
+  .nav__search {
+    width: 170px;
+  }
+}
+
 /* 窄屏：隐藏导航文字只留图标，别让顶栏挤爆 */
 @media (width <= 720px) {
   .nav__text {
@@ -554,8 +705,12 @@ async function onCommand(command: string): Promise<void> {
   }
 
   .layout__bar {
-    gap: var(--mf-space-3);
-    padding: 0 var(--mf-space-4);
+    gap: 2px var(--mf-space-3);
+    padding: 6px var(--mf-space-4);
+  }
+
+  .nav__search {
+    flex-basis: 150px;
   }
 }
 </style>

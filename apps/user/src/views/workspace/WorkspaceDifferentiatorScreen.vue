@@ -1,130 +1,79 @@
 <script setup lang="ts">
-import {
-  Aim,
-  CircleCheck,
-  Cpu,
-  EditPen,
-  Lightning,
-  Lock,
-  TrendCharts,
-} from '@element-plus/icons-vue'
+import { Aim, ArrowRight, Cpu, EditPen, Lightning, Lock, TrendCharts } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
+import { useRouter } from 'vue-router'
 
 interface Differentiator {
   icon: Component
-  badge: string
   title: string
-  vsTraditional: string
-  mindforgeAdvantage: string
-  accentColor: string
+  desc: string
 }
+
+const router = useRouter()
 
 const DIFFERENTIATORS: Differentiator[] = [
   {
     icon: Lightning,
-    badge: '完整流程',
-    title: '从零散准备到完整流程',
-    vsTraditional: '传统求职平台或普通改简历工具只做单点，简历、职位要求与面试题目完全脱节。',
-    mindforgeAdvantage:
-      'MindForge 把简历优化、职位分析、投递管理和模拟面试串成一条线，围绕目标岗位持续提升，越准备越有方向。',
-    accentColor: '#3b82f6',
+    title: '完整求职流程',
+    desc: '简历、职位、面试、知识库放在同一处，不用来回切换。',
   },
   {
     icon: Cpu,
-    badge: '双 AI 出题',
-    title: '双 AI 交叉出题，追问更深',
-    vsTraditional: '通用 AI 问答只能给出泛泛而谈的模板答案，不会结合你的真实经历深入追问。',
-    mindforgeAdvantage:
-      '两套 AI 交替出题 —— 一套深挖逻辑与原理，一套从实战角度挑问题，再结合你的项目经历和目标岗位生成追问，一个有遗漏，另一个补上。',
-    accentColor: '#8b5cf6',
+    title: '双 AI 交叉出题',
+    desc: '两个模型分别出题并互相校验，减少单一模型的盲区。',
   },
   {
     icon: Aim,
-    badge: '答案有出处',
-    title: '你的专属资料库，答案有出处',
-    vsTraditional: '遇到小众技术或公司内部方案时，通用 AI 容易凭空编答案，你没法确认它对不对。',
-    mindforgeAdvantage:
-      '问答时优先结合你上传的资料，并在回答里标出原文出处，每一句都有据可查。',
-    accentColor: '#06b6d4',
+    title: '答案有出处',
+    desc: '每道题都能回到知识库原文，不靠模型记忆硬编。',
   },
   {
     icon: TrendCharts,
-    badge: '复盘提升',
-    title: '错题本帮你盯住薄弱点',
-    vsTraditional: '传统刷题平台千人一面推题，面试完没有错题归集，不知道哪里薄弱、无法精准补强。',
-    mindforgeAdvantage:
-      '每场模拟面试后，AI 自动整理失分题、按知识点归类，支持单题重练并记录每次进步。',
-    accentColor: '#f43f5e',
+    title: '错题本盯薄弱点',
+    desc: '按错误类型归集，重练到真正掌握而不是看一遍答案。',
   },
   {
     icon: EditPen,
-    badge: '一键精修',
-    title: 'AI 简历精修 + 专业 PDF 导出',
-    vsTraditional: '自己改简历没方向，花钱找人改等几天才反馈一版，来回沟通效率极低且不可控。',
-    mindforgeAdvantage:
-      'AI 逐段给出改写建议，一键采纳立即更新；预览满意后一键导出 A4 排版 PDF，几分钟完成简历精修。',
-    accentColor: '#f59e0b',
+    title: '简历精修与 PDF 导出',
+    desc: '逐段改写表达，导出后原有版式不会乱。',
   },
   {
     icon: Lock,
-    badge: '隐私保护',
-    title: '简历与求职资料只属于你',
-    vsTraditional: '传统招聘工具或公开 AI 会将你的简历、经历沉淀为公开训练数据，求职意向存在向现公司或第三方泄露的风险。',
-    mindforgeAdvantage:
-      '简历、目标职位和问答记录只保存在你的账号下，加密存储，绝不用于公网模型训练。',
-    accentColor: '#10b981',
+    title: '资料仅自己可见',
+    desc: '账号之间数据隔离，简历和面试记录不对外公开。',
   },
 ]
+
+function askAgent(): void {
+  void router.push({ path: '/chat', query: { agent: '1' } })
+}
 </script>
 
 <template>
   <div class="diff-screen">
-    <!-- 屏头 -->
-    <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
-      <div>
-        <div class="screen-tag">04 · 为什么选择我们</div>
-        <h2 class="screen-title">为什么选择 MindForge AI？</h2>
+    <header class="section-head">
+      <h2 class="section-title">为什么选择 MindForge</h2>
+      <p class="section-sub">不是把功能堆在一起，而是围绕一次完整的求职过程设计。</p>
+    </header>
+
+    <div class="diff-grid">
+      <div v-for="d in DIFFERENTIATORS" :key="d.title" class="diff-item">
+        <el-icon class="diff-icon" :size="18">
+          <component :is="d.icon" />
+        </el-icon>
+        <div class="diff-body">
+          <span class="diff-title">{{ d.title }}</span>
+          <span class="diff-desc">{{ d.desc }}</span>
+        </div>
       </div>
     </div>
 
-    <!-- 差异化优势卡片网格 -->
-    <div class="diff-grid">
-      <div
-        v-for="(d, idx) in DIFFERENTIATORS"
-        :key="d.title"
-        v-reveal="{ delay: (idx % 3) * 100, beam: true }"
-        class="diff-card"
-      >
-        <div class="diff-card__head">
-          <div
-            class="diff-card__icon"
-            :style="{ color: d.accentColor }"
-          >
-            <el-icon :size="20"><component :is="d.icon" /></el-icon>
-          </div>
-          <span
-            class="diff-card__badge"
-            :style="{ color: d.accentColor }"
-          >
-            {{ d.badge }}
-          </span>
-        </div>
-
-        <h3 class="diff-card__title">{{ d.title }}</h3>
-
-        <div class="diff-card__block diff-card__block--vs">
-          <span class="diff-label diff-label--vs">传统工具 / 通用 AI 痛点</span>
-          <p class="diff-text diff-text--vs">{{ d.vsTraditional }}</p>
-        </div>
-
-        <div class="diff-card__block diff-card__block--pro">
-          <div class="diff-label diff-label--pro">
-            <el-icon><CircleCheck /></el-icon>
-            <span>MindForge 专属优势</span>
-          </div>
-          <p class="diff-text diff-text--pro">{{ d.mindforgeAdvantage }}</p>
-        </div>
-      </div>
+    <div class="diff-cta">
+      <span class="diff-cta__text">有具体的求职问题？</span>
+      <button type="button" class="diff-cta__btn" @click="askAgent">
+        <span>直接问求职助手</span>
+        <el-icon><ArrowRight /></el-icon>
+      </button>
     </div>
   </div>
 </template>
@@ -136,107 +85,111 @@ const DIFFERENTIATORS: Differentiator[] = [
   width: 100%;
 }
 
-.screen-meta {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: var(--mf-space-6);
-}
-
-.screen-tag {
-  display: inline-flex;
-  align-items: center;
-  color: var(--mf-success-text);
-  font-size: 11px;
-  font-weight: var(--mf-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.screen-title {
-  margin: 0 0 4px;
-  font-size: clamp(24px, 2.8vw, 32px);
-  font-weight: var(--mf-weight-bold);
-  letter-spacing: -0.02em;
-  color: var(--mf-text-primary);
-}
-
-/* 6 项优势：无卡片容器，一行分隔线 */
-.diff-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0 var(--mf-space-8);
-}
-
-.diff-card {
+.section-head {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-3);
-  padding: var(--mf-space-5) 0;
-  border-top: 1px solid var(--mf-border-soft);
+  gap: 10px;
+  margin-bottom: clamp(24px, 3.6vh, 40px);
 }
 
-.diff-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.diff-card__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-}
-
-.diff-card__badge {
-  font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-}
-
-.diff-card__title {
+.section-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: var(--mf-weight-bold);
+  font-size: clamp(26px, 2.7vw, 34px);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   color: var(--mf-text-primary);
-  line-height: 1.35;
 }
 
-.diff-card__block {
-  font-size: var(--mf-font-xs);
-  line-height: 1.55;
-}
-
-.diff-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-}
-
-.diff-label--vs {
-  color: var(--mf-text-tertiary);
-}
-
-.diff-text--vs {
+.section-sub {
   margin: 0;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--mf-text-secondary);
 }
 
-.diff-label--pro {
-  color: var(--mf-primary);
+.diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 48px);
 }
 
-.diff-text--pro {
-  margin: 0;
-  color: var(--mf-text-primary);
+.diff-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: clamp(18px, 2.6vh, 26px) 0;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.diff-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--mf-text-tertiary);
+}
+
+.diff-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.diff-title {
+  font-size: 14.5px;
   font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
 }
 
-@media (max-width: 1024px) {
+.diff-desc {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--mf-text-secondary);
+}
+
+.diff-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-space-3);
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.diff-cta__text {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+}
+
+.diff-cta__btn {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 0;
+  font-size: var(--mf-font-sm);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-primary-text);
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.diff-cta__btn .el-icon {
+  transition: transform var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.diff-cta__btn:hover .el-icon {
+  transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
+  .diff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
   .diff-grid {
     grid-template-columns: 1fr;
   }

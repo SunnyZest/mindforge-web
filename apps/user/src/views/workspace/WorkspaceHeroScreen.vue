@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, MagicStick, TrendCharts } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, MagicStick, TrendCharts } from '@element-plus/icons-vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -11,6 +11,10 @@ import { useAuthStore } from '@/stores/auth'
 const props = defineProps<{
   aiStatus: AiEngineStatus | 'CHECKING'
   stats: {
+    resumeCount: number
+    appliedCount: number
+    interviewingCount: number
+    offerCount: number
     averageScore: number | null
     masteredCount: number
     upcomingScheduleCount: number
@@ -48,6 +52,31 @@ const AI_STATUS_META: Record<AiEngineStatus | 'CHECKING', { tone: string; label:
 
 const currentAiMeta = computed(() => AI_STATUS_META[props.aiStatus])
 
+/** 求职流程四步：数字全部来自首页已有统计，不新增请求 */
+const progressSteps = computed(() => [
+  { key: 'resume', label: '简历', count: props.stats.resumeCount, unit: '份' },
+  { key: 'apply', label: '投递', count: props.stats.appliedCount, unit: '个' },
+  { key: 'interview', label: '面试', count: props.stats.interviewingCount, unit: '个' },
+  { key: 'offer', label: 'Offer', count: props.stats.offerCount, unit: '个' },
+])
+
+/** 当前停在哪一步，用于高亮进度节点 */
+const progress = computed(() => {
+  const s = props.stats
+  if (s.offerCount > 0) return { index: 3, label: '已拿 Offer' }
+  if (s.interviewingCount > 0) return { index: 2, label: '正在面试' }
+  if (s.appliedCount > 0) return { index: 1, label: '正在投递' }
+  if (s.resumeCount > 0) return { index: 0, label: '准备投递' }
+  return { index: 0, label: '先准备简历' }
+})
+
+/** 首屏快捷指令：点了直接带着问题进求职助手 */
+const PROMPTS = [
+  { label: '优化我的简历', prompt: '帮我优化简历，重点提升项目经历的表达和量化结果。' },
+  { label: '模拟一场 Java 面试', prompt: '基于我的简历和 Java 后端岗位，模拟一场技术面试。' },
+  { label: '分析这个岗位 JD', prompt: '帮我分析一个岗位 JD 和我的简历匹配度，指出差距。' },
+]
+
 function onSummonAgent(prompt?: string): void {
   void router.push({
     path: '/chat',
@@ -62,15 +91,15 @@ function onSummonAgent(prompt?: string): void {
 <template>
   <header class="hero-screen">
     <div class="hero-screen__left">
-      <!-- 引擎状态胶囊 -->
-      <div v-reveal="{ delay: 0, duration: 700 }" class="hero-badge-row">
-        <div class="pulse-badge" :class="`pulse-badge--${currentAiMeta.tone}`">
-          <span class="pulse-dot" />
-          {{ currentAiMeta.label }}
-        </div>
+      <div
+        v-reveal="{ delay: 0, duration: 700 }"
+        class="hero-status"
+        :class="`hero-status--${currentAiMeta.tone}`"
+      >
+        <span class="hero-status__dot" />
+        {{ currentAiMeta.label }}
       </div>
 
-      <!-- 主标题区 -->
       <div v-reveal="{ delay: 120, duration: 750 }" class="hero-title-group">
         <h1 class="hero-title">
           <span class="mf-line-mask">
@@ -84,30 +113,70 @@ function onSummonAgent(prompt?: string): void {
         </p>
       </div>
 
-      <!-- 行动呼吁按钮组 -->
       <div v-reveal="{ delay: 220, duration: 750 }" class="hero-actions">
         <button type="button" class="btn-agent-summon" @click="onSummonAgent()">
           <el-icon class="btn-icon"><MagicStick /></el-icon>
           <span>唤起求职助手</span>
         </button>
 
-        <button type="button" class="btn-flow" @click="emit('navigate', 1)">
+        <button type="button" class="btn-flow" @click="emit('navigate', 2)">
           <span>查看求职全流程</span>
           <el-icon><ArrowRight /></el-icon>
         </button>
       </div>
 
-      <!-- 今日行动：直接占掉原来静态推荐气泡的位置 -->
-      <slot name="hero-actions" />
+      <div v-reveal="{ delay: 260, duration: 750 }" class="hero-prompts">
+        <span class="hero-prompts__label">试试这样问</span>
+        <button
+          v-for="item in PROMPTS"
+          :key="item.label"
+          type="button"
+          class="hero-prompt"
+          @click="onSummonAgent(item.prompt)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <div v-reveal="{ delay: 320, duration: 750 }" class="hero-today">
+        <slot name="hero-actions" />
+      </div>
     </div>
 
-    <!-- 右侧：备战实力数据 -->
     <div v-reveal="{ delay: 240, duration: 780, beam: true }" class="hero-screen__right">
       <div class="cockpit">
+        <div class="progress">
+          <div class="progress-head">
+            <span class="progress-title">求职进展</span>
+            <span class="progress-badge">{{ progress.label }}</span>
+          </div>
+
+          <div class="progress-track">
+            <div
+              v-for="(step, index) in progressSteps"
+              :key="step.key"
+              class="progress-step"
+              :class="{
+                'is-done': index < progress.index,
+                'is-current': index === progress.index,
+              }"
+            >
+              <div class="progress-node">
+                <span class="progress-dot" />
+                <span v-if="index < progressSteps.length - 1" class="progress-line" />
+              </div>
+              <span class="progress-label">{{ step.label }}</span>
+              <span class="progress-count">
+                {{ step.count }}<i>{{ step.unit }}</i>
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div class="cockpit-header">
           <div class="cockpit-title">
             <el-icon><TrendCharts /></el-icon>
-            <span>求职状态</span>
+            <span>面试准备</span>
           </div>
         </div>
 
@@ -147,8 +216,15 @@ function onSummonAgent(prompt?: string): void {
             <div class="cockpit-box__lbl">待攻克薄弱错题</div>
           </div>
         </div>
+
+        <p class="cockpit-note">数据来自你的简历、职位与面试记录</p>
       </div>
     </div>
+
+    <button type="button" class="hero-scroll-cue" @click="emit('navigate', 2)">
+      <span>向下 · 求职流程</span>
+      <el-icon><ArrowDown /></el-icon>
+    </button>
   </header>
 </template>
 
@@ -156,12 +232,10 @@ function onSummonAgent(prompt?: string): void {
 .hero-screen {
   position: relative;
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: var(--mf-space-8);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(48px, 6vw, 96px);
   align-items: center;
   width: 100%;
-  min-height: calc(100vh - 140px);
-  padding: 32px 0;
   box-sizing: border-box;
 }
 
@@ -170,7 +244,7 @@ function onSummonAgent(prompt?: string): void {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-5);
+  gap: clamp(20px, 2.4vh, 28px);
 }
 
 .hero-screen__right {
@@ -178,75 +252,51 @@ function onSummonAgent(prompt?: string): void {
   z-index: 1;
 }
 
-.hero-badge-row {
-  display: flex;
-  align-items: center;
-}
-
-.pulse-badge {
+.hero-status {
   display: inline-flex;
+  gap: 7px;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: var(--mf-radius-pill);
-  font-size: var(--mf-font-xs);
-  font-weight: var(--mf-weight-semibold);
-  letter-spacing: 0.02em;
+  font-size: 12.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-tertiary);
 }
 
-.pulse-badge--success {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.28);
+.hero-status__dot {
+  width: 6px;
+  height: 6px;
+  background-color: currentColor;
+  border-radius: 50%;
+}
+
+.hero-status--success {
   color: var(--mf-success-text);
 }
 
-.pulse-badge--warning {
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+.hero-status--warning {
   color: var(--mf-warning-text);
 }
 
-.pulse-badge--danger {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.28);
+.hero-status--danger {
   color: var(--mf-danger-text);
 }
 
-.pulse-badge--neutral {
-  background: var(--mf-bg-subtle);
-  border: 1px solid var(--mf-border-soft);
-  color: var(--mf-text-secondary);
-}
-
-.pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 0 currentColor;
-  animation: pulse-ring 2s infinite ease-out;
-}
-
-@keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 currentColor; }
-  70% { box-shadow: 0 0 0 8px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
+.hero-status--neutral {
+  color: var(--mf-text-tertiary);
 }
 
 .hero-title-group {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-3);
+  gap: var(--mf-space-4);
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(32px, 3.6vw, 46px);
+  font-size: clamp(36px, 4.4vw, 58px);
   font-weight: var(--mf-weight-bold);
-  letter-spacing: -0.025em;
-  line-height: 1.25;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
   color: var(--mf-text-primary);
-  padding-bottom: 4px;
 }
 
 .user-gradient {
@@ -259,73 +309,227 @@ function onSummonAgent(prompt?: string): void {
 
 .hero-subtitle {
   margin: 0;
-  font-size: var(--mf-font-md);
+  max-width: 540px;
+  font-size: 15.5px;
+  line-height: 1.75;
   color: var(--mf-text-secondary);
-  line-height: 1.6;
-  max-width: 580px;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--mf-space-6);
   align-items: center;
-  gap: var(--mf-space-3);
-  margin-top: 4px;
 }
 
 .btn-agent-summon {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px 26px;
-  border-radius: var(--mf-radius-md);
-  background: var(--mf-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%));
-  color: #fff;
-  font-size: var(--mf-font-base);
+  gap: 8px;
+  padding: 13px 24px;
+  font-size: 14px;
   font-weight: var(--mf-weight-semibold);
-  border: none;
+  color: #fff;
   cursor: pointer;
-  box-shadow: 0 8px 24px var(--mf-primary-glow);
-  transition: all var(--mf-duration-normal) var(--mf-ease-out);
+  background: var(--mf-primary);
+  border: none;
+  border-radius: 10px;
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    transform var(--mf-duration-fast) var(--mf-ease-out);
 }
 
 .btn-agent-summon:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px var(--mf-primary-glow);
+  background: var(--mf-primary-hover);
+  transform: translateY(-1px);
 }
 
 .btn-icon {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .btn-flow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 13px 22px;
-  border-radius: var(--mf-radius-md);
-  background: color-mix(in srgb, var(--mf-bg-surface) 55%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mf-border) 45%, transparent);
-  color: var(--mf-text-primary);
-  font-size: var(--mf-font-base);
+  gap: 5px;
+  padding: 0;
+  font-size: 14px;
   font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: all var(--mf-duration-fast) var(--mf-ease-out);
+  background: none;
+  border: none;
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
 .btn-flow:hover {
-  background: color-mix(in srgb, var(--mf-bg-surface) 75%, transparent);
-  border-color: var(--mf-border-strong);
-  transform: translateY(-2px);
+  color: var(--mf-primary-text);
 }
 
-/* 右侧实力数据：无容器，靠分隔线与字号建立层级 */
+/* 首屏快捷指令：让用户一眼看到 AI 能帮什么 */
+.hero-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.hero-prompts__label {
+  margin-right: 2px;
+  font-size: 11.5px;
+  color: var(--mf-text-tertiary);
+}
+
+.hero-prompt {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-pill);
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out),
+    color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.hero-prompt:hover {
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
+  border-color: color-mix(in srgb, var(--mf-primary) 25%, transparent);
+}
+
+.hero-today {
+  max-width: 520px;
+  padding-top: var(--mf-space-2);
+}
+
+/* 右侧实力数据：一列细线分隔，和首屏大标题形成主次 */
 .cockpit {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-4);
+  padding-left: clamp(0px, 2.4vw, 32px);
+  border-left: 1px solid var(--mf-border-soft);
+}
+
+/* 求职进展：四步进度 + 当前阶段 */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.progress-title {
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  letter-spacing: 0.06em;
+  color: var(--mf-text-tertiary);
+}
+
+.progress-badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
+  border-radius: var(--mf-radius-pill);
+}
+
+.progress-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.progress-node {
+  display: flex;
+  align-items: center;
+  height: 10px;
+}
+
+.progress-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--mf-bg-surface);
+  border: 1px solid var(--mf-border-strong);
+  border-radius: 50%;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.progress-line {
+  flex: 1;
+  height: 1px;
+  margin-left: 6px;
+  background: var(--mf-border-soft);
+}
+
+.progress-step.is-done .progress-dot {
+  background: var(--mf-primary);
+  border-color: var(--mf-primary);
+}
+
+.progress-step.is-done .progress-line {
+  background: var(--mf-primary);
+}
+
+.progress-step.is-current .progress-dot {
+  background: var(--mf-primary);
+  border-color: var(--mf-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mf-primary) 16%, transparent);
+}
+
+.progress-label {
+  font-size: 11.5px;
+  color: var(--mf-text-tertiary);
+}
+
+.progress-step.is-current .progress-label {
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-primary-text);
+}
+
+.progress-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 17px;
+  font-weight: var(--mf-weight-bold);
+  line-height: 1.1;
+  color: var(--mf-text-primary);
+}
+
+.progress-step:not(.is-current):not(.is-done) .progress-count {
+  color: var(--mf-text-tertiary);
+}
+
+.progress-step.is-current .progress-count {
+  color: var(--mf-primary-text);
+}
+
+.progress-count i {
+  margin-left: 2px;
+  font-family: inherit;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: var(--mf-weight-normal);
+  color: var(--mf-text-tertiary);
 }
 
 .cockpit-header {
@@ -337,7 +541,7 @@ function onSummonAgent(prompt?: string): void {
 .cockpit-title {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: var(--mf-font-xs);
   font-weight: var(--mf-weight-medium);
   letter-spacing: 0.06em;
@@ -347,13 +551,14 @@ function onSummonAgent(prompt?: string): void {
 .cockpit-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--mf-border-soft);
 }
 
 .cockpit-box {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 18px 0 18px 24px;
+  gap: 3px;
+  padding: clamp(12px, 1.8vh, 18px) 0 clamp(12px, 1.8vh, 18px) clamp(16px, 2vw, 24px);
   border-left: 1px solid var(--mf-border-soft);
 }
 
@@ -367,15 +572,15 @@ function onSummonAgent(prompt?: string): void {
 }
 
 .cockpit-box__val {
-  font-size: 32px;
+  font-size: clamp(28px, 2.7vw, 36px);
   font-weight: var(--mf-weight-bold);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .cockpit-box__unit {
   margin-left: 3px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: var(--mf-weight-normal);
   color: var(--mf-text-tertiary);
 }
@@ -385,16 +590,87 @@ function onSummonAgent(prompt?: string): void {
   color: var(--mf-text-secondary);
 }
 
-.text-primary { color: #3b82f6; }
-.text-emerald { color: #10b981; }
-.text-purple { color: #8b5cf6; }
-.text-rose { color: #f43f5e; }
+.cockpit-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+}
 
-@media (max-width: 1024px) {
+.text-primary {
+  color: #3b82f6;
+}
+.text-emerald {
+  color: #10b981;
+}
+.text-purple {
+  color: #8b5cf6;
+}
+.text-rose {
+  color: #f43f5e;
+}
+
+.hero-scroll-cue {
+  position: absolute;
+  bottom: -32px;
+  left: 0;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-tertiary);
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.hero-scroll-cue:hover {
+  color: var(--mf-primary-text);
+}
+
+.hero-scroll-cue .el-icon {
+  animation: hero-cue-bounce 2.2s ease-in-out infinite;
+}
+
+@keyframes hero-cue-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-screen {
+    gap: 40px;
+  }
+
+  .cockpit {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
+@media (max-width: 760px) {
   .hero-screen {
     grid-template-columns: 1fr;
     gap: var(--mf-space-6);
-    padding: 32px 0 16px;
+  }
+
+  .hero-screen__left {
+    gap: var(--mf-space-5);
+  }
+
+  .hero-title {
+    font-size: clamp(32px, 8.4vw, 42px);
+  }
+
+  .hero-scroll-cue {
+    display: none;
   }
 }
 </style>

@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 
-import type { AiEngineStatus, GrowthTrendPointVO } from '@mindforge/shared'
+import type {
+  AiEngineStatus,
+  GrowthTrendPointVO,
+  JobApplicationStage,
+  JobKanbanCardVO,
+} from '@mindforge/shared'
 
 import { growthApi } from '@/api/growth'
 import { interviewApi } from '@/api/interview'
@@ -12,6 +17,7 @@ import { useAuthStore } from '@/stores/auth'
 
 import WorkspaceDifferentiatorScreen from './workspace/WorkspaceDifferentiatorScreen.vue'
 import WorkspaceHeroScreen from './workspace/WorkspaceHeroScreen.vue'
+import WorkspaceJobsScreen from './workspace/WorkspaceJobsScreen.vue'
 import WorkspacePipelineScreen from './workspace/WorkspacePipelineScreen.vue'
 import WorkspaceRadarScreen from './workspace/WorkspaceRadarScreen.vue'
 import WorkspaceScreenIndicator from './workspace/WorkspaceScreenIndicator.vue'
@@ -48,14 +54,48 @@ const growth = reactive({
   weakCount: 0,
 })
 
-/* ========== 5 核心业务板块定义与指示器状态控制 ========== */
+/* ========== 正在推进的职位 ========== */
+
+const jobCards = ref<JobKanbanCardVO[]>([])
+
+/** 阶段越靠后优先级越高，用于没有下一步时间时排序 */
+const STAGE_PRIORITY: Record<JobApplicationStage, number> = {
+  OFFER: 8,
+  HR: 7,
+  INTERVIEW_2: 6,
+  INTERVIEW_1: 5,
+  SCREENING: 4,
+  APPLIED: 3,
+  WISHLIST: 2,
+  REJECTED: 1,
+}
+
+const recentJobs = computed(() => {
+  return jobCards.value
+    .filter((job) => job.applicationStage !== 'REJECTED')
+    .sort((a, b) => {
+      const aNext = a.nextActionAt ? new Date(a.nextActionAt).getTime() : Number.POSITIVE_INFINITY
+      const bNext = b.nextActionAt ? new Date(b.nextActionAt).getTime() : Number.POSITIVE_INFINITY
+      if (aNext !== bNext) return aNext - bNext
+      return STAGE_PRIORITY[b.applicationStage] - STAGE_PRIORITY[a.applicationStage]
+    })
+    .slice(0, 3)
+})
+
+/** 正在推进的职位总数（不含已归档） */
+const activeJobCount = computed(
+  () => jobCards.value.filter((job) => job.applicationStage !== 'REJECTED').length,
+)
+
+/* ========== 6 个核心业务板块定义与指示器状态控制 ========== */
 
 const SCREENS = [
-  { id: 'section-hero', label: '求职总览', tag: '01' },
-  { id: 'section-pipeline', label: '求职全流程', tag: '02' },
-  { id: 'section-radar', label: '求职数据', tag: '03' },
-  { id: 'section-toolkit', label: '常用工具', tag: '04' },
-  { id: 'section-diff', label: '平台核心优势', tag: '05' },
+  { id: 'section-hero', label: '求职总览' },
+  { id: 'section-jobs', label: '正在推进' },
+  { id: 'section-pipeline', label: '求职全流程' },
+  { id: 'section-radar', label: '求职数据' },
+  { id: 'section-toolkit', label: '常用工具' },
+  { id: 'section-diff', label: '平台优势' },
 ]
 
 const activeScreen = ref(0)
@@ -101,12 +141,13 @@ onMounted(async () => {
           })
         : Promise.resolve(),
       auth.can('app:job:read')
-        ? jobApi.kanbanStats().then((r) => {
+        ? Promise.all([jobApi.kanbanStats(), jobApi.kanban()]).then(([r, columns]) => {
             stats.totalTracked = r.totalTracked
             stats.appliedCount = r.appliedCount
             stats.interviewingCount = r.interviewingCount
             stats.offerCount = r.offerCount
             stats.upcomingScheduleCount = r.upcomingScheduleCount
+            jobCards.value = columns.flatMap((column) => column.cards)
           })
         : Promise.resolve(),
       auth.can('app:interview:read')
@@ -152,12 +193,9 @@ onUnmounted(() => {
 
 <template>
   <div class="workspace-page">
-    <!-- 全屏边缘环境极光与全局科技网格 (全视口铺满，彻底消除左右边缘空白无色) -->
+    <!-- 顶部一层极淡冷光与少量网格，其余区域保持干净底色 -->
     <div class="ws-edge-backdrop" aria-hidden="true">
       <div class="ws-edge-aura ws-edge-aura--top" />
-      <div class="ws-edge-aura ws-edge-aura--left" />
-      <div class="ws-edge-aura ws-edge-aura--right" />
-      <div class="ws-edge-aura ws-edge-aura--bottom" />
       <div class="ws-edge-grid" />
     </div>
 
@@ -168,60 +206,43 @@ onUnmounted(() => {
       @select="scrollToScreen"
     />
 
-    <!-- 官网级流式排版主容器：拉大板块间距，呈现每页一个组件的恢弘舞台感 -->
+    <!-- 首屏整屏，后面按内容自然滚动 -->
     <main class="ws-container">
       <!-- Section 0: 智能指挥舱 -->
-      <section
-        id="workspace-section-0"
-        class="ws-section"
-      >
-        <WorkspaceHeroScreen
-          :ai-status="aiStatus"
-          :stats="stats"
-          @navigate="scrollToScreen"
-        >
+      <section id="workspace-section-0" class="ws-section">
+        <WorkspaceHeroScreen :ai-status="aiStatus" :stats="stats" @navigate="scrollToScreen">
           <template #hero-actions>
             <WorkspaceTodayActions :stats="stats" :loading="statsLoading" />
           </template>
         </WorkspaceHeroScreen>
       </section>
 
-      <!-- Section 1: 求职全流程演示 -->
-      <section
-        id="workspace-section-1"
-        class="ws-section"
-      >
-        <WorkspacePipelineScreen
-          :stats="stats"
+      <!-- Section 1: 正在推进的职位 -->
+      <section id="workspace-section-1" class="ws-section">
+        <WorkspaceJobsScreen
+          :jobs="recentJobs"
+          :total="activeJobCount"
+          :loading="statsLoading"
         />
       </section>
 
-      <!-- Section 2: 全景战况雷达 -->
-      <section
-        id="workspace-section-2"
-        class="ws-section"
-      >
-        <WorkspaceRadarScreen
-          :stats="stats"
-          :growth="growth"
-        />
+      <!-- Section 2: 求职全流程演示 -->
+      <section id="workspace-section-2" class="ws-section">
+        <WorkspacePipelineScreen :stats="stats" />
       </section>
 
-      <!-- Section 3: 常用工具快捷入口 -->
-      <section
-        id="workspace-section-3"
-        class="ws-section"
-      >
-        <WorkspaceToolkitScreen
-          @navigate="scrollToScreen"
-        />
+      <!-- Section 3: 全景战况雷达 -->
+      <section id="workspace-section-3" class="ws-section">
+        <WorkspaceRadarScreen :stats="stats" :growth="growth" />
       </section>
 
-      <!-- Section 4: 平台优势与差异化背书 -->
-      <section
-        id="workspace-section-4"
-        class="ws-section"
-      >
+      <!-- Section 4: 常用工具快捷入口 -->
+      <section id="workspace-section-4" class="ws-section">
+        <WorkspaceToolkitScreen />
+      </section>
+
+      <!-- Section 5: 平台优势与差异化背书 -->
+      <section id="workspace-section-5" class="ws-section">
         <WorkspaceDifferentiatorScreen />
       </section>
     </main>
@@ -236,7 +257,7 @@ onUnmounted(() => {
   overflow-x: hidden;
 }
 
-/* 全屏边缘环境极光与全局科技网格 */
+/* 背景层：顶部冷光 + 首屏微网格 */
 .ws-edge-backdrop {
   position: absolute;
   inset: 0;
@@ -245,133 +266,89 @@ onUnmounted(() => {
   z-index: 0;
 }
 
-/* 顶部穹顶极光：横跨整屏全宽 */
+/* 顶部冷光：只覆盖首屏，作为全页唯一的环境色 */
 .ws-edge-aura--top {
   position: absolute;
-  top: -120px;
+  top: -160px;
   left: 50%;
+  width: 120vw;
+  height: 460px;
+  background: radial-gradient(
+    ellipse 58% 62% at 50% 30%,
+    color-mix(in srgb, var(--mf-primary) 10%, transparent) 0%,
+    rgba(139, 92, 246, 0.05) 45%,
+    transparent 72%
+  );
+  filter: blur(52px);
   transform: translateX(-50%);
-  width: 140vw;
-  height: 520px;
-  background: radial-gradient(
-    ellipse 85% 65% at 50% 20%,
-    color-mix(in srgb, var(--mf-primary) 22%, transparent) 0%,
-    rgba(139, 92, 246, 0.16) 42%,
-    transparent 75%
-  );
-  filter: blur(40px);
 }
 
-/* 左侧边缘环境光晕（彻底浸润左边空白边缘，消除色差） */
-.ws-edge-aura--left {
-  position: absolute;
-  top: 6%;
-  left: -12vw;
-  width: 48vw;
-  height: 90vh;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(96, 165, 250, 0.22) 0%,
-    rgba(139, 92, 246, 0.12) 48%,
-    transparent 72%
-  );
-  filter: blur(80px);
-}
-
-/* 右侧边缘环境光晕（彻底浸润右边空白边缘，消除色差） */
-.ws-edge-aura--right {
-  position: absolute;
-  top: 18%;
-  right: -12vw;
-  width: 50vw;
-  height: 95vh;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(167, 139, 250, 0.22) 0%,
-    rgba(59, 130, 246, 0.12) 48%,
-    transparent 72%
-  );
-  filter: blur(80px);
-}
-
-/* 下半部分环境光晕 */
-.ws-edge-aura--bottom {
-  position: absolute;
-  bottom: 8%;
-  left: 10%;
-  width: 60vw;
-  height: 70vh;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(16, 185, 129, 0.14) 0%,
-    rgba(6, 182, 212, 0.10) 45%,
-    transparent 70%
-  );
-  filter: blur(85px);
-}
-
-/* 全宽透视微网格：从左至右完全铺满屏幕边缘 */
+/* 首屏微网格：只铺第一屏，边缘淡出，不再贯穿整页 */
 .ws-edge-grid {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100vh;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--mf-border) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--mf-border) 45%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse 95% 85% at 50% 15%, #000 25%, transparent 88%);
-  -webkit-mask-image: radial-gradient(ellipse 95% 85% at 50% 15%, #000 25%, transparent 88%);
-  opacity: 0.65;
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--mf-border) 38%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--mf-border) 38%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 88% 72% at 50% 8%, #000 18%, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse 88% 72% at 50% 8%, #000 18%, transparent 82%);
+  opacity: 0.38;
 }
 
-/* 官网级流式排版主容器：拉大板块间距，呈现每页一个组件的恢弘舞台感 */
+/* 首屏整屏，后面自然滚动：模块之间用固定间距衔接 */
 .ws-container {
   position: relative;
   z-index: 10;
-  max-width: 1260px;
-  margin: 0 auto;
-  padding: 32px var(--mf-space-6) 120px;
   display: flex;
   flex-direction: column;
-  gap: 130px; /* 大幅调大模块间距，赋予每屏从容呼吸空间 */
+  gap: clamp(72px, 9vh, 120px);
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 clamp(24px, 4.4vw, 56px) clamp(72px, 9vh, 120px);
 }
 
-/* 业务板块与平滑锚点：每屏独立舞台感 */
+/* 除首屏外，模块按内容高度自然排布 */
 .ws-section {
   position: relative;
-  width: 100%;
-  min-height: calc(100vh - 120px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  scroll-margin-top: 36px;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
-/* 无障碍与屏幕降级响应 */
-@media (prefers-reduced-motion: reduce) {
-  .ws-section {
-    scroll-behavior: auto;
-  }
+/* 首屏保留整屏冲击力：内容垂直居中，占满视口 */
+.ws-section:first-child {
+  justify-content: center;
+  min-height: calc(100vh - var(--mf-bar-height, 60px));
+  min-height: calc(100dvh - var(--mf-bar-height, 60px));
 }
 
 @media (max-width: 1024px) {
   .ws-container {
-    padding: 24px var(--mf-space-5) 80px;
-    gap: 80px;
-  }
-  .ws-section {
-    min-height: auto;
+    gap: 72px;
+    padding: 0 var(--mf-space-5) 72px;
   }
 }
 
 @media (max-width: 640px) {
   .ws-container {
-    padding: 16px var(--mf-space-4) 60px;
-    gap: 60px;
+    gap: 56px;
+    padding: 0 var(--mf-space-4) 56px;
   }
 }
 </style>

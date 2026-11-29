@@ -202,14 +202,14 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
-    <header v-reveal="{ duration: 480 }" class="page__head">
+  <div class="mf-list-page">
+    <header v-reveal="{ duration: 480 }" class="mf-page-head">
       <div>
-        <h1 class="page__title">我的简历</h1>
-        <p class="page__sub">管理和优化你的求职简历</p>
+        <h1 class="mf-page-title">我的简历</h1>
+        <p class="mf-page-sub">管理和优化你的求职简历</p>
       </div>
 
-      <div class="page__actions">
+      <div class="mf-page-actions">
         <!--
           自动刷新指示。只在有简历解析中时才亮 —— 没在解析的时候刷也是白刷。
           复用和管理端文档列表同一套逻辑（composables/useAutoRefresh.ts）。
@@ -238,66 +238,81 @@ onMounted(load)
       </div>
     </header>
 
-    <div v-loading="loading" class="list">
-      <article
-        v-for="(r, idx) in rows"
-        :key="r.id"
-        v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
-        class="row"
-      >
-        <el-icon class="row__icon"><Document /></el-icon>
-        <div class="row__main">
-          <div class="row__title">
-            <button type="button" class="row__name" @click="onOptimize(r)">
-              {{ r.name }}
-            </button>
-            <span class="tag" :class="`tag--${STATUS_TONE[r.parseStatus]}`">
-              {{ STATUS_TEXT[r.parseStatus] ?? r.parseStatus }}
+    <section v-if="!empty" class="mf-section">
+      <header class="mf-section__head">
+        <span class="mf-section__title">
+          全部简历
+          <span class="mf-section__count">{{ total }} 份</span>
+        </span>
+      </header>
+
+      <div v-loading="loading" class="mf-list">
+        <article
+          v-for="(r, idx) in rows"
+          :key="r.id"
+          v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+          class="mf-row"
+        >
+          <el-icon class="mf-row__icon"><Document /></el-icon>
+          <div class="mf-row__main">
+            <div class="mf-row__title">
+              <button type="button" class="mf-row__name" @click="onOptimize(r)">
+                {{ r.name }}
+              </button>
+              <span class="mf-tag" :class="`mf-tag--${STATUS_TONE[r.parseStatus]}`">
+                {{ STATUS_TEXT[r.parseStatus] ?? r.parseStatus }}
+              </span>
+            </div>
+            <span class="mf-row__meta">
+              {{ r.targetPosition || '未填目标职位' }} · {{ formatBytes(r.fileSize) }} · 上传于
+              {{ formatDateTime(r.createdAt) }}
             </span>
           </div>
-          <span class="row__meta">
-            {{ r.targetPosition || '未填目标职位' }} · {{ formatBytes(r.fileSize) }} · 上传于
-            {{ formatDateTime(r.createdAt) }}
-          </span>
-        </div>
 
-        <div class="row__actions">
-          <!--
+          <div class="mf-row__actions resume-actions">
+            <!--
             解析按钮的文案随状态变：
               没解析过 → 「解析」
               解析失败 → 「重试解析」
               解析中   → 「解析中…」并禁用（同步接口要跑几十秒，再点只会撞 409）
               已解析   → 走「重新解析」
           -->
-          <el-button
-            v-if="r.parseStatus !== 'SUCCESS'"
-            size="small"
-            link
-            :icon="Refresh"
-            :disabled="r.parseStatus === 'PARSING'"
-            @click="onParse(r)"
-          >
-            {{ parseButtonText(r.parseStatus) }}
-          </el-button>
-          <el-button v-else size="small" link :icon="Refresh" @click="onParse(r)">重新解析</el-button>
+            <el-button
+              v-if="r.parseStatus !== 'SUCCESS'"
+              size="small"
+              link
+              :icon="Refresh"
+              :disabled="r.parseStatus === 'PARSING'"
+              @click="onParse(r)"
+            >
+              {{ parseButtonText(r.parseStatus) }}
+            </el-button>
+            <el-button v-else size="small" link :icon="Refresh" @click="onParse(r)"
+              >重新解析</el-button
+            >
 
-          <el-button
-            size="small"
-            type="primary"
-            :icon="MagicStick"
-            :disabled="r.parseStatus !== 'SUCCESS'"
-            :title="r.parseStatus !== 'SUCCESS' ? '要先解析才能做 AI 优化' : ''"
-            @click="onOptimize(r)"
-          >
-            AI 优化
-          </el-button>
+            <el-button
+              size="small"
+              link
+              type="primary"
+              class="resume-actions__primary"
+              :icon="MagicStick"
+              :disabled="r.parseStatus !== 'SUCCESS'"
+              :title="r.parseStatus !== 'SUCCESS' ? '要先解析才能做 AI 优化' : ''"
+              @click="onOptimize(r)"
+            >
+              AI 优化
+            </el-button>
 
-          <el-button size="small" link type="danger" :icon="Delete" @click="onRemove(r)">
-            删除
-          </el-button>
-        </div>
-      </article>
-    </div>
+            <span class="resume-actions__divider" aria-hidden="true" />
+
+            <el-button size="small" link type="danger" :icon="Delete" @click="onRemove(r)">
+              删除
+            </el-button>
+          </div>
+        </article>
+      </div>
+    </section>
 
     <el-empty v-if="empty" description="还没有简历">
       <div class="empty__actions">
@@ -322,45 +337,9 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mf-space-6);
-  max-width: 1240px;
-  margin: 0 auto;
-}
-
 .empty__actions {
   display: flex;
   gap: var(--mf-space-2);
-}
-
-.page__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.page__title {
-  margin: 0 0 var(--mf-space-1);
-  font-size: var(--mf-font-xl);
-  font-weight: var(--mf-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.page__sub {
-  margin: 0;
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  line-height: 1.6;
-}
-
-.page__actions {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: center;
 }
 
 /* 原生文件选择器藏起来 —— 点击由「上传简历」按钮转发 */
@@ -405,129 +384,44 @@ onMounted(load)
   }
 }
 
-/* ---------- 简历列表：平铺行 ---------- */
-.list {
-  display: flex;
-  flex-direction: column;
-  min-height: 120px;
-  border-top: 1px solid var(--mf-border-soft);
+/* ---------- 简历行操作：一个主操作 + 次级操作 ---------- */
+.resume-actions {
+  gap: 4px;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-4);
-  padding: 16px 8px;
-  border-bottom: 1px solid var(--mf-border-soft);
-  transition: background-color 0.16s ease;
+.resume-actions :deep(.el-button) {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  border-radius: var(--mf-radius-sm);
 }
 
-.row:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+.resume-actions :deep(.el-button.is-link:hover) {
+  background-color: color-mix(in srgb, var(--mf-text-primary) 5%, transparent);
 }
 
-.row__icon {
-  flex: none;
-  font-size: 18px;
-  color: var(--mf-primary);
+.resume-actions :deep(.resume-actions__primary) {
+  color: var(--mf-primary-text);
+  background-color: var(--mf-primary-subtle);
 }
 
-.row__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+.resume-actions :deep(.resume-actions__primary:hover) {
+  background-color: color-mix(in srgb, var(--mf-primary) 18%, transparent);
 }
 
-.row__title {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-2);
-  min-width: 0;
-}
-
-/* 名字做成按钮而不是链接：它触发的是跳转，但语义上是「打开这一份」，
-   而且用 button 能天然拿到键盘可达性 */
-.row__name {
-  padding: 0;
-  font-size: var(--mf-font-md);
-  font-weight: var(--mf-weight-medium);
-  color: var(--mf-text-primary);
-  text-align: left;
-  cursor: pointer;
-  background: none;
-  border: none;
-}
-
-.row__name:hover {
-  color: var(--mf-primary);
-}
-
-.row__name:focus-visible {
-  outline: 2px solid var(--mf-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.row__meta {
-  font-size: var(--mf-font-xs);
+.resume-actions :deep(.resume-actions__primary.is-disabled) {
   color: var(--mf-text-tertiary);
-}
-
-.row__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-}
-
-.row__actions :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
-
-@media (max-width: 720px) {
-  .row {
-    flex-wrap: wrap;
-  }
-
-  .row__actions {
-    width: 100%;
-    padding-left: 34px;
-  }
-}
-
-/* ---------- 状态标签 ---------- */
-.tag {
-  flex: none;
-  padding: 2px 10px;
-  font-size: 11.5px;
-  font-weight: var(--mf-weight-medium);
-  line-height: 1.4;
-  white-space: nowrap;
-  border-radius: var(--mf-radius-pill);
-}
-
-.tag--neutral {
-  color: var(--mf-text-secondary);
   background-color: var(--mf-bg-subtle);
 }
 
-.tag--warning {
-  color: var(--mf-warning-text);
-  background-color: var(--mf-warning-subtle);
+.resume-actions__divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background-color: var(--mf-border-soft);
 }
 
-.tag--success {
-  color: var(--mf-success-text);
-  background-color: var(--mf-success-subtle);
-}
-
-.tag--danger {
-  color: var(--mf-danger-text);
-  background-color: var(--mf-danger-subtle);
-}
-
+/* ---------- 简历列表 ---------- */
 .page__pager {
   justify-content: flex-end;
 }

@@ -1,137 +1,138 @@
 <script setup lang="ts">
 import { ArrowRight, Briefcase, Document, Microphone } from '@element-plus/icons-vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-defineProps<{
+const props = defineProps<{
   stats: {
     resumeCount: number
+    totalTracked: number
     appliedCount: number
+    interviewingCount: number
+    offerCount: number
+    upcomingScheduleCount: number
     weakCount: number
+    averageScore: number | null
   }
 }>()
 
 const router = useRouter()
+
+/** 当前最该推进的一步：没简历先补简历，没投递先投递，其余默认练面试 */
+const primaryStage = computed<'resume' | 'job' | 'interview'>(() => {
+  if (props.stats.resumeCount === 0) return 'resume'
+  if (props.stats.totalTracked === 0 || props.stats.appliedCount === 0) return 'job'
+  return 'interview'
+})
 </script>
 
 <template>
   <div class="pipeline-screen">
-    <!-- 屏头 -->
-    <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
-      <div>
-        <div class="screen-tag">01 · 求职全流程</div>
-        <h2 class="screen-title">求职全流程演示</h2>
-        <p class="screen-desc">
-          简历、职位、面试，一步步推进
-        </p>
-      </div>
-    </div>
+    <header class="section-head">
+      <h2 class="section-title">从简历到 Offer，一条线走完</h2>
+      <p class="section-sub">每一步的数字都来自你真实的简历、职位和面试记录，不用另外维护。</p>
+    </header>
 
-    <!-- 3 关卡卡片网格 -->
     <div class="pipeline-grid">
-      <!-- 关卡 01: 简历 -->
       <div
-        v-reveal="{ delay: 80, beam: true }"
-        class="pipeline-card card-blue"
+        class="pipeline-step"
+        :class="{ 'pipeline-step--primary': primaryStage === 'resume' }"
         @click="router.push('/resumes')"
       >
-        <div class="card-content">
-          <div class="step-badge">STAGE 01 · 打好基础</div>
-          <div class="step-icon">
-            <el-icon><Document /></el-icon>
-          </div>
-          <h3 class="card-heading">简历中心 & AI 精修</h3>
-          <p class="card-summary">
-            读懂 PDF / Word 简历，AI 逐段给出改写建议，支持导出 A4 排版的求职简历
-          </p>
-
-          <!-- 拟真微预览组件填充 -->
-          <div class="mini-panel">
-            <div class="mini-row">
-              <span class="mini-label">核心求职简历</span>
-              <span v-if="stats.resumeCount > 0" class="mini-badge text-emerald">
-                已解析就绪 ({{ stats.resumeCount }} 份)
-              </span>
-              <span v-else class="mini-badge text-emerald">暂无简历，点击上传</span>
-            </div>
-          </div>
+        <div class="step-top">
+          <span class="step-label">01 / 简历</span>
+          <span v-if="primaryStage === 'resume'" class="step-flag">当前推进</span>
+          <el-icon class="step-icon"><Document /></el-icon>
         </div>
 
-        <div class="card-footer">
-          <span>进入简历精修</span>
-          <el-icon class="footer-arrow"><ArrowRight /></el-icon>
+        <div class="step-main">
+          <div class="step-value">
+            {{ props.stats.resumeCount }}
+            <span>份</span>
+          </div>
+          <p class="step-desc">上传、解析与 AI 精修</p>
         </div>
+
+        <ul class="step-points">
+          <li>上传解析</li>
+          <li>AI 精修</li>
+          <li>PDF 导出</li>
+        </ul>
+
+        <span class="step-link">
+          进入简历
+          <el-icon><ArrowRight /></el-icon>
+        </span>
       </div>
 
-      <!-- 关卡 02: 职位看板 -->
       <div
-        v-reveal="{ delay: 200, beam: true }"
-        class="pipeline-card card-purple"
+        class="pipeline-step"
+        :class="{ 'pipeline-step--primary': primaryStage === 'job' }"
         @click="router.push('/jobs?view=kanban')"
       >
-        <div class="card-content">
-          <div class="step-badge">STAGE 02 · 需求拆解</div>
-          <div class="step-icon">
-            <el-icon><Briefcase /></el-icon>
-          </div>
-          <h3 class="card-heading">目标职位 & 投递看板</h3>
-          <p class="card-summary">
-            一键录入职位描述，自动提炼考察重点，8 个阶段的投递看板与日程管理
-          </p>
-
-          <!-- 拟真微预览组件填充 -->
-          <div class="mini-panel">
-            <div class="mini-row">
-              <span class="mini-label">重点追踪职位</span>
-              <span v-if="stats.appliedCount > 0" class="mini-badge text-purple">
-                推进中 ({{ stats.appliedCount }} 个)
-              </span>
-              <span v-else class="mini-badge text-purple">暂无进行中的投递</span>
-            </div>
-          </div>
+        <div class="step-top">
+          <span class="step-label">02 / 投递</span>
+          <span v-if="primaryStage === 'job'" class="step-flag">当前推进</span>
+          <el-icon class="step-icon"><Briefcase /></el-icon>
         </div>
 
-        <div class="card-footer">
-          <span>进入投递看板</span>
-          <el-icon class="footer-arrow"><ArrowRight /></el-icon>
+        <div class="step-main">
+          <div class="step-value">
+            {{ props.stats.appliedCount }}
+            <span>个投递中</span>
+          </div>
+          <p class="step-desc">职位分析、跟进与日程</p>
         </div>
+
+        <ul class="step-points">
+          <li>职位分析</li>
+          <li>看板跟进</li>
+          <li>日程提醒</li>
+        </ul>
+
+        <p class="step-meta">
+          共 {{ props.stats.totalTracked }} 个追踪职位 · {{ props.stats.upcomingScheduleCount }} 场面试安排
+        </p>
+
+        <span class="step-link">
+          进入看板
+          <el-icon><ArrowRight /></el-icon>
+        </span>
       </div>
 
-      <!-- 关卡 03: 实战演练 -->
       <div
-        v-reveal="{ delay: 320, beam: true }"
-        class="pipeline-card card-amber"
+        class="pipeline-step"
+        :class="{ 'pipeline-step--primary': primaryStage === 'interview' }"
         @click="router.push('/interviews')"
       >
-        <div class="card-content">
-          <div class="step-badge">STAGE 03 · 实战演练</div>
-          <div class="step-icon">
-            <el-icon><Microphone /></el-icon>
-          </div>
-          <h3 class="card-heading">模拟面试 & 错题复盘</h3>
-          <p class="card-summary">
-            结合简历与目标岗位针对性出题，多轮追问还原真实面试，错题自动归集逐题攻克
-          </p>
-
-          <!-- 拟真微预览组件填充 -->
-          <div class="mini-panel">
-            <div class="mini-row">
-              <span class="mini-label">专属面试题</span>
-              <span class="mini-badge text-amber">层层深入追问</span>
-            </div>
-            <div class="mini-row">
-              <span class="mini-label">待攻克薄弱项</span>
-              <span v-if="stats.weakCount > 0" class="mini-hint text-rose">
-                错题本 {{ stats.weakCount }} 题待重练
-              </span>
-              <span v-else class="mini-hint text-rose">暂无待重练错题</span>
-            </div>
-          </div>
+        <div class="step-top">
+          <span class="step-label">03 / 面试</span>
+          <span v-if="primaryStage === 'interview'" class="step-flag">当前推进</span>
+          <el-icon class="step-icon"><Microphone /></el-icon>
         </div>
 
-        <div class="card-footer">
-          <span>进入模拟面试</span>
-          <el-icon class="footer-arrow"><ArrowRight /></el-icon>
+        <div class="step-main">
+          <div class="step-value">
+            {{ props.stats.weakCount }}
+            <span>道错题待重练</span>
+          </div>
+          <p class="step-desc">模拟面试、报告与复盘</p>
         </div>
+
+        <ul class="step-points">
+          <li>模拟面试</li>
+          <li>错题重练</li>
+          <li>复盘报告</li>
+        </ul>
+
+        <p class="step-meta">
+          模拟面试均分 {{ props.stats.averageScore ?? '—' }}
+        </p>
+
+        <span class="step-link">
+          进入面试
+          <el-icon><ArrowRight /></el-icon>
+        </span>
       </div>
     </div>
   </div>
@@ -144,162 +145,198 @@ const router = useRouter()
   width: 100%;
 }
 
-.screen-meta {
+.section-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: var(--mf-space-6);
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: clamp(28px, 4.4vh, 48px);
 }
 
-.screen-tag {
-  display: inline-flex;
-  align-items: center;
-  color: var(--mf-primary);
-  font-size: 11px;
-  font-weight: var(--mf-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.screen-title {
-  margin: 0 0 4px;
-  font-size: clamp(24px, 2.8vw, 32px);
-  font-weight: var(--mf-weight-bold);
-  letter-spacing: -0.02em;
+.section-title {
+  margin: 0;
+  font-size: clamp(26px, 2.7vw, 34px);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   color: var(--mf-text-primary);
 }
 
-.screen-desc {
+.section-sub {
   margin: 0;
-  font-size: var(--mf-font-sm);
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--mf-text-secondary);
 }
 
-/* 3 个阶段：无卡片容器，用分隔线和留白分组 */
 .pipeline-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0 var(--mf-space-8);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: stretch;
 }
 
-.pipeline-card {
-  position: relative;
+/* 三段流程：主推进步骤 6 列，其余各 3 列 */
+.pipeline-step {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 360px;
-  padding: var(--mf-space-5) 0;
-  border-top: 1px solid var(--mf-border-soft);
+  gap: 14px;
+  grid-column: span 3;
+  min-height: clamp(260px, 34vh, 330px);
+  padding: 22px 24px 4px 0;
   cursor: pointer;
+  border-top: 1px solid var(--mf-border-soft);
 }
 
-.pipeline-card:hover .card-heading,
-.pipeline-card:hover .card-footer {
-  color: var(--mf-primary);
+.pipeline-step--primary {
+  grid-column: span 6;
+  padding-right: clamp(32px, 4vw, 64px);
+  border-top: 2px solid var(--mf-primary);
 }
 
-.step-badge {
+.pipeline-step + .pipeline-step {
+  padding-left: clamp(20px, 2.2vw, 28px);
+  border-left: 1px solid var(--mf-border-soft);
+}
+
+.step-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.step-label {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-  color: var(--mf-text-tertiary);
-  margin-bottom: var(--mf-space-3);
+  font-weight: var(--mf-weight-medium);
   letter-spacing: 0.04em;
+  color: var(--mf-text-tertiary);
+}
+
+.step-flag {
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
+  border-radius: var(--mf-radius-pill);
 }
 
 .step-icon {
-  display: flex;
-  align-items: center;
-  margin-bottom: var(--mf-space-4);
-  font-size: 22px;
+  margin-left: 2px;
+  font-size: 18px;
+  color: var(--mf-text-tertiary);
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
-.card-blue .step-icon { color: #3b82f6; }
-.card-purple .step-icon { color: #8b5cf6; }
-.card-amber .step-icon { color: #f59e0b; }
-
-.card-heading {
-  margin: 0 0 8px;
-  font-size: 19px;
-  font-weight: var(--mf-weight-bold);
-  color: var(--mf-text-primary);
+.pipeline-step:hover .step-icon,
+.pipeline-step:hover .step-link {
+  color: var(--mf-primary-text);
 }
 
-.card-summary {
-  margin: 0 0 var(--mf-space-5);
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-secondary);
-  line-height: 1.6;
-}
-
-/* 阶段数据：平铺两行，用细分隔线 */
-.mini-panel {
+.step-main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: var(--mf-space-4);
-  padding: 10px 0;
-  border-top: 1px solid var(--mf-border-soft);
-  border-bottom: 1px solid var(--mf-border-soft);
+  gap: 4px;
 }
 
-.mini-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.mini-label {
-  color: var(--mf-text-primary);
-  font-weight: var(--mf-weight-medium);
-}
-
-.mini-badge {
-  font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-}
-
-.mini-hint {
-  font-size: 11px;
-  color: var(--mf-text-tertiary);
+.step-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-.card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: var(--mf-space-4);
-  border-top: 1px solid var(--mf-border-soft);
-  font-size: var(--mf-font-sm);
-  font-weight: var(--mf-weight-semibold);
+  font-size: clamp(32px, 3vw, 38px);
+  font-weight: var(--mf-weight-bold);
+  line-height: 1.05;
   color: var(--mf-text-primary);
-  transition: color var(--mf-duration-fast) ease;
 }
 
-.footer-arrow {
-  transition: transform var(--mf-duration-fast) var(--mf-ease-spring);
+.pipeline-step--primary .step-value {
+  font-size: clamp(48px, 5vw, 60px);
 }
 
-.pipeline-card:hover .footer-arrow {
-  transform: translateX(4px);
+.step-value span {
+  margin-left: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--mf-weight-normal);
+  color: var(--mf-text-tertiary);
 }
 
-.text-emerald { color: #10b981; }
-.text-purple { color: #8b5cf6; }
-.text-amber { color: #f59e0b; }
-.text-rose { color: #f43f5e; }
+.step-desc {
+  margin: 0;
+  font-size: var(--mf-font-xs);
+  line-height: 1.5;
+  color: var(--mf-text-secondary);
+}
 
-@media (max-width: 1024px) {
+.step-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-points li {
+  font-size: 12.5px;
+  color: var(--mf-text-secondary);
+}
+
+.step-points li::before {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 7px;
+  vertical-align: middle;
+  content: '';
+  background: color-mix(in srgb, var(--mf-text-tertiary) 60%, transparent);
+  border-radius: 50%;
+}
+
+.step-meta {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--mf-text-tertiary);
+}
+
+.step-link {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.step-link .el-icon {
+  transition: transform var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.pipeline-step:hover .step-link .el-icon {
+  transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
   .pipeline-grid {
     grid-template-columns: 1fr;
-    gap: var(--mf-space-4);
   }
-  .pipeline-card {
-    min-height: auto;
+
+  .pipeline-step,
+  .pipeline-step--primary {
+    grid-column: span 1;
+    min-height: 0;
+    padding: 20px 0;
+    border-left: none;
+  }
+
+  .pipeline-step + .pipeline-step {
+    padding-left: 0;
+  }
+
+  .pipeline-step--primary .step-value {
+    font-size: 44px;
   }
 }
 </style>

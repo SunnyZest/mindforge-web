@@ -42,14 +42,13 @@ body {
   background-repeat: no-repeat;
 }
 
-/* 切到浅色时的背景壁纸 —— 清透「晨曦极光」：柔彩集中在四角与顶缘，
-   中心保持清澈通透，既保留灵动色彩吸引力，又彻底消除脏灰雾感。 */
+/* 切到浅色时的背景壁纸 —— 近白冷灰底 + 顶层一层极淡蓝紫光，
+   不再铺四角彩雾，让标题、数字和细线成为视觉主体。 */
 [data-theme='light'] body {
+  background-color: #f7f8fa;
   background-image:
-    radial-gradient(66% 52% at 6% -6%, rgb(96 165 250 / 26%), transparent 68%),
-    radial-gradient(60% 48% at 96% -4%, rgb(167 139 250 / 22%), transparent 66%),
-    radial-gradient(62% 52% at 94% 106%, rgb(251 191 146 / 18%), transparent 68%),
-    radial-gradient(60% 50% at 2% 104%, rgb(94 234 212 / 20%), transparent 66%);
+    radial-gradient(76% 46% at 50% -12%, rgb(59 130 246 / 8%), transparent 64%),
+    radial-gradient(48% 34% at 80% -8%, rgb(139 92 246 / 5%), transparent 62%);
 }
 
 /* 滚动条也跟主题走 —— 不处理的话深色页面里会挂一条亮色滚动条，很扎眼 */
@@ -68,4 +67,283 @@ body {
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* ==========================================================================
+ * 列表页统一规范
+ *
+ * 参照 Linear / GitHub 的列表结构：
+ *   - 每页一个内容区，最多一层描边容器，不给每个条目套卡片；
+ *   - 行内用字重、字号和留白分层，hover 才有反馈；
+ *   - 区块头只放标题、数量和必要的次级操作。
+ * ========================================================================== */
+
+.mf-list-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mf-space-6);
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.mf-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.mf-page-title {
+  margin: 0 0 var(--mf-space-1);
+  font-size: var(--mf-font-xl);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.mf-page-sub {
+  margin: 0;
+  font-size: var(--mf-font-sm);
+  line-height: 1.6;
+  color: var(--mf-text-secondary);
+}
+
+.mf-page-actions {
+  display: flex;
+  gap: var(--mf-space-3);
+  align-items: center;
+}
+
+/* 页面级视图/状态切换：文字 + 下划线，不用胶囊和色块 */
+.mf-tabs {
+  display: flex;
+  gap: var(--mf-space-5);
+}
+
+.mf-tabs__item {
+  position: relative;
+  padding: 0 0 10px;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.mf-tabs__item:hover {
+  color: var(--mf-text-primary);
+}
+
+.mf-tabs__item--on {
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+}
+
+.mf-tabs__item--on::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  content: '';
+  background-color: var(--mf-primary);
+  border-radius: 2px;
+}
+
+.mf-tabs__item:focus-visible {
+  outline: 2px solid var(--mf-primary);
+  outline-offset: 4px;
+}
+
+/* 区块：整页只保留这一层容器，条目不再套卡片 */
+.mf-section {
+  overflow: hidden;
+  background-color: var(--mf-bg-surface);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-lg);
+}
+
+.mf-section__head {
+  display: flex;
+  gap: var(--mf-space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--mf-border-soft);
+}
+
+.mf-section__title {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: var(--mf-font-sm);
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.mf-section__count {
+  font-size: var(--mf-font-xs);
+  font-weight: var(--mf-weight-normal);
+  color: var(--mf-text-tertiary);
+}
+
+.mf-section__meta {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+}
+
+/* 列表行：52~64px 一行，靠 hover / 字重分层，不靠背景色块 */
+.mf-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+}
+
+.mf-row {
+  display: flex;
+  gap: var(--mf-space-3);
+  align-items: center;
+  min-height: 62px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color 0.16s ease;
+}
+
+.mf-row:last-child {
+  border-bottom: none;
+}
+
+.mf-row:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3.5%, transparent);
+}
+
+.mf-row--selectable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.mf-row--selected {
+  background-color: var(--mf-primary-subtle);
+}
+
+.mf-row--top {
+  align-items: flex-start;
+}
+
+.mf-row__select {
+  flex: none;
+}
+
+.mf-row__icon {
+  flex: none;
+  width: 20px;
+  font-size: 18px;
+  color: var(--mf-text-tertiary);
+  transition: color 0.16s ease;
+}
+
+.mf-row:hover .mf-row__icon {
+  color: var(--mf-primary);
+}
+
+.mf-row--top .mf-row__icon {
+  margin-top: 2px;
+}
+
+.mf-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mf-row__title {
+  display: flex;
+  gap: var(--mf-space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.mf-row__name {
+  padding: 0;
+  font-size: var(--mf-font-md);
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.mf-row__name:hover {
+  color: var(--mf-primary-text);
+}
+
+.mf-row__name:focus-visible {
+  outline: 2px solid var(--mf-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.mf-row__meta {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+}
+
+.mf-row__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+
+.mf-row__actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+/* 行内状态标签：四个列表页共用 */
+.mf-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 var(--mf-space-2);
+  font-size: 11.5px;
+  font-weight: var(--mf-weight-medium);
+  line-height: 20px;
+  white-space: nowrap;
+  border-radius: var(--mf-radius-pill);
+}
+
+.mf-tag--neutral {
+  color: var(--mf-text-secondary);
+  background-color: var(--mf-bg-subtle);
+}
+
+.mf-tag--warning {
+  color: var(--mf-warning-text);
+  background-color: var(--mf-warning-subtle);
+}
+
+.mf-tag--success {
+  color: var(--mf-success-text);
+  background-color: var(--mf-success-subtle);
+}
+
+.mf-tag--danger {
+  color: var(--mf-danger-text);
+  background-color: var(--mf-danger-subtle);
+}
+
+@media (max-width: 720px) {
+  .mf-row {
+    flex-wrap: wrap;
+  }
+
+  .mf-row__actions {
+    justify-content: flex-end;
+    width: 100%;
+    padding-left: 32px;
+  }
 }

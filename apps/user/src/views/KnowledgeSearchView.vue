@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MagicStick, Search } from '@element-plus/icons-vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { BizError, type KnowledgeBaseVO, type SearchHitVO } from '@mindforge/shared'
 
@@ -132,7 +133,29 @@ function sourceLabel(hit: SearchHitVO): string {
 
 const hasResults = computed(() => hits.value.length > 0)
 
-onMounted(loadKbs)
+const route = useRoute()
+
+/** 顶栏搜索框把关键词放在 ?q=，进页面直接出结果 */
+function applyRouteQuery(): void {
+  const raw = route.query.q
+  const q = typeof raw === 'string' ? raw.trim() : ''
+  if (!q) return
+  query.value = q
+  void doSearch()
+}
+
+onMounted(async () => {
+  await loadKbs()
+  applyRouteQuery()
+})
+
+// 已经在搜索页时，从顶栏再搜一次也要刷新结果
+watch(
+  () => route.query.q,
+  () => {
+    if (route.name === 'knowledge-search') applyRouteQuery()
+  },
+)
 </script>
 
 <template>
@@ -141,7 +164,7 @@ onMounted(loadKbs)
       <div>
         <h2 class="page__title">知识库搜索</h2>
         <p class="page__sub">
-          能按意思搜索，不只是关键词匹配
+          面经、面试题、技术文档都能搜，按意思匹配，不只是关键词
         </p>
       </div>
     </header>

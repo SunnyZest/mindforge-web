@@ -178,9 +178,7 @@ async function onBatchDelete(): Promise<void> {
 
   batchDeleting.value = true
   try {
-    const results = await Promise.allSettled(
-      selectedIds.value.map((id) => interviewApi.remove(id)),
-    )
+    const results = await Promise.allSettled(selectedIds.value.map((id) => interviewApi.remove(id)))
     const successCount = results.filter((r) => r.status === 'fulfilled').length
     ElMessage.success(`已成功删除 ${successCount} 场面试记录`)
     clearSelection()
@@ -227,16 +225,14 @@ watch(activeView, (view) => {
 </script>
 
 <template>
-  <div class="page">
-    <header v-reveal="{ duration: 480 }" class="page__head">
+  <div class="mf-list-page">
+    <header v-reveal="{ duration: 480 }" class="mf-page-head">
       <div>
-        <h1 class="page__title">模拟面试与错题特训</h1>
-        <p class="page__sub">
-          按简历和目标岗位出题，面试后自动复盘
-        </p>
+        <h1 class="mf-page-title">模拟面试与错题特训</h1>
+        <p class="mf-page-sub">按简历和目标岗位出题，面试后自动复盘</p>
       </div>
 
-      <div class="page__actions">
+      <div class="mf-page-actions">
         <el-button
           :type="activeView === 'mistakes' ? 'warning' : 'default'"
           :icon="Notebook"
@@ -258,19 +254,16 @@ watch(activeView, (view) => {
       </div>
     </header>
 
-    <InterviewMistakeBook
-      v-if="activeView === 'mistakes'"
-      @stats-loaded="onMistakeStatsLoaded"
-    />
+    <InterviewMistakeBook v-if="activeView === 'mistakes'" @stats-loaded="onMistakeStatsLoaded" />
 
     <template v-else>
-      <div class="tabs">
+      <div class="mf-tabs">
         <button
           v-for="f in FILTERS"
           :key="f.label"
           type="button"
-          class="tabs__item"
-          :class="{ 'tabs__item--on': query.status === f.value }"
+          class="mf-tabs__item"
+          :class="{ 'mf-tabs__item--on': query.status === f.value }"
           @click="onFilter(f.value)"
         >
           {{ f.label }}
@@ -296,77 +289,93 @@ watch(activeView, (view) => {
         </div>
       </div>
 
-      <div v-loading="loading" class="list">
-        <article
-          v-for="(it, idx) in rows"
-          :key="it.id"
-          v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
-          class="row"
-          :class="{ 'row--selected': selectedIds.includes(it.id), 'row--selectable': batchMode }"
-          @click="batchMode ? toggleSelect(it.id) : undefined"
-        >
-          <el-checkbox
-            v-if="batchMode"
-            class="row__select"
-            :model-value="selectedIds.includes(it.id)"
-            @click.stop
-            @change="(val: unknown) => onCardCheck(it.id, val)"
-          />
-          <el-icon class="row__icon"><Microphone /></el-icon>
-          <div class="row__main">
-            <div class="row__title">
-              <button type="button" class="row__name" @click="openRoom(it)">{{ it.title }}</button>
-              <span class="tag" :class="`tag--${STATUS_TONE[it.status]}`">
-                {{ STATUS_TEXT[it.status] ?? it.status }}
-              </span>
-            </div>
-            <span class="row__meta">
-              {{ TYPE_TEXT[it.interviewType] ?? it.interviewType }} ·
-              {{ DIFF_TEXT[it.difficulty] ?? it.difficulty }}
-              <template v-if="it.questionCount"> · {{ it.questionCount }} 道题</template>
-              · {{ formatDateTime(it.createdAt) }}
-            </span>
+      <section v-if="!empty" class="mf-section">
+        <header class="mf-section__head">
+          <span class="mf-section__title">
+            面试记录
+            <span class="mf-section__count">{{ total }} 场</span>
+          </span>
+        </header>
 
-            <!-- 进度条：进行中的面试最需要知道「还剩几题」 -->
-            <div v-if="it.status === 'IN_PROGRESS' && it.questionCount" class="progress">
-              <div class="progress__bar">
-                <div
-                  class="progress__fill"
-                  :style="{ width: ((it.answeredCount ?? 0) / it.questionCount) * 100 + '%' }"
-                />
+        <div v-loading="loading" class="mf-list">
+          <article
+            v-for="(it, idx) in rows"
+            :key="it.id"
+            v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+            class="mf-row"
+            :class="{
+              'mf-row--selected': selectedIds.includes(it.id),
+              'mf-row--selectable': batchMode,
+            }"
+            @click="batchMode ? toggleSelect(it.id) : undefined"
+          >
+            <el-checkbox
+              v-if="batchMode"
+              class="mf-row__select"
+              :model-value="selectedIds.includes(it.id)"
+              @click.stop
+              @change="(val: unknown) => onCardCheck(it.id, val)"
+            />
+            <el-icon class="mf-row__icon"><Microphone /></el-icon>
+            <div class="mf-row__main">
+              <div class="mf-row__title">
+                <button type="button" class="mf-row__name" @click="openRoom(it)">
+                  {{ it.title }}
+                </button>
+                <span class="mf-tag" :class="`mf-tag--${STATUS_TONE[it.status]}`">
+                  {{ STATUS_TEXT[it.status] ?? it.status }}
+                </span>
               </div>
-              <span class="progress__text">{{ it.answeredCount ?? 0 }} / {{ it.questionCount }}</span>
-            </div>
+              <span class="mf-row__meta">
+                {{ TYPE_TEXT[it.interviewType] ?? it.interviewType }} ·
+                {{ DIFF_TEXT[it.difficulty] ?? it.difficulty }}
+                <template v-if="it.questionCount"> · {{ it.questionCount }} 道题</template>
+                · {{ formatDateTime(it.createdAt) }}
+              </span>
 
-            <!--
+              <!-- 进度条：进行中的面试最需要知道「还剩几题」 -->
+              <div v-if="it.status === 'IN_PROGRESS' && it.questionCount" class="progress">
+                <div class="progress__bar">
+                  <div
+                    class="progress__fill"
+                    :style="{ width: ((it.answeredCount ?? 0) / it.questionCount) * 100 + '%' }"
+                  />
+                </div>
+                <span class="progress__text"
+                  >{{ it.answeredCount ?? 0 }} / {{ it.questionCount }}</span
+                >
+              </div>
+
+              <!--
               ⚠️ 这里是「答题均分」（interview_question.score 的算术平均），
                  不是报告里的「综合得分」（技术 40 / 问题解决 20 / 沟通 20 / 工程 10 / 岗位 10）。
             -->
-            <el-tooltip
-              v-if="it.averageScore !== null"
-              content="每道题得分的平均。报告里的综合分是从五个方面综合算的，两者不是一回事。"
-              placement="top"
-            >
-              <span class="row__score">答题均分 {{ it.averageScore }}</span>
-            </el-tooltip>
-          </div>
+              <el-tooltip
+                v-if="it.averageScore !== null"
+                content="每道题得分的平均。报告里的综合分是从五个方面综合算的，两者不是一回事。"
+                placement="top"
+              >
+                <span class="mf-row__score">答题均分 {{ it.averageScore }}</span>
+              </el-tooltip>
+            </div>
 
-          <div class="row__actions">
-            <el-button size="small" link type="primary" :icon="Right" @click="openRoom(it)">
-              {{
-                it.status === 'FINISHED'
-                  ? '看报告'
-                  : it.status === 'IN_PROGRESS'
-                    ? '继续作答'
-                    : '开始'
-              }}
-            </el-button>
-            <el-button size="small" link type="danger" :icon="Delete" @click="onRemove(it)">
-              删除
-            </el-button>
-          </div>
-        </article>
-      </div>
+            <div class="mf-row__actions">
+              <el-button size="small" link type="primary" :icon="Right" @click="openRoom(it)">
+                {{
+                  it.status === 'FINISHED'
+                    ? '看报告'
+                    : it.status === 'IN_PROGRESS'
+                      ? '继续作答'
+                      : '开始'
+                }}
+              </el-button>
+              <el-button size="small" link type="danger" :icon="Delete" @click="onRemove(it)">
+                删除
+              </el-button>
+            </div>
+          </article>
+        </div>
+      </section>
 
       <el-empty v-if="empty" description="还没有面试">
         <el-button type="primary" :icon="Plus" @click="createVisible = true">新建面试</el-button>
@@ -389,42 +398,6 @@ watch(activeView, (view) => {
 </template>
 
 <style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mf-space-6);
-  max-width: 1240px;
-  margin: 0 auto;
-}
-
-.page__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.page__title {
-  margin: 0 0 var(--mf-space-1);
-  font-size: var(--mf-font-xl);
-  font-weight: var(--mf-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.page__sub {
-  margin: 0;
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  line-height: 1.6;
-}
-
-.page__actions {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: center;
-}
-
 .batch-bar {
   display: flex;
   align-items: center;
@@ -449,148 +422,11 @@ watch(activeView, (view) => {
   gap: var(--mf-space-2);
 }
 
-/* ---------- 状态筛选 ---------- */
-.tabs {
-  display: flex;
-  gap: var(--mf-space-2);
-}
-
-.tabs__item {
-  padding: var(--mf-space-1) var(--mf-space-4);
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  cursor: pointer;
-  background-color: var(--mf-glass-tint);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-pill);
-  transition:
-    background-color var(--mf-duration-fast) var(--mf-ease-out),
-    color var(--mf-duration-fast) var(--mf-ease-out);
-}
-
-.tabs__item:hover {
-  color: var(--mf-text-primary);
-  background-color: var(--mf-glass-tint-strong);
-}
-
-.tabs__item--on {
-  color: var(--mf-primary-text);
-  background-color: var(--mf-primary-subtle);
-  border-color: var(--mf-primary);
-}
-
-.tabs__item:focus-visible {
-  outline: 2px solid var(--mf-primary);
-  outline-offset: 2px;
-}
-
-/* ---------- 面试列表：平铺行 ---------- */
-.list {
-  display: flex;
-  flex-direction: column;
-  min-height: 120px;
-  border-top: 1px solid var(--mf-border-soft);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-4);
-  padding: 16px 8px;
-  border-bottom: 1px solid var(--mf-border-soft);
-  transition: background-color 0.16s ease;
-}
-
-.row:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
-}
-
-.row--selectable {
-  cursor: pointer;
-  user-select: none;
-}
-
-.row--selected {
-  background-color: var(--mf-primary-subtle);
-}
-
-.row__select {
-  flex: none;
-}
-
-.row__icon {
-  flex: none;
-  font-size: 18px;
-  color: var(--mf-primary);
-}
-
-.row__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.row__title {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-2);
-  min-width: 0;
-}
-
-.row__name {
-  padding: 0;
-  font-size: var(--mf-font-md);
-  font-weight: var(--mf-weight-medium);
-  color: var(--mf-text-primary);
-  text-align: left;
-  cursor: pointer;
-  background: none;
-  border: none;
-}
-
-.row__name:hover {
-  color: var(--mf-primary-text);
-}
-
-.row__name:focus-visible {
-  outline: 2px solid var(--mf-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.row__meta {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.row__score {
+/* ---------- 得分 ---------- */
+.mf-row__score {
   font-size: var(--mf-font-xs);
   font-weight: var(--mf-weight-medium);
   color: var(--mf-primary-text);
-}
-
-.row__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-}
-
-.row__actions :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
-
-@media (max-width: 720px) {
-  .row {
-    flex-wrap: wrap;
-  }
-
-  .row__actions {
-    width: 100%;
-    padding-left: 34px;
-  }
 }
 
 /* ---------- 进度 ---------- */
@@ -622,30 +458,6 @@ watch(activeView, (view) => {
 }
 
 /* ---------- 状态标签 ---------- */
-.tag {
-  flex: none;
-  padding: 0 var(--mf-space-2);
-  font-size: var(--mf-font-xs);
-  line-height: 20px;
-  white-space: nowrap;
-  border-radius: var(--mf-radius-pill);
-}
-
-.tag--neutral {
-  color: var(--mf-text-secondary);
-  background-color: var(--mf-bg-subtle);
-}
-
-.tag--warning {
-  color: var(--mf-warning-text);
-  background-color: var(--mf-warning-subtle);
-}
-
-.tag--success {
-  color: var(--mf-success-text);
-  background-color: var(--mf-success-subtle);
-}
-
 .page__pager {
   justify-content: flex-end;
 }

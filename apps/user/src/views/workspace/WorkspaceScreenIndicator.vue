@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{
   activeScreen: number
-  screens: Array<{ id: string; label: string; tag: string }>
+  screens: Array<{ id: string; label: string }>
 }>()
 
 const emit = defineEmits<{
@@ -20,7 +20,6 @@ const emit = defineEmits<{
     >
       <div class="ws-indicator__dot" />
       <span class="ws-indicator__label">
-        <span class="ws-indicator__tag">{{ screen.tag }}</span>
         {{ screen.label }}
       </span>
     </div>
@@ -77,12 +76,6 @@ const emit = defineEmits<{
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-}
-
-.ws-indicator__tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
-  color: var(--mf-primary);
 }
 
 .ws-indicator__item:hover .ws-indicator__label {

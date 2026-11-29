@@ -183,7 +183,7 @@ onUnmounted(() => {
 .growth {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-3);
+  gap: var(--mf-space-2);
   width: 100%;
 }
 
@@ -197,7 +197,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 .growth__num {
@@ -226,7 +226,7 @@ onUnmounted(() => {
 
 .growth__chart {
   width: 100%;
-  height: 240px;
+  height: clamp(160px, 26vh, 290px);
 }
 
 .growth__empty {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight } from '@element-plus/icons-vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -37,33 +38,35 @@ const conversionRate = computed(() => {
   const pass = (props.stats.interviewingCount || 0) + (props.stats.offerCount || 0)
   return `${((pass / totalSubmissions.value) * 100).toFixed(1)}%`
 })
+
+/** 漏斗按三段中的最大值取相对宽度，真实反映各阶段数量 */
+const funnelMax = computed(() =>
+  Math.max(
+    props.stats.appliedCount,
+    props.stats.interviewingCount,
+    props.stats.offerCount,
+    1,
+  ),
+)
+const appliedPercent = computed(() => (props.stats.appliedCount / funnelMax.value) * 100)
+const interviewingPercent = computed(
+  () => (props.stats.interviewingCount / funnelMax.value) * 100,
+)
+const offerPercent = computed(() => (props.stats.offerCount / funnelMax.value) * 100)
 </script>
 
 <template>
   <div class="radar-screen">
-    <!-- 屏头 -->
-    <div v-reveal="{ delay: 0, duration: 720 }" class="screen-meta">
-      <div>
-        <div class="screen-tag radar-tag">02 · 求职战况</div>
-        <h2 class="screen-title">全景求职战况</h2>
-        <p class="screen-desc">
-          投递、面试、错题一屏掌握
-        </p>
-      </div>
-    </div>
+    <header class="section-head">
+      <h2 class="section-title">求职数据</h2>
+      <p class="section-sub">面试分数、投递转化和错题分布，都来自你的真实记录。</p>
+    </header>
 
-    <!-- Bento Grid 便当盒网格 -->
-    <div class="bento-grid">
-      <!-- 卡 0: 能力成长曲线 (跨 4 列，优先展示"看得见的进步") -->
-      <div
-        v-reveal="{ delay: 40, beam: true }"
-        class="bento-card col-span-4 growth-card"
-      >
-        <div class="bento-header">
-          <div>
-            <div class="bento-label">能力成长曲线</div>
-          </div>
-          <span class="bento-badge badge-blue">看得见的进步</span>
+    <div class="radar-grid">
+      <div class="radar-card radar-card--growth">
+        <div class="card-head">
+          <span class="card-label">能力成长曲线</span>
+          <span class="card-meta">近 90 天</span>
         </div>
         <GrowthTrendChart
           :points="growth.points"
@@ -75,124 +78,98 @@ const conversionRate = computed(() => {
         />
       </div>
 
-      <!-- 卡 1: 投递全流程漏斗 (跨 2 列) -->
-      <div
-        v-reveal="{ delay: 80, beam: true }"
-        class="bento-card col-span-2"
-        @click="router.push('/jobs?view=kanban')"
-      >
-        <div class="bento-header">
-          <div>
-            <div class="bento-label">投递全流程转化漏斗</div>
-            <div class="bento-num text-primary">
-              <AnimatedNumber :value="stats.totalTracked || stats.appliedCount" />
-              <span class="bento-unit">个岗位推进中</span>
+      <div class="radar-card radar-card--funnel" @click="router.push('/jobs?view=kanban')">
+        <div class="card-head">
+          <span class="card-label">投递转化</span>
+          <span class="card-meta">转化率 {{ conversionRate }}</span>
+        </div>
+
+        <div class="funnel-value">
+          <AnimatedNumber :value="stats.totalTracked || stats.appliedCount" />
+          <span>个职位推进中</span>
+        </div>
+
+        <div class="funnel-rows">
+          <div class="funnel-row">
+            <div class="funnel-row__head">
+              <span class="funnel-row__label">投递</span>
+              <span class="funnel-row__num">{{ stats.appliedCount }}</span>
+            </div>
+            <div class="funnel-row__track">
+              <div
+                class="funnel-row__fill funnel-row__fill--blue"
+                :style="{ width: appliedPercent + '%' }"
+              />
             </div>
           </div>
-          <span class="bento-badge badge-blue">综合转化率 {{ conversionRate }}</span>
-        </div>
 
-        <div class="funnel-container">
-          <div class="funnel-labels">
-            <span>投递进行 ({{ stats.appliedCount }})</span>
-            <span>面试推进 ({{ stats.interviewingCount }})</span>
-            <span>已获 Offer ({{ stats.offerCount }})</span>
+          <div class="funnel-row">
+            <div class="funnel-row__head">
+              <span class="funnel-row__label">面试</span>
+              <span class="funnel-row__num">{{ stats.interviewingCount }}</span>
+            </div>
+            <div class="funnel-row__track">
+              <div
+                class="funnel-row__fill funnel-row__fill--purple"
+                :style="{ width: interviewingPercent + '%' }"
+              />
+            </div>
           </div>
-          <div class="funnel-track">
-            <div class="funnel-seg seg-blue" :style="{ width: '45%' }" />
-            <div class="funnel-seg seg-purple" :style="{ width: '35%' }" />
-            <div class="funnel-seg seg-emerald" :style="{ width: '20%' }" />
+
+          <div class="funnel-row">
+            <div class="funnel-row__head">
+              <span class="funnel-row__label">Offer</span>
+              <span class="funnel-row__num">{{ stats.offerCount }}</span>
+            </div>
+            <div class="funnel-row__track">
+              <div
+                class="funnel-row__fill funnel-row__fill--emerald"
+                :style="{ width: offerPercent + '%' }"
+              />
+            </div>
           </div>
         </div>
+
+        <span class="funnel-foot">
+          查看投递看板
+          <el-icon><ArrowRight /></el-icon>
+        </span>
       </div>
 
-      <!-- 卡 2: 简历底座版本 -->
-      <div
-        v-reveal="{ delay: 160, beam: true }"
-        class="bento-card"
-        @click="router.push('/resumes')"
-      >
-        <div class="bento-header">
-          <div class="bento-label">简历版本管理</div>
-          <span class="bento-badge badge-blue">已就绪</span>
+      <div class="stat-strip">
+        <div class="stat-item" @click="router.push('/resumes')">
+          <span class="stat-value">
+            <AnimatedNumber :value="stats.resumeCount" />
+          </span>
+          <span class="stat-label">份简历</span>
         </div>
-        <div class="bento-num text-primary">
-          <AnimatedNumber :value="stats.resumeCount" />
-          <span class="bento-unit">份</span>
+
+        <div class="stat-item" @click="router.push('/jobs?view=kanban')">
+          <span class="stat-value">
+            <AnimatedNumber :value="stats.totalTracked" />
+          </span>
+          <span class="stat-label">个追踪职位</span>
         </div>
-        <div class="bento-caption">主投岗位：Java 研发 / 架构师</div>
+
+        <div class="stat-item" @click="router.push('/interviews?view=mistakes')">
+          <span class="stat-value">
+            <AnimatedNumber :value="stats.weakCount" />
+          </span>
+          <span class="stat-label">道错题待重练</span>
+        </div>
+
+        <div class="stat-item" @click="router.push('/offers')">
+          <span class="stat-value">
+            <AnimatedNumber :value="stats.offerCount" />
+          </span>
+          <span class="stat-label">个 Offer</span>
+        </div>
       </div>
 
-      <!-- 卡 3: 追踪职位看板 -->
-      <div
-        v-reveal="{ delay: 240, beam: true }"
-        class="bento-card"
-        @click="router.push('/jobs?view=kanban')"
-      >
-        <div class="bento-header">
-          <div class="bento-label">关注追踪职位</div>
-          <span class="bento-badge badge-purple">动态更新</span>
-        </div>
-        <div class="bento-num text-purple">
-          <AnimatedNumber :value="stats.totalTracked" />
-          <span class="bento-unit">个</span>
-        </div>
-        <div class="bento-caption">跟进阶段与日程安排已就绪</div>
-      </div>
-
-      <!-- 卡 4: 待攻克错题本 -->
-      <div
-        v-reveal="{ delay: 300, beam: true }"
-        class="bento-card"
-        @click="router.push('/interviews?view=mistakes')"
-      >
-        <div class="bento-header">
-          <div class="bento-label">待攻克错题分类</div>
-          <span class="bento-badge badge-rose">建议重练</span>
-        </div>
-        <div class="bento-num text-rose">
-          <AnimatedNumber :value="stats.weakCount" />
-          <span class="bento-unit">题</span>
-        </div>
-        <div class="bento-caption">高并发架构 / MySQL 锁机制</div>
-      </div>
-
-      <!-- 卡 5: 已获 Offer 意向 -->
-      <div
-        v-reveal="{ delay: 360, beam: true }"
-        class="bento-card"
-        @click="router.push('/offers')"
-      >
-        <div class="bento-header">
-          <div class="bento-label">已获 Offer 意向</div>
-          <span class="bento-badge badge-emerald">五项对比</span>
-        </div>
-        <div class="bento-num text-emerald">
-          <AnimatedNumber :value="stats.offerCount" />
-          <span class="bento-unit">份</span>
-        </div>
-        <div class="bento-caption">薪酬/技术/平台综合测算</div>
-      </div>
-
-      <!-- 卡 6: 官方智库与我的资料联动 (跨 2 列) -->
-      <div
-        v-reveal="{ delay: 420, beam: true }"
-        class="bento-card col-span-2"
-        @click="router.push('/knowledge')"
-      >
-        <div class="bento-header">
-          <div>
-            <div class="bento-label">官方智库与我的资料联动</div>
-          </div>
-          <span class="bento-badge badge-cyan">大厂面经</span>
-        </div>
-
-        <div class="tags-cluster">
-          <span class="tag-chip">阿里/腾讯后端高频真题</span>
-          <span class="tag-chip">分布式事务一致性演进</span>
-          <span class="tag-chip">海量数据与分库分表实战</span>
-          <span class="tag-chip">HR 综合行为面深度防雷</span>
-        </div>
+      <div class="knowledge-row" @click="router.push('/knowledge')">
+        <span class="knowledge-label">知识库</span>
+        <span class="knowledge-desc">大厂面经、分布式事务、分库分表、HR 行为面</span>
+        <el-icon><ArrowRight /></el-icon>
       </div>
     </div>
   </div>
@@ -205,210 +182,256 @@ const conversionRate = computed(() => {
   width: 100%;
 }
 
-.screen-meta {
+.section-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: var(--mf-space-6);
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: clamp(14px, 2.4vh, 36px);
 }
 
-.screen-tag {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: 8px;
-  font-size: 11px;
-  font-weight: var(--mf-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--mf-success-text);
-}
-
-.screen-title {
-  margin: 0 0 4px;
-  font-size: clamp(24px, 2.8vw, 32px);
-  font-weight: var(--mf-weight-bold);
-  letter-spacing: -0.02em;
+.section-title {
+  margin: 0;
+  font-size: clamp(26px, 2.7vw, 34px);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   color: var(--mf-text-primary);
 }
 
-.screen-desc {
+.section-sub {
   margin: 0;
-  font-size: var(--mf-font-sm);
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--mf-text-secondary);
 }
 
-/* Bento Grid：只保留分隔线与留白，不再使用卡片容器 */
-.bento-grid {
+.radar-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0 var(--mf-space-6);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 48px);
 }
 
-.bento-card {
-  position: relative;
+.radar-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 175px;
-  padding: var(--mf-space-5) 0;
+  min-width: 0;
+  padding: 14px 0 6px;
   border-top: 1px solid var(--mf-border-soft);
+}
+
+.radar-card--growth {
+  grid-column: span 8;
+  gap: 8px;
+}
+
+.radar-card--funnel {
+  grid-column: span 4;
+  gap: var(--mf-space-4);
   cursor: pointer;
 }
 
-.bento-card:hover .bento-label {
-  color: var(--mf-primary);
-}
-
-.bento-card.col-span-2 {
-  grid-column: span 2;
-}
-
-.bento-card.col-span-4 {
-  grid-column: span 4;
-}
-
-.growth-card {
-  cursor: default;
-  gap: var(--mf-space-4);
-}
-
-.growth-card:hover .bento-label {
-  color: var(--mf-text-secondary);
-}
-
-.bento-header {
+.card-head {
   display: flex;
-  align-items: flex-start;
+  gap: var(--mf-space-2);
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
 }
 
-.bento-label {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-secondary);
+.card-label {
+  font-size: var(--mf-font-sm);
   font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
 }
 
-.bento-num {
-  font-size: 32px;
-  font-weight: var(--mf-weight-bold);
+.card-meta {
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+}
+
+.funnel-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(28px, 2.6vw, 34px);
+  font-weight: var(--mf-weight-bold);
   line-height: 1.1;
-  margin: 10px 0 4px;
+  color: var(--mf-text-primary);
 }
 
-.bento-unit {
-  font-size: 13px;
+.funnel-value span {
+  margin-left: 6px;
+  font-family: inherit;
+  font-size: 12px;
   font-weight: var(--mf-weight-normal);
   color: var(--mf-text-tertiary);
-  margin-left: 6px;
 }
 
-.bento-caption {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.bento-badge {
-  font-size: 11px;
-  font-weight: var(--mf-weight-semibold);
-  padding: 0;
-}
-
-.badge-blue {
-  color: var(--mf-primary);
-}
-
-.badge-purple {
-  color: #8b5cf6;
-}
-
-.badge-rose {
-  color: #f43f5e;
-}
-
-.badge-emerald {
-  color: #10b981;
-}
-
-.badge-cyan {
-  color: #06b6d4;
-}
-
-/* 漏斗条 */
-.funnel-container {
+.funnel-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: var(--mf-space-3);
+  gap: 14px;
 }
 
-.funnel-labels {
+.funnel-row {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.funnel-row__head {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  font-size: 11px;
-  color: var(--mf-text-secondary);
 }
 
-.funnel-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--mf-bg-subtle);
-  display: flex;
-  overflow: hidden;
-  gap: 2px;
-}
-
-.funnel-seg {
-  height: 100%;
-  border-radius: 9999px;
-  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.seg-blue { background: #3b82f6; }
-.seg-purple { background: #8b5cf6; }
-.seg-emerald { background: #10b981; }
-
-/* 标签云簇：纯文本列表，不用胶囊 */
-.tags-cluster {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px var(--mf-space-4);
-  margin-top: 10px;
-}
-
-.tag-chip {
+.funnel-row__label {
   font-size: 12px;
   color: var(--mf-text-secondary);
 }
 
-.tag-chip::before {
-  content: '#';
-  margin-right: 3px;
-  color: var(--mf-text-tertiary);
-}
-
-.bento-card:hover .tag-chip {
+.funnel-row__num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: var(--mf-weight-semibold);
   color: var(--mf-text-primary);
 }
 
-.text-primary { color: #3b82f6; }
-.text-purple { color: #8b5cf6; }
-.text-rose { color: #f43f5e; }
-.text-emerald { color: #10b981; }
+.funnel-row__track {
+  height: 6px;
+  overflow: hidden;
+  background: var(--mf-bg-subtle);
+  border-radius: var(--mf-radius-pill);
+}
 
-@media (max-width: 1024px) {
-  .bento-grid {
-    grid-template-columns: repeat(2, 1fr);
+.funnel-row__fill {
+  height: 100%;
+  border-radius: var(--mf-radius-pill);
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.funnel-row__fill--blue {
+  background: #3b82f6;
+}
+
+.funnel-row__fill--purple {
+  background: #8b5cf6;
+}
+
+.funnel-row__fill--emerald {
+  background: #10b981;
+}
+
+.funnel-foot {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.radar-card--funnel:hover .funnel-foot {
+  color: var(--mf-primary-text);
+}
+
+.stat-strip {
+  display: grid;
+  grid-column: span 12;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mf-space-6);
+  padding: 12px 0;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.stat-item {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.stat-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 30px;
+  font-weight: var(--mf-weight-bold);
+  line-height: 1.1;
+  color: var(--mf-text-primary);
+}
+
+.stat-label {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-secondary);
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.stat-item:hover .stat-label {
+  color: var(--mf-primary-text);
+}
+
+.knowledge-row {
+  display: flex;
+  grid-column: span 12;
+  gap: var(--mf-space-3);
+  align-items: center;
+  padding: 10px 0;
+  cursor: pointer;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.knowledge-label {
+  flex: none;
+  font-size: var(--mf-font-sm);
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.knowledge-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.knowledge-row .el-icon {
+  flex: none;
+  color: var(--mf-text-tertiary);
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.knowledge-row:hover .el-icon {
+  color: var(--mf-primary);
+}
+
+@media (max-width: 900px) {
+  .radar-card--growth,
+  .radar-card--funnel {
+    grid-column: span 12;
+  }
+
+  .stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--mf-space-4) var(--mf-space-6);
   }
 }
 
 @media (max-width: 640px) {
-  .bento-grid {
+  .stat-strip {
     grid-template-columns: 1fr;
   }
-  .bento-card.col-span-2 {
-    grid-column: span 1;
+
+  .knowledge-row {
+    flex-wrap: wrap;
+  }
+
+  .knowledge-desc {
+    flex-basis: 100%;
+    white-space: normal;
   }
 }
 </style>

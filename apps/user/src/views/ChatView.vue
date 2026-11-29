@@ -178,7 +178,8 @@ const canSend = computed(() => stream.canSend(session.activeId.value))
   display: grid;
   grid-template-columns: 280px 1fr;
   gap: var(--mf-space-5);
-  height: calc(100vh - 60px - var(--mf-space-6) * 2);
+  height: calc(100vh - var(--mf-bar-height, 60px) - var(--mf-space-6) * 2);
+  height: calc(100dvh - var(--mf-bar-height, 60px) - var(--mf-space-6) * 2);
   max-width: 1240px;
   margin: 0 auto;
 }

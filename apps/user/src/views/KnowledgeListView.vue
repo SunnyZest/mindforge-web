@@ -95,14 +95,14 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
-    <header v-reveal="{ duration: 480 }" class="page__head">
+  <div class="mf-list-page">
+    <header v-reveal="{ duration: 480 }" class="mf-page-head">
       <div>
-        <h1 class="page__title">知识库</h1>
-        <p class="page__sub">管理你的个人资料库</p>
+        <h1 class="mf-page-title">知识库</h1>
+        <p class="mf-page-sub">管理你的个人资料库</p>
       </div>
 
-      <div class="page__actions">
+      <div class="mf-page-actions">
         <el-input
           v-model="query.keyword"
           placeholder="搜知识库"
@@ -115,48 +115,59 @@ onMounted(load)
       </div>
     </header>
 
-    <div v-loading="loading" class="kb-list">
-      <article
-        v-for="(kb, idx) in rows"
-        :key="kb.id"
-        v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
-        class="kb-row"
-      >
-        <el-icon class="kb-row__icon"><Collection /></el-icon>
-        <div class="kb-row__main">
-          <div class="kb-row__title">
-            <button type="button" class="kb-row__name" @click="openDetail(kb)">{{ kb.name }}</button>
-            <el-tag v-if="kb.isSystem === 1" type="success" size="small" effect="plain" round>
-              官方智库
-            </el-tag>
-          </div>
-          <span class="kb-row__meta">
-            {{ kb.documentCount ?? 0 }} 份文档 · 建于 {{ formatDateTime(kb.createdAt) }}
-          </span>
-          <p v-if="kb.description" class="kb-row__desc">{{ kb.description }}</p>
-        </div>
+    <section v-if="!empty" class="mf-section">
+      <header class="mf-section__head">
+        <span class="mf-section__title">
+          全部知识库
+          <span class="mf-section__count">{{ total }} 个</span>
+        </span>
+      </header>
 
-        <div class="kb-row__actions">
-          <el-button size="small" link type="primary" :icon="ChatDotRound" @click="startChat(kb)">
-            问答
-          </el-button>
-          <el-button size="small" link :icon="Right" @click="openDetail(kb)">文档</el-button>
-          <el-button v-if="kb.isSystem !== 1" size="small" link :icon="Edit" @click="onEdit(kb)">
-            编辑
-          </el-button>
-          <el-button
-            v-if="kb.isSystem !== 1"
-            size="small"
-            link
-            type="danger"
-            :icon="Delete"
-            @click="onRemove(kb)"
-          >
-            删除
-          </el-button>
-        </div>
-      </article>
-    </div>
+      <div v-loading="loading" class="mf-list">
+        <article
+          v-for="(kb, idx) in rows"
+          :key="kb.id"
+          v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
+          class="mf-row mf-row--top"
+        >
+          <el-icon class="mf-row__icon"><Collection /></el-icon>
+          <div class="mf-row__main">
+            <div class="mf-row__title">
+              <button type="button" class="mf-row__name" @click="openDetail(kb)">
+                {{ kb.name }}
+              </button>
+              <el-tag v-if="kb.isSystem === 1" type="success" size="small" effect="plain" round>
+                官方智库
+              </el-tag>
+            </div>
+            <span class="mf-row__meta">
+              {{ kb.documentCount ?? 0 }} 份文档 · 建于 {{ formatDateTime(kb.createdAt) }}
+            </span>
+            <p v-if="kb.description" class="mf-row__desc">{{ kb.description }}</p>
+          </div>
+
+          <div class="mf-row__actions">
+            <el-button size="small" link type="primary" :icon="ChatDotRound" @click="startChat(kb)">
+              问答
+            </el-button>
+            <el-button size="small" link :icon="Right" @click="openDetail(kb)">文档</el-button>
+            <el-button v-if="kb.isSystem !== 1" size="small" link :icon="Edit" @click="onEdit(kb)">
+              编辑
+            </el-button>
+            <el-button
+              v-if="kb.isSystem !== 1"
+              size="small"
+              link
+              type="danger"
+              :icon="Delete"
+              @click="onRemove(kb)"
+            >
+              删除
+            </el-button>
+          </div>
+        </article>
+      </div>
+    </section>
 
     <EmptyGuidePanel v-if="empty && !hasFilter" title="还没有知识库">
       <div class="demo-qa">
@@ -189,36 +200,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mf-space-6);
-  max-width: 1240px;
-  margin: 0 auto;
-}
-
-.page__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mf-space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.page__title {
-  margin: 0 0 var(--mf-space-1);
-  font-size: var(--mf-font-xl);
-  font-weight: var(--mf-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.page__sub {
-  margin: 0;
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-secondary);
-  line-height: 1.6;
-}
-
 .demo-qa {
   display: flex;
   flex-direction: column;
@@ -254,110 +235,15 @@ onMounted(load)
   color: var(--mf-text-tertiary);
 }
 
-.page__actions {
-  display: flex;
-  gap: var(--mf-space-3);
-  align-items: center;
-}
-
 .page__search {
   width: 200px;
 }
 
-.kb-list {
-  display: flex;
-  flex-direction: column;
-  min-height: 120px;
-  border-top: 1px solid var(--mf-border-soft);
-}
-
-.kb-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--mf-space-4);
-  padding: 20px 8px;
-  border-bottom: 1px solid var(--mf-border-soft);
-  transition: background-color 0.16s ease;
-}
-
-.kb-row:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
-}
-
-.kb-row__icon {
-  flex: none;
-  margin-top: 2px;
-  font-size: 18px;
-  color: var(--mf-primary);
-}
-
-.kb-row__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.kb-row__title {
-  display: flex;
-  align-items: center;
-  gap: var(--mf-space-2);
-}
-
-.kb-row__name {
-  padding: 0;
-  font-size: var(--mf-font-md);
-  font-weight: var(--mf-weight-medium);
-  color: var(--mf-text-primary);
-  text-align: left;
-  cursor: pointer;
-  background: none;
-  border: none;
-}
-
-.kb-row__name:hover {
-  color: var(--mf-primary-text);
-}
-
-.kb-row__name:focus-visible {
-  outline: 2px solid var(--mf-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.kb-row__meta {
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.kb-row__desc {
+.mf-row__desc {
   margin: 2px 0 0;
   font-size: var(--mf-font-sm);
   line-height: 1.6;
   color: var(--mf-text-secondary);
-}
-
-.kb-row__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-}
-
-.kb-row__actions :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
-
-@media (max-width: 720px) {
-  .kb-row {
-    flex-wrap: wrap;
-  }
-
-  .kb-row__actions {
-    width: 100%;
-    padding-left: 34px;
-  }
 }
 
 .page__pager {

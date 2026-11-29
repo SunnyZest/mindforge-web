@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { ArrowRight, Briefcase, Calendar, Document, Microphone, Notebook, Trophy } from '@element-plus/icons-vue'
+import {
+  ArrowRight,
+  Briefcase,
+  Calendar,
+  Document,
+  Microphone,
+  Notebook,
+  Trophy,
+} from '@element-plus/icons-vue'
 import { computed, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -183,7 +191,8 @@ function go(path: string): void {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-1);
-  padding: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--mf-border-soft);
 }
 
 .today__head {
@@ -209,10 +218,9 @@ function go(path: string): void {
 .today__item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  max-width: 520px;
-  padding: 8px;
+  padding: 11px 10px;
   text-align: left;
   background: transparent;
   border: none;
@@ -230,15 +238,15 @@ function go(path: string): void {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   color: var(--mf-primary);
 }
 
 .today__item-title {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: var(--mf-weight-medium);
   color: var(--mf-text-primary);
 }
