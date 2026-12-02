@@ -183,25 +183,25 @@ onUnmounted(() => {
 .growth {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-2);
+  gap: var(--mf-space-4);
   width: 100%;
 }
 
 .growth__summary {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--mf-space-3);
+  gap: var(--mf-space-4);
 }
 
 .growth__stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px 0;
+  gap: 6px;
+  padding: 12px 0;
 }
 
 .growth__num {
-  font-size: 20px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--mf-text-primary);
@@ -220,13 +220,13 @@ onUnmounted(() => {
 }
 
 .growth__label {
-  font-size: 11px;
-  color: var(--mf-text-tertiary);
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
 }
 
 .growth__chart {
   width: 100%;
-  height: clamp(160px, 26vh, 290px);
+  height: clamp(200px, 30vh, 320px);
 }
 
 .growth__empty {
@@ -236,8 +236,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 140px;
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-tertiary);
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
 }
 
 .growth__empty p {

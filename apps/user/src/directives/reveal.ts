@@ -18,15 +18,16 @@ type RevealValue = number | RevealOptions | undefined
 interface RevealElement extends HTMLElement {
   __mfRevealObserver__?: IntersectionObserver
   __mfRevealTimer__?: number
+  __mfRevealFallback__?: number
 }
 
 function normalize(val: RevealValue): Required<RevealOptions> {
   if (typeof val === 'number') {
-    return { delay: val, duration: 780, direction: 'up', beam: false, threshold: 0.12 }
+    return { delay: val, duration: 620, direction: 'up', beam: false, threshold: 0.12 }
   }
   return {
     delay: val?.delay ?? 0,
-    duration: val?.duration ?? 780,
+    duration: val?.duration ?? 620,
     direction: val?.direction ?? 'up',
     beam: val?.beam ?? false,
     threshold: val?.threshold ?? 0.12,
@@ -82,18 +83,44 @@ export const vReveal: Directive<RevealElement, RevealValue> = {
       return
     }
 
+    /**
+     * 已经在首屏里的元素直接播放，不挂 pending。
+     *
+     * ★ 这条是「截图 / 快速切页时整屏空白」的根因修复：
+     *   pending 会先把内容设成 opacity: 0，等 IntersectionObserver 回调才显示。
+     *   无头浏览器截图、页面刚挂载就截屏、或观察器回调被延后时，
+     *   就会截到一片空白 —— 看起来像页面坏了。
+     *   首屏内容没必要等滚动，挂载即显示更稳。
+     */
+    const rect = el.getBoundingClientRect()
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight
+    const inFirstViewport = rect.top < viewportHeight && rect.bottom > 0
+
+    if (inFirstViewport) {
+      requestAnimationFrame(() => playReveal(el, opts))
+      return
+    }
+
     el.classList.add('mf-reveal-pending')
     if (opts.direction === 'left') {
       el.classList.add('mf-reveal-pending--left')
+    }
+
+    const reveal = (): void => {
+      observer.disconnect()
+      el.__mfRevealObserver__ = undefined
+      if (el.__mfRevealFallback__ !== undefined) {
+        window.clearTimeout(el.__mfRevealFallback__)
+        el.__mfRevealFallback__ = undefined
+      }
+      requestAnimationFrame(() => playReveal(el, opts))
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue
-          observer.disconnect()
-          el.__mfRevealObserver__ = undefined
-          requestAnimationFrame(() => playReveal(el, opts))
+          reveal()
           break
         }
       },
@@ -105,11 +132,21 @@ export const vReveal: Directive<RevealElement, RevealValue> = {
 
     el.__mfRevealObserver__ = observer
     observer.observe(el)
+
+    // 观察器偶发不回调时的兜底：接近视口的元素最多等 1.5 秒就显示，
+    // 保证内容不会因为动画机制失效而永久不可见。
+    if (rect.top < viewportHeight * 2) {
+      el.__mfRevealFallback__ = window.setTimeout(reveal, 1500)
+    }
   },
 
   unmounted(el: RevealElement) {
     el.__mfRevealObserver__?.disconnect()
     el.__mfRevealObserver__ = undefined
+    if (el.__mfRevealFallback__ !== undefined) {
+      window.clearTimeout(el.__mfRevealFallback__)
+      el.__mfRevealFallback__ = undefined
+    }
     if (el.__mfRevealTimer__ !== undefined) {
       window.clearTimeout(el.__mfRevealTimer__)
       el.__mfRevealTimer__ = undefined

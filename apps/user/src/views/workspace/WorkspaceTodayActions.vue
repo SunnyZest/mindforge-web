@@ -85,7 +85,7 @@ const progressActions = computed<ActionItem[]>(() => {
     items.push({
       key: 'schedule',
       icon: Calendar,
-      title: `有 ${s.upcomingScheduleCount} 场面试临近`,
+      title: `准备 ${s.upcomingScheduleCount} 场临近面试`,
       path: '/jobs?view=calendar',
       permission: 'app:job:read',
     })
@@ -103,7 +103,7 @@ const progressActions = computed<ActionItem[]>(() => {
     items.push({
       key: 'job',
       icon: Briefcase,
-      title: '添加想投的职位',
+      title: '添加第一个目标职位',
       path: '/jobs',
       permission: 'app:job:read',
     })
@@ -120,7 +120,7 @@ const progressActions = computed<ActionItem[]>(() => {
     items.push({
       key: 'interview',
       icon: Microphone,
-      title: '练一场模拟面试',
+      title: '完成第一场模拟面试',
       path: '/interviews',
       permission: 'app:interview:read',
     })
@@ -137,7 +137,7 @@ const progressActions = computed<ActionItem[]>(() => {
     items.push({
       key: 'offer',
       icon: Trophy,
-      title: '再录一家 Offer 做对比',
+      title: '补充一个 Offer 做对比',
       path: '/offers',
       permission: 'app:offer:read',
     })
@@ -159,7 +159,13 @@ function go(path: string): void {
 <template>
   <section class="today">
     <header class="today__head">
-      <span class="today__title">今日行动</span>
+      <div class="today__title-group">
+        <h2 class="today__title">今日行动</h2>
+        <span v-if="actions.length && !loading" class="today__count">
+          {{ actions.length }}
+        </span>
+      </div>
+      <span class="today__hint">按优先级排序</span>
     </header>
 
     <div v-if="loading" class="today__skeleton">
@@ -181,7 +187,7 @@ function go(path: string): void {
         <el-icon class="today__arrow"><ArrowRight /></el-icon>
       </button>
 
-      <p v-if="!actions.length" class="today__empty">暂时没有待办。</p>
+      <p v-if="!actions.length" class="today__empty">暂时没有待办，今天可以放松一下。</p>
     </div>
   </section>
 </template>
@@ -190,47 +196,67 @@ function go(path: string): void {
 .today {
   display: flex;
   flex-direction: column;
-  gap: var(--mf-space-1);
-  padding: 10px 0 0;
-  border-top: 1px solid var(--mf-border-soft);
+  min-width: 0;
 }
 
 .today__head {
   display: flex;
+  gap: var(--mf-space-3);
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 2px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--mf-border);
+}
+
+.today__title-group {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
 }
 
 .today__title {
-  font-size: var(--mf-font-xs);
-  font-weight: var(--mf-weight-medium);
-  letter-spacing: 0.06em;
-  color: var(--mf-text-tertiary);
+  margin: 0;
+  font-size: 17px;
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.today__count {
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+}
+
+.today__hint {
+  flex: none;
+  font-size: 13px;
+  color: var(--mf-text-secondary);
 }
 
 .today__list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .today__item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 11px 10px;
+  padding: 18px 8px;
   text-align: left;
   background: transparent;
   border: none;
-  border-radius: var(--mf-radius-md);
+  border-bottom: 1px solid var(--mf-border-soft);
   cursor: pointer;
-  transition: background-color 0.18s ease;
+  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.today__item:last-of-type {
+  border-bottom: none;
 }
 
 .today__item:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 5%, transparent);
+  background: color-mix(in srgb, var(--mf-text-primary) 3.5%, transparent);
 }
 
 .today__icon {
@@ -238,41 +264,61 @@ function go(path: string): void {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  color: var(--mf-primary);
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  color: var(--mf-text-tertiary);
+  background: var(--mf-bg-subtle);
+  border-radius: var(--mf-radius-sm);
 }
 
 .today__item-title {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
-  font-weight: var(--mf-weight-medium);
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: var(--mf-weight-normal);
   color: var(--mf-text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .today__arrow {
   flex-shrink: 0;
   color: var(--mf-text-tertiary);
+  opacity: 0;
+  transition:
+    opacity var(--mf-duration-fast) var(--mf-ease-out),
+    transform var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.today__item:hover .today__arrow {
+  opacity: 1;
+  transform: translateX(2px);
 }
 
 .today__empty {
   margin: 0;
-  padding: var(--mf-space-3) 0;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
+  padding: 18px 8px;
+  font-size: 14px;
+  color: var(--mf-text-secondary);
 }
 
 .today__skeleton {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  padding-top: 4px;
 }
 
 .today__line {
-  height: 48px;
-  background: var(--mf-glass-subtle);
-  border-radius: var(--mf-radius-md);
+  height: 54px;
+  border-bottom: 1px solid var(--mf-border-soft);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--mf-text-primary) 4%, transparent),
+    transparent
+  );
   animation: today-pulse 1.4s ease-in-out infinite;
 }
 

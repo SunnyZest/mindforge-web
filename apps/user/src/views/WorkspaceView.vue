@@ -1,35 +1,49 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import {
+  ArrowRight,
+  Briefcase,
+  Calendar,
+  ChatDotRound,
+  Collection,
+  Document,
+  MagicStick,
+  Microphone,
+  Plus,
+  Trophy,
+} from '@element-plus/icons-vue'
+import { computed, onMounted, reactive, ref, type Component } from 'vue'
+import { useRouter } from 'vue-router'
 
-import type {
-  AiEngineStatus,
-  GrowthTrendPointVO,
-  JobApplicationStage,
-  JobKanbanCardVO,
+import {
+  JOB_EVENT_TYPE_LABELS,
+  type AiEngineStatus,
+  type GrowthTrendPointVO,
+  type JobApplicationStage,
+  type JobEventVO,
+  type JobKanbanCardVO,
 } from '@mindforge/shared'
 
+import { calendarApi } from '@/api/calendar'
 import { growthApi } from '@/api/growth'
 import { interviewApi } from '@/api/interview'
 import { jobApi } from '@/api/job'
 import { resumeApi } from '@/api/resume'
 import { systemApi } from '@/api/system'
+import AnimatedNumber from '@/components/AnimatedNumber.vue'
+import { formatToday, greetingFor, useNow } from '@/composables/useNow'
 import { useAuthStore } from '@/stores/auth'
 
-import WorkspaceDifferentiatorScreen from './workspace/WorkspaceDifferentiatorScreen.vue'
-import WorkspaceHeroScreen from './workspace/WorkspaceHeroScreen.vue'
-import WorkspaceJobsScreen from './workspace/WorkspaceJobsScreen.vue'
-import WorkspacePipelineScreen from './workspace/WorkspacePipelineScreen.vue'
-import WorkspaceRadarScreen from './workspace/WorkspaceRadarScreen.vue'
-import WorkspaceScreenIndicator from './workspace/WorkspaceScreenIndicator.vue'
+import GrowthTrendChart from './workspace/GrowthTrendChart.vue'
 import WorkspaceTodayActions from './workspace/WorkspaceTodayActions.vue'
-import WorkspaceToolkitScreen from './workspace/WorkspaceToolkitScreen.vue'
 
+const router = useRouter()
 const auth = useAuthStore()
+const now = useNow()
 
-/* ========== AI 状态与全局指标 ========== */
+/* ========== 数据 ========== */
 
 const aiStatus = ref<AiEngineStatus | 'CHECKING'>('CHECKING')
-const statsLoading = ref(true)
+const loading = ref(true)
 
 const stats = reactive({
   resumeCount: 0,
@@ -44,7 +58,6 @@ const stats = reactive({
   averageScore: null as number | null,
 })
 
-/** 成长曲线：全部来自 /app/growth/trend，不新增存储 */
 const growth = reactive({
   points: [] as GrowthTrendPointVO[],
   latestScore: null as number | null,
@@ -54,11 +67,9 @@ const growth = reactive({
   weakCount: 0,
 })
 
-/* ========== 正在推进的职位 ========== */
-
 const jobCards = ref<JobKanbanCardVO[]>([])
+const upcomingEvents = ref<JobEventVO[]>([])
 
-/** 阶段越靠后优先级越高，用于没有下一步时间时排序 */
 const STAGE_PRIORITY: Record<JobApplicationStage, number> = {
   OFFER: 8,
   HR: 7,
@@ -70,285 +81,1293 @@ const STAGE_PRIORITY: Record<JobApplicationStage, number> = {
   REJECTED: 1,
 }
 
-const recentJobs = computed(() => {
-  return jobCards.value
-    .filter((job) => job.applicationStage !== 'REJECTED')
+const activeJobs = computed(() =>
+  jobCards.value.filter((job) => job.applicationStage !== 'REJECTED'),
+)
+
+/** 先按下一步时间，再按阶段排序；首页只展示最需要跟进的几条 */
+const recentJobs = computed(() =>
+  [...activeJobs.value]
     .sort((a, b) => {
       const aNext = a.nextActionAt ? new Date(a.nextActionAt).getTime() : Number.POSITIVE_INFINITY
       const bNext = b.nextActionAt ? new Date(b.nextActionAt).getTime() : Number.POSITIVE_INFINITY
       if (aNext !== bNext) return aNext - bNext
       return STAGE_PRIORITY[b.applicationStage] - STAGE_PRIORITY[a.applicationStage]
     })
-    .slice(0, 3)
-})
-
-/** 正在推进的职位总数（不含已归档） */
-const activeJobCount = computed(
-  () => jobCards.value.filter((job) => job.applicationStage !== 'REJECTED').length,
+    .slice(0, 5),
 )
 
-/* ========== 6 个核心业务板块定义与指示器状态控制 ========== */
+/** 近 14 天待进行的日程，按时间正序 */
+const schedule = computed(() => {
+  const now = Date.now()
+  const end = now + 14 * 86_400_000
+  return upcomingEvents.value
+    .filter((ev) => {
+      const at = new Date(ev.eventAt).getTime()
+      return ev.status === 'PENDING' && Number.isFinite(at) && at >= now - 86_400_000 && at <= end
+    })
+    .sort((a, b) => new Date(a.eventAt).getTime() - new Date(b.eventAt).getTime())
+    .slice(0, 4)
+})
 
-const SCREENS = [
-  { id: 'section-hero', label: '求职总览' },
-  { id: 'section-jobs', label: '正在推进' },
-  { id: 'section-pipeline', label: '求职全流程' },
-  { id: 'section-radar', label: '求职数据' },
-  { id: 'section-toolkit', label: '常用工具' },
-  { id: 'section-diff', label: '平台优势' },
+/* ========== 文案与格式化 ========== */
+
+const userName = computed(() => auth.user?.nickname || auth.user?.username || '求职者')
+
+const greeting = computed(() => greetingFor(now.value))
+const todayText = computed(() => formatToday(now.value))
+
+const AI_STATUS_META: Record<
+  AiEngineStatus | 'CHECKING',
+  { tone: string; label: string; hint: string }
+> = {
+  CHECKING: { tone: 'neutral', label: '检测 AI 服务', hint: '正在确认模型连接' },
+  READY: { tone: 'success', label: 'AI 已就绪', hint: '简历、面试与问答可用' },
+  DEGRADED: { tone: 'warning', label: 'AI 未配置完成', hint: '部分生成功能不可用' },
+  OFFLINE: { tone: 'danger', label: 'AI 暂不可用', hint: '模型服务连接失败' },
+}
+
+const currentAiMeta = computed(() => AI_STATUS_META[aiStatus.value])
+
+const STAGE_SHORT: Record<JobApplicationStage, string> = {
+  WISHLIST: '待投递',
+  APPLIED: '已投递',
+  SCREENING: '初筛',
+  INTERVIEW_1: '一面',
+  INTERVIEW_2: '二面',
+  HR: 'HR 面',
+  OFFER: 'Offer',
+  REJECTED: '已结束',
+}
+
+const STAGE_TONE: Record<JobApplicationStage, string> = {
+  WISHLIST: 'neutral',
+  APPLIED: 'info',
+  SCREENING: 'warning',
+  INTERVIEW_1: 'purple',
+  INTERVIEW_2: 'purple',
+  HR: 'rose',
+  OFFER: 'success',
+  REJECTED: 'neutral',
+}
+
+const pipelineSteps = computed(() => [
+  { key: 'resume', label: '简历', value: stats.resumeCount, path: '/resumes', icon: Document },
+  {
+    key: 'apply',
+    label: '投递',
+    value: stats.appliedCount,
+    path: '/jobs?view=kanban',
+    icon: Briefcase,
+  },
+  {
+    key: 'interview',
+    label: '面试',
+    value: stats.interviewingCount,
+    path: '/interviews',
+    icon: Microphone,
+  },
+  { key: 'offer', label: 'Offer', value: stats.offerCount, path: '/offers', icon: Trophy },
+])
+
+const quickLinks: Array<{ label: string; desc: string; path: string; icon: Component }> = [
+  { label: '新建面试', desc: '按岗位和简历出题', path: '/interviews', icon: Microphone },
+  { label: '导入邀约', desc: '识别时间并加入日历', path: '/jobs?view=calendar', icon: Calendar },
+  { label: '知识库', desc: '面经与技术文档', path: '/knowledge', icon: Collection },
 ]
 
-const activeScreen = ref(0)
-let observer: IntersectionObserver | null = null
+const conversionRate = computed(() => {
+  const base = Math.max(stats.totalTracked, stats.appliedCount, 1)
+  const passed = stats.interviewingCount + stats.offerCount
+  return `${((passed / base) * 100).toFixed(1)}%`
+})
 
-function scrollToScreen(index: number): void {
-  const target = document.getElementById(`workspace-section-${index}`)
-  if (target) {
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    activeScreen.value = index
+function formatNext(iso: string | null): string {
+  if (!iso) return '未安排'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '未安排'
+
+  const current = now.value
+  const today = new Date(current.getFullYear(), current.getMonth(), current.getDate())
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86_400_000)
+
+  if (diffDays < 0) return '已逾期'
+  if (diffDays === 0) return '今天'
+  if (diffDays === 1) return '明天'
+  return `${date.getMonth() + 1} 月 ${date.getDate()} 日`
+}
+
+function formatEventAt(iso: string): { date: string; time: string; today: boolean } {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return { date: '—', time: '', today: false }
+
+  const current = now.value
+  const today = new Date(current.getFullYear(), current.getMonth(), current.getDate())
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86_400_000)
+
+  const dateText =
+    diffDays === 0 ? '今天' : diffDays === 1 ? '明天' : `${date.getMonth() + 1}/${date.getDate()}`
+
+  return {
+    date: dateText,
+    time: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+    today: diffDays === 0,
   }
 }
 
+function monogram(job: JobKanbanCardVO): string {
+  return (job.companyName || job.title || '?').trim().charAt(0).toUpperCase()
+}
+
+function go(path: string): void {
+  void router.push(path)
+}
+
+function askAgent(): void {
+  void router.push({ path: '/chat', query: { agent: '1' } })
+}
+
+/* ========== 加载 ========== */
+
 onMounted(async () => {
-  // 视口激活监听：自然滚动时智能点亮右侧浮动导航胶囊
-  observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const id = entry.target.id
-          const idx = parseInt(id.replace('workspace-section-', ''), 10)
-          if (!isNaN(idx)) {
-            activeScreen.value = idx
-          }
-        }
-      })
-    },
-    {
-      rootMargin: '-15% 0px -50% 0px',
-      threshold: 0.1,
-    },
-  )
-
-  const sectionEls = document.querySelectorAll('.ws-section')
-  sectionEls.forEach((el) => observer?.observe(el))
-
-  // 并行加载首页统计数据
-  try {
-    const tasks: Promise<unknown>[] = [
-      auth.can('app:resume:read')
-        ? resumeApi.page({ page: 1, pageSize: 1 }).then((r) => {
-            stats.resumeCount = r.total
-          })
-        : Promise.resolve(),
-      auth.can('app:job:read')
-        ? Promise.all([jobApi.kanbanStats(), jobApi.kanban()]).then(([r, columns]) => {
-            stats.totalTracked = r.totalTracked
-            stats.appliedCount = r.appliedCount
-            stats.interviewingCount = r.interviewingCount
-            stats.offerCount = r.offerCount
-            stats.upcomingScheduleCount = r.upcomingScheduleCount
-            jobCards.value = columns.flatMap((column) => column.cards)
-          })
-        : Promise.resolve(),
-      auth.can('app:interview:read')
-        ? interviewApi.mistakeStats().then((r) => {
-            stats.totalAnswered = r.totalAnswered
-            stats.weakCount = r.weakCount
-            stats.masteredCount = r.masteredCount
-            stats.averageScore = r.averageScore
-          })
-        : Promise.resolve(),
-      auth.can('app:interview:read')
-        ? growthApi.trend(90).then((r) => {
-            growth.points = r.points
-            growth.latestScore = r.latestScore
-            growth.delta = r.delta
-            growth.averageScore = r.averageScore
-            growth.masteredCount = r.masteredCount
-            growth.weakCount = r.weakCount
-          })
-        : Promise.resolve(),
-      systemApi
-        .aiStatus()
-        .then((r) => {
-          aiStatus.value = r.status
+  const tasks: Promise<unknown>[] = [
+    auth.can('app:resume:read')
+      ? resumeApi.page({ page: 1, pageSize: 1 }).then((r) => {
+          stats.resumeCount = r.total
         })
-        .catch(() => {
-          // 保持 CHECKING，不误报为离线
-        }),
-    ]
+      : Promise.resolve(),
+    auth.can('app:job:read')
+      ? Promise.all([jobApi.kanbanStats(), jobApi.kanban()]).then(([r, columns]) => {
+          stats.totalTracked = r.totalTracked
+          stats.appliedCount = r.appliedCount
+          stats.interviewingCount = r.interviewingCount
+          stats.offerCount = r.offerCount
+          stats.upcomingScheduleCount = r.upcomingScheduleCount
+          jobCards.value = columns.flatMap((column) => column.cards)
+        })
+      : Promise.resolve(),
+    auth.can('app:job:read')
+      ? calendarApi
+          .list({
+            from: new Date().toISOString().slice(0, 10),
+            to: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
+          })
+          .then((events) => {
+            upcomingEvents.value = events
+          })
+          .catch(() => {
+            upcomingEvents.value = []
+          })
+      : Promise.resolve(),
+    auth.can('app:interview:read')
+      ? interviewApi.mistakeStats().then((r) => {
+          stats.totalAnswered = r.totalAnswered
+          stats.weakCount = r.weakCount
+          stats.masteredCount = r.masteredCount
+          stats.averageScore = r.averageScore
+        })
+      : Promise.resolve(),
+    auth.can('app:interview:read')
+      ? growthApi.trend(90).then((r) => {
+          growth.points = r.points
+          growth.latestScore = r.latestScore
+          growth.delta = r.delta
+          growth.averageScore = r.averageScore
+          growth.masteredCount = r.masteredCount
+          growth.weakCount = r.weakCount
+        })
+      : Promise.resolve(),
+    systemApi
+      .aiStatus()
+      .then((r) => {
+        aiStatus.value = r.status
+      })
+      .catch(() => {
+        aiStatus.value = 'CHECKING'
+      }),
+  ]
+
+  try {
     await Promise.allSettled(tasks)
   } finally {
-    statsLoading.value = false
-  }
-})
-
-onUnmounted(() => {
-  if (observer) {
-    observer.disconnect()
-    observer = null
+    loading.value = false
   }
 })
 </script>
 
 <template>
   <div class="workspace-page">
-    <!-- 顶部一层极淡冷光与少量网格，其余区域保持干净底色 -->
-    <div class="ws-edge-backdrop" aria-hidden="true">
-      <div class="ws-edge-aura ws-edge-aura--top" />
-      <div class="ws-edge-grid" />
+    <div class="ws-shell">
+      <header v-reveal="{ duration: 500 }" class="ws-head">
+        <div class="ws-head__main">
+          <div class="ws-head__eyebrow">
+            <span>{{ todayText }}</span>
+            <span class="ws-head__sep" />
+            <span
+              class="ws-status"
+              :class="`ws-status--${currentAiMeta.tone}`"
+              :title="currentAiMeta.hint"
+            >
+              <span class="ws-status__dot" />
+              {{ currentAiMeta.label }}
+            </span>
+          </div>
+          <h1 class="ws-title">{{ greeting }}，{{ userName }}</h1>
+          <p class="ws-subtitle">
+            今天有
+            <strong>{{ stats.upcomingScheduleCount }}</strong>
+            场面试安排，<strong>{{ stats.weakCount }}</strong>
+            道错题待重练。
+          </p>
+        </div>
+
+        <div class="ws-head__actions">
+          <button type="button" class="ws-btn ws-btn--ghost" @click="go('/interviews')">
+            <el-icon><Microphone /></el-icon>
+            新建面试
+          </button>
+          <button type="button" class="ws-btn ws-btn--primary" @click="askAgent">
+            <el-icon><MagicStick /></el-icon>
+            问求职助手
+          </button>
+        </div>
+      </header>
+
+      <section v-reveal="{ delay: 80, duration: 540 }" class="ws-metrics" aria-label="求职概览">
+        <button type="button" class="ws-metric" @click="go('/jobs?view=kanban')">
+          <span class="ws-metric__label">在投职位</span>
+          <span class="ws-metric__value">
+            <AnimatedNumber :value="stats.appliedCount" />
+          </span>
+          <span class="ws-metric__foot">
+            共追踪 {{ stats.totalTracked }} 个
+            <el-icon><ArrowRight /></el-icon>
+          </span>
+        </button>
+
+        <button type="button" class="ws-metric" @click="go('/interviews')">
+          <span class="ws-metric__label">面试均分</span>
+          <span class="ws-metric__value">
+            <template v-if="stats.averageScore !== null">
+              <AnimatedNumber :value="stats.averageScore" :decimals="1" />
+            </template>
+            <template v-else>—</template>
+          </span>
+          <span class="ws-metric__foot">
+            已掌握 {{ stats.masteredCount }} 个考点
+            <el-icon><ArrowRight /></el-icon>
+          </span>
+        </button>
+
+        <button type="button" class="ws-metric" @click="go('/interviews?view=mistakes')">
+          <span class="ws-metric__label">待攻克</span>
+          <span class="ws-metric__value">
+            <AnimatedNumber :value="stats.weakCount" />
+          </span>
+          <span class="ws-metric__foot">
+            从 {{ stats.totalAnswered }} 道已答题中归集
+            <el-icon><ArrowRight /></el-icon>
+          </span>
+        </button>
+
+        <button type="button" class="ws-metric" @click="go('/offers')">
+          <span class="ws-metric__label">Offer</span>
+          <span class="ws-metric__value">
+            <AnimatedNumber :value="stats.offerCount" />
+          </span>
+          <span class="ws-metric__foot">
+            转化率 {{ conversionRate }}
+            <el-icon><ArrowRight /></el-icon>
+          </span>
+        </button>
+      </section>
+
+      <div class="ws-layout">
+        <div class="ws-main">
+          <section v-reveal="{ delay: 140, duration: 540 }" class="ws-panel">
+            <header class="ws-panel__head">
+              <div class="ws-panel__title">
+                <h2>正在推进</h2>
+                <span>{{ activeJobs.length }}</span>
+              </div>
+              <button type="button" class="ws-text-link" @click="go('/jobs?view=kanban')">
+                查看看板
+                <el-icon><ArrowRight /></el-icon>
+              </button>
+            </header>
+
+            <div v-if="loading" class="ws-rows">
+              <div v-for="i in 3" :key="i" class="ws-row-skeleton" />
+            </div>
+
+            <div v-else-if="recentJobs.length" class="ws-rows">
+              <button
+                v-for="job in recentJobs"
+                :key="job.id"
+                type="button"
+                class="ws-job"
+                @click="go(`/jobs/${job.id}`)"
+              >
+                <span class="ws-job__logo">{{ monogram(job) }}</span>
+                <span class="ws-job__body">
+                  <span class="ws-job__title">{{ job.title }}</span>
+                  <span class="ws-job__meta">
+                    {{ job.companyName || '未填写公司' }}
+                    <template v-if="job.location"> · {{ job.location }}</template>
+                  </span>
+                </span>
+                <span class="ws-tag" :class="`ws-tag--${STAGE_TONE[job.applicationStage]}`">
+                  {{ STAGE_SHORT[job.applicationStage] }}
+                </span>
+                <span class="ws-job__next">{{ formatNext(job.nextActionAt) }}</span>
+                <el-icon class="ws-job__arrow"><ArrowRight /></el-icon>
+              </button>
+            </div>
+
+            <button v-else type="button" class="ws-empty" @click="go('/jobs')">
+              <span class="ws-empty__icon"
+                ><el-icon><Briefcase /></el-icon
+              ></span>
+              <span class="ws-empty__body">
+                <span class="ws-empty__title">还没有目标职位</span>
+                <span class="ws-empty__desc">添加一个岗位，首页会开始记录投递进度。</span>
+              </span>
+              <el-icon class="ws-empty__plus"><Plus /></el-icon>
+            </button>
+          </section>
+
+          <section v-reveal="{ delay: 200, duration: 540 }" class="ws-panel">
+            <header class="ws-panel__head">
+              <div class="ws-panel__title">
+                <h2>求职流程</h2>
+                <span>从简历到 Offer</span>
+              </div>
+            </header>
+
+            <div class="ws-pipeline">
+              <button
+                v-for="(step, index) in pipelineSteps"
+                :key="step.key"
+                type="button"
+                class="ws-step"
+                @click="go(step.path)"
+              >
+                <span class="ws-step__index">0{{ index + 1 }}</span>
+                <el-icon class="ws-step__icon"><component :is="step.icon" /></el-icon>
+                <span class="ws-step__value">{{ step.value }}</span>
+                <span class="ws-step__label">{{ step.label }}</span>
+              </button>
+            </div>
+          </section>
+
+          <section v-reveal="{ delay: 260, duration: 540 }" class="ws-panel">
+            <header class="ws-panel__head">
+              <div class="ws-panel__title">
+                <h2>能力趋势</h2>
+                <span>近 90 天</span>
+              </div>
+              <button type="button" class="ws-text-link" @click="go('/interviews')">
+                查看面试
+                <el-icon><ArrowRight /></el-icon>
+              </button>
+            </header>
+
+            <GrowthTrendChart
+              :points="growth.points"
+              :latest-score="growth.latestScore"
+              :delta="growth.delta"
+              :average-score="growth.averageScore"
+              :mastered-count="growth.masteredCount"
+              :weak-count="growth.weakCount"
+            />
+          </section>
+        </div>
+
+        <aside class="ws-side">
+          <section v-reveal="{ delay: 180, duration: 540 }" class="ws-panel ws-panel--today">
+            <WorkspaceTodayActions :stats="stats" :loading="loading" />
+          </section>
+
+          <section v-reveal="{ delay: 240, duration: 540 }" class="ws-panel">
+            <header class="ws-panel__head">
+              <div class="ws-panel__title">
+                <h2>近期日程</h2>
+                <span>14 天</span>
+              </div>
+              <button type="button" class="ws-text-link" @click="go('/jobs?view=calendar')">
+                日历
+                <el-icon><ArrowRight /></el-icon>
+              </button>
+            </header>
+
+            <div v-if="loading" class="ws-schedule">
+              <div v-for="i in 3" :key="i" class="ws-row-skeleton ws-row-skeleton--sm" />
+            </div>
+
+            <div v-else-if="schedule.length" class="ws-schedule">
+              <button
+                v-for="ev in schedule"
+                :key="ev.id"
+                type="button"
+                class="ws-event"
+                @click="go('/jobs?view=calendar')"
+              >
+                <span
+                  class="ws-event__date"
+                  :class="{ 'is-today': formatEventAt(ev.eventAt).today }"
+                >
+                  {{ formatEventAt(ev.eventAt).date }}
+                </span>
+                <span class="ws-event__body">
+                  <span class="ws-event__title">{{ ev.title }}</span>
+                  <span class="ws-event__meta">
+                    {{ JOB_EVENT_TYPE_LABELS[ev.eventType] }}
+                    <template v-if="ev.companyName"> · {{ ev.companyName }}</template>
+                  </span>
+                </span>
+                <span class="ws-event__time">{{ formatEventAt(ev.eventAt).time }}</span>
+              </button>
+            </div>
+
+            <button
+              v-else
+              type="button"
+              class="ws-empty ws-empty--compact"
+              @click="go('/jobs?view=calendar')"
+            >
+              <span class="ws-empty__body">
+                <span class="ws-empty__title">近 14 天没有安排</span>
+                <span class="ws-empty__desc">导入面试邀约，日程会自动出现在这里。</span>
+              </span>
+              <el-icon class="ws-empty__plus"><Plus /></el-icon>
+            </button>
+          </section>
+
+          <section v-reveal="{ delay: 300, duration: 540 }" class="ws-panel">
+            <header class="ws-panel__head">
+              <div class="ws-panel__title">
+                <h2>快捷入口</h2>
+              </div>
+            </header>
+
+            <div class="ws-links">
+              <button
+                v-for="link in quickLinks"
+                :key="link.label"
+                type="button"
+                class="ws-link"
+                @click="go(link.path)"
+              >
+                <span class="ws-link__icon"
+                  ><el-icon><component :is="link.icon" /></el-icon
+                ></span>
+                <span class="ws-link__body">
+                  <span class="ws-link__title">{{ link.label }}</span>
+                  <span class="ws-link__desc">{{ link.desc }}</span>
+                </span>
+                <el-icon class="ws-link__arrow"><ArrowRight /></el-icon>
+              </button>
+            </div>
+
+            <button type="button" class="ws-agent" @click="askAgent">
+              <el-icon><ChatDotRound /></el-icon>
+              <span>让助手基于我的资料给出建议</span>
+              <el-icon class="ws-agent__arrow"><ArrowRight /></el-icon>
+            </button>
+          </section>
+        </aside>
+      </div>
     </div>
-
-    <!-- 右侧屏幕快速导航指示器（无感浮动，不劫持滚轮） -->
-    <WorkspaceScreenIndicator
-      :active-screen="activeScreen"
-      :screens="SCREENS"
-      @select="scrollToScreen"
-    />
-
-    <!-- 首屏整屏，后面按内容自然滚动 -->
-    <main class="ws-container">
-      <!-- Section 0: 智能指挥舱 -->
-      <section id="workspace-section-0" class="ws-section">
-        <WorkspaceHeroScreen :ai-status="aiStatus" :stats="stats" @navigate="scrollToScreen">
-          <template #hero-actions>
-            <WorkspaceTodayActions :stats="stats" :loading="statsLoading" />
-          </template>
-        </WorkspaceHeroScreen>
-      </section>
-
-      <!-- Section 1: 正在推进的职位 -->
-      <section id="workspace-section-1" class="ws-section">
-        <WorkspaceJobsScreen
-          :jobs="recentJobs"
-          :total="activeJobCount"
-          :loading="statsLoading"
-        />
-      </section>
-
-      <!-- Section 2: 求职全流程演示 -->
-      <section id="workspace-section-2" class="ws-section">
-        <WorkspacePipelineScreen :stats="stats" />
-      </section>
-
-      <!-- Section 3: 全景战况雷达 -->
-      <section id="workspace-section-3" class="ws-section">
-        <WorkspaceRadarScreen :stats="stats" :growth="growth" />
-      </section>
-
-      <!-- Section 4: 常用工具快捷入口 -->
-      <section id="workspace-section-4" class="ws-section">
-        <WorkspaceToolkitScreen />
-      </section>
-
-      <!-- Section 5: 平台优势与差异化背书 -->
-      <section id="workspace-section-5" class="ws-section">
-        <WorkspaceDifferentiatorScreen />
-      </section>
-    </main>
   </div>
 </template>
 
 <style scoped>
 .workspace-page {
-  position: relative;
   width: 100%;
   min-height: 100%;
-  overflow-x: hidden;
 }
 
-/* 背景层：顶部冷光 + 首屏微网格 */
-.ws-edge-backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 0;
-}
-
-/* 顶部冷光：只覆盖首屏，作为全页唯一的环境色 */
-.ws-edge-aura--top {
-  position: absolute;
-  top: -160px;
-  left: 50%;
-  width: 120vw;
-  height: 460px;
-  background: radial-gradient(
-    ellipse 58% 62% at 50% 30%,
-    color-mix(in srgb, var(--mf-primary) 10%, transparent) 0%,
-    rgba(139, 92, 246, 0.05) 45%,
-    transparent 72%
-  );
-  filter: blur(52px);
-  transform: translateX(-50%);
-}
-
-/* 首屏微网格：只铺第一屏，边缘淡出，不再贯穿整页 */
-.ws-edge-grid {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 100vh;
-  pointer-events: none;
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--mf-border) 38%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--mf-border) 38%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 88% 72% at 50% 8%, #000 18%, transparent 82%);
-  -webkit-mask-image: radial-gradient(ellipse 88% 72% at 50% 8%, #000 18%, transparent 82%);
-  opacity: 0.38;
-}
-
-/* 首屏整屏，后面自然滚动：模块之间用固定间距衔接 */
-.ws-container {
-  position: relative;
-  z-index: 10;
+.ws-shell {
   display: flex;
   flex-direction: column;
-  gap: clamp(72px, 9vh, 120px);
+  gap: clamp(40px, 5vh, 60px);
   width: 100%;
-  max-width: 1240px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 0 clamp(24px, 4.4vw, 56px) clamp(72px, 9vh, 120px);
+  padding: clamp(36px, 5vh, 60px) clamp(24px, 4.4vw, 64px) clamp(72px, 10vh, 120px);
 }
 
-/* 除首屏外，模块按内容高度自然排布 */
-.ws-section {
-  position: relative;
+/* ---------- 页头 ---------- */
+.ws-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-space-5);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.ws-head__main {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 0;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ws-head__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--mf-text-secondary);
+}
+
+.ws-head__sep {
+  width: 1px;
+  height: 11px;
+  background: var(--mf-border);
+}
+
+.ws-status {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: var(--mf-weight-medium);
+}
+
+.ws-status__dot {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.ws-status--success {
+  color: var(--mf-success-text);
+}
+
+.ws-status--warning {
+  color: var(--mf-warning-text);
+}
+
+.ws-status--danger {
+  color: var(--mf-danger-text);
+}
+
+.ws-status--neutral {
+  color: var(--mf-text-tertiary);
+}
+
+.ws-title {
+  margin: 0;
+  font-size: clamp(34px, 3.2vw, 46px);
+  font-weight: var(--mf-weight-semibold);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--mf-text-primary);
+}
+
+.ws-subtitle {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--mf-text-secondary);
+}
+
+.ws-subtitle strong {
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.ws-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-space-2);
+}
+
+.ws-btn {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  height: 36px;
+  padding: 0 15px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: var(--mf-weight-medium);
+  cursor: pointer;
+  border-radius: var(--mf-radius-md);
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out),
+    color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-btn--ghost {
+  color: var(--mf-text-secondary);
+  background: transparent;
+  border: 1px solid var(--mf-border);
+}
+
+.ws-btn--ghost:hover {
+  color: var(--mf-text-primary);
+  background: var(--mf-bg-subtle);
+}
+
+.ws-btn--primary {
+  color: var(--mf-text-inverse);
+  background: var(--mf-text-primary);
+  border: 1px solid transparent;
+}
+
+.ws-btn--primary:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 86%, var(--mf-primary));
+}
+
+/* ---------- 指标条 ---------- */
+.ws-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: color-mix(in srgb, var(--mf-bg-surface) 68%, transparent);
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-lg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+.ws-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 26px 28px 24px;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--mf-border-soft);
+  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-metric:first-child {
+  border-left: none;
+}
+
+.ws-metric:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+}
+
+.ws-metric__label {
+  font-size: 14px;
+  color: var(--mf-text-secondary);
+}
+
+.ws-metric__value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 40px;
+  font-weight: var(--mf-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--mf-text-primary);
+}
+
+.ws-metric__foot {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+}
+
+.ws-metric:hover .ws-metric__foot {
+  color: var(--mf-text-secondary);
+}
+
+/* ---------- 主网格 ---------- */
+.ws-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: clamp(40px, 4.4vw, 64px);
+  align-items: start;
+}
+
+.ws-main,
+.ws-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(36px, 4.4vh, 52px);
+  min-width: 0;
+}
+
+.ws-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(22px, 2vw, 30px);
+  background: color-mix(in srgb, var(--mf-bg-surface) 54%, transparent);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-lg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+.ws-panel__head {
+  display: flex;
+  gap: var(--mf-space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--mf-border);
+}
+
+.ws-panel__title {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.ws-panel__title h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.ws-panel__title span {
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+}
+
+.ws-text-link {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
   padding: 0;
-  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
-/* 首屏保留整屏冲击力：内容垂直居中，占满视口 */
-.ws-section:first-child {
-  justify-content: center;
-  min-height: calc(100vh - var(--mf-bar-height, 60px));
-  min-height: calc(100dvh - var(--mf-bar-height, 60px));
+.ws-text-link:hover {
+  color: var(--mf-text-primary);
 }
 
-@media (max-width: 1024px) {
-  .ws-container {
-    gap: 72px;
-    padding: 0 var(--mf-space-5) 72px;
+/* ---------- 职位列表 ---------- */
+.ws-rows,
+.ws-schedule,
+.ws-links {
+  display: flex;
+  flex-direction: column;
+}
+
+.ws-job,
+.ws-event,
+.ws-link {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 17px 8px;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-job:last-child,
+.ws-event:last-child,
+.ws-link:last-child {
+  border-bottom: none;
+}
+
+.ws-job:hover,
+.ws-event:hover,
+.ws-link:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3.5%, transparent);
+}
+
+.ws-job__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 13.5px;
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-secondary);
+  background: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-sm);
+}
+
+.ws-job__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws-job__title {
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ws-job__meta {
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ws-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 2px 10px;
+  font-size: 12.5px;
+  font-weight: var(--mf-weight-medium);
+  line-height: 20px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--mf-radius-pill);
+}
+
+.ws-tag--neutral {
+  color: var(--mf-text-secondary);
+  background: var(--mf-bg-subtle);
+  border-color: var(--mf-border-soft);
+}
+
+.ws-tag--info {
+  color: var(--mf-info-text);
+  background: var(--mf-info-subtle);
+}
+
+.ws-tag--warning {
+  color: var(--mf-warning-text);
+  background: var(--mf-warning-subtle);
+}
+
+.ws-tag--purple {
+  color: #a78bfa;
+  background: rgb(139 92 246 / 12%);
+}
+
+.ws-tag--rose {
+  color: #fb7185;
+  background: rgb(244 63 94 / 12%);
+}
+
+.ws-tag--success {
+  color: var(--mf-success-text);
+  background: var(--mf-success-subtle);
+}
+
+.ws-job__next {
+  flex: none;
+  min-width: 62px;
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+  text-align: right;
+}
+
+.ws-job__arrow,
+.ws-link__arrow {
+  flex: none;
+  color: var(--mf-text-tertiary);
+  opacity: 0;
+  transition:
+    opacity var(--mf-duration-fast) var(--mf-ease-out),
+    transform var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-job:hover .ws-job__arrow,
+.ws-link:hover .ws-link__arrow {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+/* ---------- 空状态 ---------- */
+.ws-empty {
+  display: flex;
+  gap: var(--mf-space-3);
+  align-items: center;
+  width: 100%;
+  padding: 20px 8px;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--mf-border-soft);
+  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-empty:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3.5%, transparent);
+}
+
+.ws-empty--compact {
+  padding: 12px 8px;
+  border-bottom: none;
+}
+
+.ws-empty__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  color: var(--mf-text-tertiary);
+  background: var(--mf-bg-subtle);
+  border-radius: var(--mf-radius-sm);
+}
+
+.ws-empty__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws-empty__title {
+  font-size: 15px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+}
+
+.ws-empty__desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mf-text-tertiary);
+}
+
+.ws-empty__plus {
+  flex: none;
+  color: var(--mf-text-tertiary);
+}
+
+/* ---------- 流程 ---------- */
+.ws-pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ws-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 24px 18px 22px;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--mf-border-soft);
+  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-step:first-child {
+  padding-left: 8px;
+  border-left: none;
+}
+
+.ws-step:hover {
+  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+}
+
+.ws-step__index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--mf-text-tertiary);
+}
+
+.ws-step__icon {
+  margin: 4px 0 2px;
+  font-size: 19px;
+  color: var(--mf-text-tertiary);
+}
+
+.ws-step__value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 30px;
+  font-weight: var(--mf-weight-semibold);
+  line-height: 1.1;
+  color: var(--mf-text-primary);
+}
+
+.ws-step__label {
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+}
+
+/* ---------- 日程 ---------- */
+.ws-event__date {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 34px;
+  font-size: 13.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+  background: var(--mf-bg-subtle);
+  border-radius: var(--mf-radius-sm);
+}
+
+.ws-event__date.is-today {
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
+}
+
+.ws-event__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws-event__title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ws-event__meta {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--mf-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ws-event__time {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  color: var(--mf-text-secondary);
+}
+
+/* ---------- 快捷入口 ---------- */
+.ws-link {
+  padding: 15px 8px;
+}
+
+.ws-link__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  color: var(--mf-text-tertiary);
+  background: var(--mf-bg-subtle);
+  border-radius: var(--mf-radius-sm);
+}
+
+.ws-link__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ws-link__title {
+  font-size: 14.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+}
+
+.ws-link__desc {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--mf-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ws-agent {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  margin-top: var(--mf-space-2);
+  padding: 14px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--mf-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  background: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-md);
+  transition:
+    color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-agent span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ws-agent:hover {
+  color: var(--mf-text-primary);
+  border-color: var(--mf-border-strong);
+}
+
+.ws-agent__arrow {
+  flex: none;
+  color: var(--mf-text-tertiary);
+}
+
+/* ---------- 骨架 ---------- */
+.ws-row-skeleton {
+  height: 54px;
+  margin: 2px 0;
+  background: var(--mf-bg-subtle);
+  border-radius: var(--mf-radius-sm);
+  animation: ws-pulse 1.4s ease-in-out infinite;
+}
+
+.ws-row-skeleton--sm {
+  height: 48px;
+}
+
+@keyframes ws-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
-@media (max-width: 640px) {
-  .ws-container {
-    gap: 56px;
-    padding: 0 var(--mf-space-4) 56px;
+/* ---------- 响应式 ---------- */
+@media (width <= 1080px) {
+  .ws-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--mf-space-6);
+  }
+}
+
+@media (width <= 900px) {
+  .ws-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mf-space-7);
+  }
+
+  .ws-side {
+    gap: var(--mf-space-6);
+  }
+
+  .ws-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-metric:nth-child(3) {
+    border-left: none;
+    border-top: 1px solid var(--mf-border-soft);
+  }
+
+  .ws-metric:nth-child(4) {
+    border-top: 1px solid var(--mf-border-soft);
+  }
+
+  .ws-metric:nth-child(3),
+  .ws-metric:nth-child(4) {
+    padding-bottom: 16px;
+  }
+}
+
+@media (width <= 640px) {
+  .ws-shell {
+    gap: var(--mf-space-6);
+    padding: var(--mf-space-5) var(--mf-space-4) var(--mf-space-8);
+  }
+
+  .ws-head {
+    align-items: flex-start;
+  }
+
+  .ws-head__actions {
+    width: 100%;
+  }
+
+  .ws-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ws-metric {
+    padding: 14px 14px 13px;
+  }
+
+  .ws-metric__value {
+    font-size: 24px;
+  }
+
+  .ws-job {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .ws-job__next {
+    display: none;
+  }
+
+  .ws-job__arrow {
+    display: none;
+  }
+
+  .ws-pipeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-step:nth-child(3) {
+    padding-left: 8px;
+    border-left: none;
+    border-top: 1px solid var(--mf-border-soft);
+  }
+
+  .ws-step:nth-child(4) {
+    border-top: 1px solid var(--mf-border-soft);
+  }
+}
+
+@media (width <= 480px) {
+  .ws-title {
+    font-size: 25px;
+  }
+
+  .ws-panel__head {
+    flex-wrap: wrap;
+    gap: 6px;
   }
 }
 </style>

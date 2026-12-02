@@ -8,15 +8,28 @@
  * 3. 严格遵守 prefers-reduced-motion: reduce 无障碍降级。
  */
 
+/*
+ * ★ 待入场状态必须【保持清晰可见】。
+ *
+ * 这里踩过两次坑：
+ *   ① 最初是 opacity: 0，等 IntersectionObserver 回调才显示 ——
+ *      无头截图 / 整页截图 / 观察器延后时会截到整片空白。
+ *   ② 改成 opacity: 0.55 + blur(4px) 后不再全白，但截图和动画同时发生时，
+ *      整屏仍然像蒙了一层雾，用户以为页面没加载完。
+ *
+ * 现在只做位移，不碰 opacity 和 filter。滚动进入视口时内容轻轻上浮，
+ * 视觉上仍然是「逐渐浮现」，但任何时刻文字都是清晰可读的。
+ */
 .mf-reveal-pending {
-  opacity: 0;
-  transform: translateY(20px) scale(0.986);
-  filter: blur(7px);
+  opacity: 1;
+  transform: translateY(22px) scale(0.992);
+  filter: none;
 }
 
 .mf-reveal-pending--left {
-  transform: translateX(-14px);
-  filter: blur(5px);
+  opacity: 1;
+  transform: translateX(-16px);
+  filter: none;
 }
 
 .mf-reveal-play {
@@ -33,29 +46,29 @@
 
 @keyframes mf-reveal-up {
   0% {
-    opacity: 0;
-    transform: translateY(20px) scale(0.986);
-    filter: blur(7px);
+    opacity: 1;
+    transform: translateY(22px) scale(0.992);
+    filter: none;
   }
 
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: blur(0);
+    filter: none;
   }
 }
 
 @keyframes mf-reveal-left {
   0% {
-    opacity: 0;
-    transform: translateX(-14px);
-    filter: blur(5px);
+    opacity: 1;
+    transform: translateX(-16px);
+    filter: none;
   }
 
   100% {
     opacity: 1;
     transform: translateX(0);
-    filter: blur(0);
+    filter: none;
   }
 }
 

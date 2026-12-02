@@ -40,7 +40,10 @@ function handleBeforeUnload(e: BeforeUnloadEvent): void {
 
 onMounted(() => {
   window.addEventListener('beforeunload', handleBeforeUnload)
-  void aiTask.fetchActiveTasks()
+  // 官网首页是公开页，没有登录态 —— 别在这里打需要鉴权的任务接口
+  if (!isLanding.value) {
+    void aiTask.fetchActiveTasks()
+  }
 
   if (barRef.value) {
     barHeight.value = Math.round(barRef.value.getBoundingClientRect().height)
@@ -149,6 +152,9 @@ const moreMenus = computed(() => menus.value.filter((m) => SECONDARY.has(m.name)
 /** 当前路由落在「更多」里时，让「更多」本身高亮 —— 否则用户看不出自己在哪 */
 const moreActive = computed(() => moreMenus.value.some((m) => m.path === route.path))
 
+/** 官网首页不需要登录后的顶栏和内容留白 */
+const isLanding = computed(() => route.name === 'landing')
+
 /* ========== 顶栏知识搜索 ========== */
 
 const keyword = ref('')
@@ -186,7 +192,7 @@ const avatarText = computed(() => (auth.displayName || '?').trim().charAt(0).toU
 async function onCommand(command: string): Promise<void> {
   if (command === 'logout') {
     await auth.logout()
-    await router.replace({ name: 'login' })
+    await router.replace({ name: 'landing' })
   } else if (command === 'profile') {
     await router.push({ name: 'profile' })
   }
@@ -194,15 +200,19 @@ async function onCommand(command: string): Promise<void> {
 </script>
 
 <template>
-  <div class="layout" :style="{ '--mf-bar-height': `${barHeight}px` }">
+  <div
+    class="layout"
+    :class="{ 'layout--landing': isLanding }"
+    :style="{ '--mf-bar-height': `${isLanding ? 0 : barHeight}px` }"
+  >
     <!-- 全局后台任务完成/失败浮动通知条 -->
-    <AiTaskGlobalNotice />
+    <AiTaskGlobalNotice v-if="!isLanding" />
 
     <!-- ★ Liquid Glass：顶栏是【玻璃层】—— 浮在内容之上，让背后的渐变透出来。
          玻璃配方（着色 / 模糊 / 无障碍降级）全交给共享的 .mf-glass--edge。
          ⚠️ 别在这儿手写 backdrop-filter —— 手写的那份会漏掉
             prefers-reduced-transparency 降级，无障碍就破了。 -->
-    <header ref="barRef" class="layout__bar mf-glass--edge">
+    <header v-if="!isLanding" ref="barRef" class="layout__bar mf-glass--edge">
       <div class="layout__brand">
         <span class="layout__logo">M</span>
         <span class="layout__name">MindForge</span>
@@ -329,7 +339,7 @@ async function onCommand(command: string): Promise<void> {
 
     <!-- 主区域保持透明 —— 卡片自己就是玻璃，浮在页面渐变上。
          ⚠️ 这里不能再刷一层实色底，否则整页玻璃全被盖住。 -->
-    <main class="layout__main">
+    <main class="layout__main" :class="{ 'layout__main--landing': isLanding }">
       <router-view v-slot="{ Component }">
         <transition name="mf-page" mode="out-in">
           <component :is="Component" />
@@ -344,6 +354,10 @@ async function onCommand(command: string): Promise<void> {
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+.layout--landing {
+  overflow-y: auto;
 }
 
 .layout__bar {
@@ -619,6 +633,11 @@ async function onCommand(command: string): Promise<void> {
 }
 
 .layout__main:has(.workspace-page) {
+  padding: 0;
+  overflow-y: auto;
+}
+
+.layout__main--landing {
   padding: 0;
   overflow-y: auto;
 }

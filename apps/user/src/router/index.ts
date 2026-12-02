@@ -10,6 +10,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** 访问这个页面需要的权限码。不写 = 登录即可 */
     permission?: Permission
+    /** 无需登录即可访问 */
+    public?: boolean
     /** 侧边栏里的名字。不写 = 不进菜单（登录 / 注册 / 404 这类） */
     title?: string
     /** 侧边栏图标（@element-plus/icons-vue 的组件名） */
@@ -52,10 +54,17 @@ const router = createRouter({
       component: lazyView(() => import('@/views/ForbiddenView.vue')),
     },
     {
+      // 根路由承载两种形态：子路由 path 为空时是公开官网，其余是登录后的应用外壳。
+      // UserLayout 会按路由名判断是否渲染顶栏。
       path: '/',
       component: lazyView(() => import('@/layouts/UserLayout.vue')),
-      redirect: { name: 'workspace' },
       children: [
+        {
+          path: '',
+          name: 'landing',
+          component: lazyView(() => import('@/views/LandingView.vue')),
+          meta: { public: true },
+        },
         {
           path: 'workspace',
           name: 'workspace',
@@ -190,6 +199,22 @@ router.beforeEach(async (to, from) => {
 
   const auth = useAuthStore()
   const hasToken = tokenStore.getAccess() !== null
+
+  // 官网首页：登录前后都能看。未登录访问受保护页面时仍会跳登录。
+  if (to.meta.public) {
+    // 带着 token 刷新官网时，补拉一次用户信息，让 CTA 能正确显示「进入工作台」。
+    // 失败不拦官网 —— 官网本身不需要登录态。
+    if (hasToken && !auth.loaded) {
+      try {
+        await auth.fetchMe()
+      } catch {
+        // token 已失效：清掉本地登录态，官网仍可正常浏览，
+        // 之后点「登录」也不会被误判成已登录而跳去工作台。
+        auth.reset()
+      }
+    }
+    return true
+  }
 
   // 登录 / 注册 / 找回密码：这三个都是「还没登录」才能用的页面。
   // 已登录的话别让用户再看它们（尤其是找回密码，会让人以为账号出问题了）。
