@@ -8,19 +8,24 @@ import {
   Document,
   Menu,
   Microphone,
+  Moon,
+  Sunny,
   TrendCharts,
   Trophy,
 } from '@element-plus/icons-vue'
-import { computed, ref, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { formatToday, greetingFor, relativeDayLabel, useNow } from '@/composables/useNow'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 
 const router = useRouter()
 const auth = useAuthStore()
+const theme = useThemeStore()
 const now = useNow()
 const mobileMenuOpen = ref(false)
+const navRef = ref<HTMLElement | null>(null)
 
 const isLoggedIn = computed(() => auth.isLoggedIn)
 
@@ -167,11 +172,34 @@ function scrollTo(id: string): void {
   mobileMenuOpen.value = false
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
+
+function onDocumentClick(event: MouseEvent): void {
+  if (!mobileMenuOpen.value) return
+  const target = event.target as Node | null
+  if (target && navRef.value?.contains(target)) return
+  mobileMenuOpen.value = false
+}
+
+function onDocumentKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && mobileMenuOpen.value) {
+    mobileMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onDocumentKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onDocumentKeydown)
+})
 </script>
 
 <template>
   <div class="landing">
-    <header class="lp-nav">
+    <header ref="navRef" class="lp-nav">
       <a class="lp-brand" href="/" @click.prevent="scrollTo('top')">
         <span class="lp-brand__mark">M</span>
         <span class="lp-brand__name">MindForge</span>
@@ -187,8 +215,9 @@ function scrollTo(id: string): void {
         type="button"
         class="lp-nav__toggle"
         :aria-expanded="mobileMenuOpen"
+        aria-haspopup="menu"
         aria-controls="lp-mobile-menu"
-        aria-label="打开产品导航"
+        :aria-label="mobileMenuOpen ? '收起产品导航' : '打开产品导航'"
         @click="mobileMenuOpen = !mobileMenuOpen"
       >
         <el-icon><Menu /></el-icon>
@@ -205,9 +234,19 @@ function scrollTo(id: string): void {
           <button type="button" class="lp-btn lp-btn--ghost" @click="login">登录</button>
           <button type="button" class="lp-btn lp-btn--primary" @click="start">免费开始</button>
         </template>
+
+        <button
+          type="button"
+          class="lp-icon-btn"
+          :title="theme.isDark ? '切换到浅色主题' : '切换到深色主题'"
+          :aria-label="theme.isDark ? '切换到浅色主题' : '切换到深色主题'"
+          @click="theme.toggle()"
+        >
+          <el-icon><Sunny v-if="theme.isDark" /><Moon v-else /></el-icon>
+        </button>
       </div>
 
-      <div v-if="mobileMenuOpen" id="lp-mobile-menu" class="lp-nav__sheet">
+      <div v-if="mobileMenuOpen" id="lp-mobile-menu" class="lp-nav__sheet" role="menu" @click.stop>
         <button type="button" @click="scrollTo('flow')">求职流程</button>
         <button type="button" @click="scrollTo('capabilities')">功能</button>
         <button type="button" @click="scrollTo('principles')">为什么是它</button>
@@ -430,6 +469,21 @@ function scrollTo(id: string): void {
     linear-gradient(180deg, var(--mf-bg-page) 0%, var(--mf-bg-page) 54%, var(--mf-bg-subtle) 100%);
 }
 
+/* 首屏网格：只在 Hero 区域露出一层极淡的线，给大片留白一点结构感。
+   用 mask 往下淡出，避免整页都是格子喧宾夺主。 */
+.lp-hero::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100vh - 72px);
+  pointer-events: none;
+  content: '';
+  background-image:
+    linear-gradient(to right, var(--lp-line-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--lp-line-soft) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(70% 60% at 50% 30%, #000 0%, transparent 78%);
+}
+
 :global([data-theme='dark']) .landing {
   --lp-line: rgb(255 255 255 / 17%);
   --lp-line-soft: rgb(255 255 255 / 10%);
@@ -575,6 +629,35 @@ function scrollTo(id: string): void {
   margin-left: auto;
 }
 
+/* 官网也要能切主题：访客不该为了看浅色先去注册 */
+.lp-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 16px;
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--lp-line);
+  border-radius: 50%;
+  transition:
+    color var(--mf-duration-fast) var(--mf-ease-out),
+    border-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.lp-icon-btn:hover {
+  color: var(--mf-text-primary);
+  border-color: var(--mf-text-tertiary);
+}
+
+.lp-icon-btn:focus-visible {
+  outline: 2px solid var(--mf-primary);
+  outline-offset: 2px;
+}
+
 .lp-btn {
   display: inline-flex;
   gap: 6px;
@@ -630,8 +713,9 @@ function scrollTo(id: string): void {
 
 /* ---------- Hero ---------- */
 .lp-hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
   gap: clamp(40px, 4vw, 72px);
   align-items: center;
   width: 100%;
@@ -641,15 +725,26 @@ function scrollTo(id: string): void {
   padding: clamp(32px, 4vh, 56px) var(--lp-gutter) clamp(28px, 3.4vh, 44px);
 }
 
+/* 1200–1400 是笔记本最常见的宽度：让文案多占一点，预览别压过标题 */
+@media (width >= 1200px) and (width <= 1400px) {
+  .lp-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(32px, 3vw, 48px);
+  }
+}
+
 .lp-hero__copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .lp-hero__visual {
   position: relative;
+  z-index: 1;
   min-width: 0;
 }
 
@@ -947,6 +1042,13 @@ function scrollTo(id: string): void {
   border-top: 1px solid var(--lp-line-soft);
 }
 
+/* 固定顶栏会盖住锚点目标，滚动定位时留出导航高度 */
+#flow,
+#capabilities,
+#principles {
+  scroll-margin-top: 88px;
+}
+
 .lp-section__head {
   max-width: 760px;
   margin-bottom: clamp(32px, 4.5vh, 48px);
@@ -1068,12 +1170,16 @@ function scrollTo(id: string): void {
   background: transparent;
   border: none;
   border-top: 1px solid var(--lp-line-soft);
-  transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+  border-radius: var(--mf-radius-sm);
+  transition:
+    background-color var(--mf-duration-fast) var(--mf-ease-out),
+    transform var(--mf-duration-fast) var(--mf-ease-out);
 }
 
 .lp-capability:hover,
 .lp-capability:focus-visible {
   background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+  transform: translateY(-2px);
 }
 
 .lp-capability:focus-visible {
@@ -1091,6 +1197,15 @@ function scrollTo(id: string): void {
   color: var(--mf-text-tertiary);
   background: var(--mf-bg-subtle);
   border-radius: var(--mf-radius-sm);
+  transition:
+    color var(--mf-duration-fast) var(--mf-ease-out),
+    background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.lp-capability:hover .lp-capability__icon,
+.lp-capability:focus-visible .lp-capability__icon {
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
 }
 
 .lp-capability__body {

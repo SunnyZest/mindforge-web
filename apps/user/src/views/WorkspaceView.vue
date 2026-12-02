@@ -44,6 +44,9 @@ const now = useNow()
 
 const aiStatus = ref<AiEngineStatus | 'CHECKING'>('CHECKING')
 const loading = ref(true)
+/** 概览类接口失败：不能把 0 当成真实数据展示 */
+const loadFailed = ref(false)
+const retrying = ref(false)
 
 const stats = reactive({
   resumeCount: 0,
@@ -231,15 +234,33 @@ function askAgent(): void {
 
 /* ========== 加载 ========== */
 
-onMounted(async () => {
+async function loadDashboard(): Promise<void> {
+  loading.value = true
+  loadFailed.value = false
+
+  /**
+   * 每个请求单独 catch 并标记失败。
+   *
+   * ⚠️ 不能继续用 Promise.allSettled 静默吞掉：
+   *    接口失败时 stats 保持 0，界面会显示「在投 0 个」，
+   *    用户以为数据丢了，实际只是请求没成功。
+   */
+  let failed = false
+  const guard = <T,>(task: Promise<T>, onSuccess: (value: T) => void): Promise<void> =>
+    task
+      .then((value) => onSuccess(value))
+      .catch(() => {
+        failed = true
+      })
+
   const tasks: Promise<unknown>[] = [
     auth.can('app:resume:read')
-      ? resumeApi.page({ page: 1, pageSize: 1 }).then((r) => {
+      ? guard(resumeApi.page({ page: 1, pageSize: 1 }), (r) => {
           stats.resumeCount = r.total
         })
       : Promise.resolve(),
     auth.can('app:job:read')
-      ? Promise.all([jobApi.kanbanStats(), jobApi.kanban()]).then(([r, columns]) => {
+      ? guard(Promise.all([jobApi.kanbanStats(), jobApi.kanban()]), ([r, columns]) => {
           stats.totalTracked = r.totalTracked
           stats.appliedCount = r.appliedCount
           stats.interviewingCount = r.interviewingCount
@@ -249,20 +270,18 @@ onMounted(async () => {
         })
       : Promise.resolve(),
     auth.can('app:job:read')
-      ? calendarApi
-          .list({
+      ? guard(
+          calendarApi.list({
             from: new Date().toISOString().slice(0, 10),
             to: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
-          })
-          .then((events) => {
+          }),
+          (events) => {
             upcomingEvents.value = events
-          })
-          .catch(() => {
-            upcomingEvents.value = []
-          })
+          },
+        )
       : Promise.resolve(),
     auth.can('app:interview:read')
-      ? interviewApi.mistakeStats().then((r) => {
+      ? guard(interviewApi.mistakeStats(), (r) => {
           stats.totalAnswered = r.totalAnswered
           stats.weakCount = r.weakCount
           stats.masteredCount = r.masteredCount
@@ -270,7 +289,7 @@ onMounted(async () => {
         })
       : Promise.resolve(),
     auth.can('app:interview:read')
-      ? growthApi.trend(90).then((r) => {
+      ? guard(growthApi.trend(90), (r) => {
           growth.points = r.points
           growth.latestScore = r.latestScore
           growth.delta = r.delta
@@ -279,6 +298,7 @@ onMounted(async () => {
           growth.weakCount = r.weakCount
         })
       : Promise.resolve(),
+    // AI 状态只是辅助信息：失败时显示「检测中」即可，不该让整页报数据错误
     systemApi
       .aiStatus()
       .then((r) => {
@@ -289,11 +309,23 @@ onMounted(async () => {
       }),
   ]
 
+  await Promise.all(tasks)
+  loadFailed.value = failed
+  loading.value = false
+}
+
+async function retryLoad(): Promise<void> {
+  if (retrying.value) return
+  retrying.value = true
   try {
-    await Promise.allSettled(tasks)
+    await loadDashboard()
   } finally {
-    loading.value = false
+    retrying.value = false
   }
+}
+
+onMounted(async () => {
+  await loadDashboard()
 })
 </script>
 
@@ -334,6 +366,16 @@ onMounted(async () => {
           </button>
         </div>
       </header>
+
+      <div v-if="loadFailed && !loading" class="ws-alert" role="status">
+        <span class="ws-alert__body">
+          <b>部分数据没有加载成功</b>
+          <small>下面的 0 可能不是真实数据，请重试一次。</small>
+        </span>
+        <button type="button" class="ws-btn ws-btn--ghost" :disabled="retrying" @click="retryLoad">
+          {{ retrying ? '重试中…' : '重新加载' }}
+        </button>
+      </div>
 
       <section v-reveal="{ delay: 80, duration: 540 }" class="ws-metrics" aria-label="求职概览">
         <button type="button" class="ws-metric" @click="go('/jobs?view=kanban')">
@@ -723,6 +765,42 @@ onMounted(async () => {
 
 .ws-btn--primary:hover {
   background: color-mix(in srgb, var(--mf-text-primary) 86%, var(--mf-primary));
+}
+
+.ws-btn:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* 数据没拉到时的提示条：不能让用户把 0 当成真实结果 */
+.ws-alert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--mf-warning-subtle);
+  border: 1px solid color-mix(in srgb, var(--mf-warning) 32%, transparent);
+  border-radius: var(--mf-radius-md);
+}
+
+.ws-alert__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws-alert__body b {
+  font-size: 14px;
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-warning-text);
+}
+
+.ws-alert__body small {
+  font-size: 13px;
+  color: var(--mf-text-secondary);
 }
 
 /* ---------- 指标条 ---------- */
