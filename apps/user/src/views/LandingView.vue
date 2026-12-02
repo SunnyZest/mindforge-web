@@ -6,11 +6,12 @@ import {
   ChatDotRound,
   Collection,
   Document,
+  Menu,
   Microphone,
   TrendCharts,
   Trophy,
 } from '@element-plus/icons-vue'
-import { computed, type Component } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { formatToday, greetingFor, relativeDayLabel, useNow } from '@/composables/useNow'
@@ -19,6 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 const router = useRouter()
 const auth = useAuthStore()
 const now = useNow()
+const mobileMenuOpen = ref(false)
 
 const isLoggedIn = computed(() => auth.isLoggedIn)
 
@@ -162,6 +164,7 @@ function goPublic(path: string): void {
 }
 
 function scrollTo(id: string): void {
+  mobileMenuOpen.value = false
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 </script>
@@ -180,6 +183,18 @@ function scrollTo(id: string): void {
         <button type="button" @click="scrollTo('principles')">为什么是它</button>
       </nav>
 
+      <button
+        type="button"
+        class="lp-nav__toggle"
+        :aria-expanded="mobileMenuOpen"
+        aria-controls="lp-mobile-menu"
+        aria-label="打开产品导航"
+        @click="mobileMenuOpen = !mobileMenuOpen"
+      >
+        <el-icon><Menu /></el-icon>
+        菜单
+      </button>
+
       <div class="lp-nav__actions">
         <template v-if="isLoggedIn">
           <button type="button" class="lp-btn lp-btn--ghost" @click="goWorkspace">
@@ -190,6 +205,12 @@ function scrollTo(id: string): void {
           <button type="button" class="lp-btn lp-btn--ghost" @click="login">登录</button>
           <button type="button" class="lp-btn lp-btn--primary" @click="start">免费开始</button>
         </template>
+      </div>
+
+      <div v-if="mobileMenuOpen" id="lp-mobile-menu" class="lp-nav__sheet">
+        <button type="button" @click="scrollTo('flow')">求职流程</button>
+        <button type="button" @click="scrollTo('capabilities')">功能</button>
+        <button type="button" @click="scrollTo('principles')">为什么是它</button>
       </div>
     </header>
 
@@ -228,6 +249,10 @@ function scrollTo(id: string): void {
             <span>双 AI 交叉出题</span>
             <span>答案可溯源</span>
           </div>
+
+          <p v-reveal="{ delay: 340, duration: 620 }" class="lp-trust">
+            数据仅自己可见 · 简历与面试记录不对外公开
+          </p>
         </div>
 
         <div
@@ -239,6 +264,7 @@ function scrollTo(id: string): void {
             <div class="lp-shot__bar">
               <span class="lp-shot__dots"><i /><i /><i /></span>
               <span class="lp-shot__url">app.mindforge.ai / workspace</span>
+              <span class="lp-shot__demo">界面示意 · 示例数据</span>
               <span class="lp-shot__status">AI 已就绪</span>
             </div>
             <div class="lp-shot__body">
@@ -491,8 +517,59 @@ function scrollTo(id: string): void {
   background: var(--mf-bg-subtle);
 }
 
+/* 移动端导航入口：窄屏下替代被隐藏的导航链接，避免用户只能一直往下滚 */
+.lp-nav__toggle {
+  display: none;
+  gap: 5px;
+  align-items: center;
+  flex: none;
+  height: 34px;
+  padding: 0 11px;
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--lp-line);
+  border-radius: var(--mf-radius-pill);
+}
+
+.lp-nav__sheet {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: var(--lp-gutter);
+  right: var(--lp-gutter);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  /* 必须是不透明底：半透明会让背后的 Hero 标题透出来，菜单读不清 */
+  background: var(--mf-bg-elevated);
+  border: 1px solid var(--lp-line);
+  border-radius: var(--mf-radius-md);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 18%);
+}
+
+.lp-nav__sheet button {
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--mf-text-primary);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--mf-radius-sm);
+}
+
+.lp-nav__sheet button:hover {
+  background: var(--mf-bg-subtle);
+}
+
 .lp-nav__actions {
   display: flex;
+  flex: none;
   gap: 8px;
   align-items: center;
   margin-left: auto;
@@ -508,6 +585,7 @@ function scrollTo(id: string): void {
   font-family: inherit;
   font-size: 15px;
   font-weight: var(--mf-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
   border-radius: var(--mf-radius-md);
   transition:
@@ -525,6 +603,13 @@ function scrollTo(id: string): void {
 .lp-btn--ghost:hover {
   color: var(--mf-text-primary);
   background: var(--mf-bg-subtle);
+}
+
+.lp-btn:focus-visible,
+.lp-nav__links button:focus-visible,
+.lp-nav__toggle:focus-visible {
+  outline: 2px solid var(--mf-primary);
+  outline-offset: 2px;
 }
 
 .lp-btn--primary {
@@ -599,7 +684,8 @@ function scrollTo(id: string): void {
   font-size: clamp(48px, 4.5vw, 80px);
   font-weight: var(--mf-weight-semibold);
   line-height: 1.06;
-  letter-spacing: -0.045em;
+  /* 中文标题不需要英文那种紧字距，过紧会显得字挤在一起 */
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
@@ -642,6 +728,12 @@ function scrollTo(id: string): void {
   opacity: 0.6;
 }
 
+.lp-trust {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--mf-text-tertiary);
+}
+
 /* ---------- Hero 预览 ---------- */
 .lp-shot {
   overflow: hidden;
@@ -679,6 +771,15 @@ function scrollTo(id: string): void {
   font-size: 13px;
   color: var(--mf-text-tertiary);
   text-align: center;
+}
+
+.lp-shot__demo {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  color: var(--mf-text-tertiary);
+  border: 1px solid var(--lp-line-soft);
+  border-radius: var(--mf-radius-pill);
 }
 
 .lp-shot__status {
@@ -857,8 +958,8 @@ function scrollTo(id: string): void {
   font-size: 14px;
   font-weight: var(--mf-weight-medium);
   color: var(--mf-text-secondary);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  /* 中英混排的小标题不做全大写：会把 MindForge 变成 MINDFORGE，很突兀 */
+  letter-spacing: 0.04em;
 }
 
 .lp-section__head h2,
@@ -970,8 +1071,14 @@ function scrollTo(id: string): void {
   transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
-.lp-capability:hover {
+.lp-capability:hover,
+.lp-capability:focus-visible {
   background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+}
+
+.lp-capability:focus-visible {
+  outline: 2px solid var(--mf-primary);
+  outline-offset: -2px;
 }
 
 .lp-capability__icon {
@@ -1009,12 +1116,17 @@ function scrollTo(id: string): void {
   flex: none;
   margin-top: 2px;
   color: var(--mf-text-tertiary);
-  opacity: 0;
-  transition: opacity var(--mf-duration-fast) var(--mf-ease-out);
+  /* 常显但压低存在感：触屏没有 hover，箭头不能只在鼠标悬停时出现 */
+  opacity: 0.45;
+  transition:
+    opacity var(--mf-duration-fast) var(--mf-ease-out),
+    transform var(--mf-duration-fast) var(--mf-ease-out);
 }
 
-.lp-capability:hover .lp-capability__arrow {
+.lp-capability:hover .lp-capability__arrow,
+.lp-capability:focus-visible .lp-capability__arrow {
   opacity: 1;
+  transform: translateX(2px);
 }
 
 .lp-principles {
@@ -1141,6 +1253,9 @@ function scrollTo(id: string): void {
 
 @media (width <= 720px) {
   .lp-nav {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 8px;
     height: auto;
     padding: 12px var(--lp-gutter);
   }
@@ -1149,16 +1264,53 @@ function scrollTo(id: string): void {
     display: none;
   }
 
+  .lp-nav__toggle {
+    display: inline-flex;
+  }
+
+  /* 品牌占满第一行，菜单和登录注册收到第二行，避免四个元素挤成一排 */
+  .lp-brand {
+    flex: 1 1 100%;
+  }
+
+  .lp-nav__actions {
+    margin-left: 0;
+  }
+
   .lp-hero {
     padding: 40px var(--lp-gutter) 52px;
   }
 
+  .lp-hero__visual {
+    /* 预览卡按手机宽度等比缩放，而不是把内部栅格压扁 */
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-right: calc(var(--lp-gutter) * -1);
+    padding-right: var(--lp-gutter);
+  }
+
+  .lp-shot {
+    min-width: 640px;
+  }
+
   .lp-title {
     font-size: clamp(32px, 9vw, 46px);
+    white-space: normal;
+  }
+
+  /* 小标题允许换行，但按词组断开，避免「一起」被拆到两行 */
+  .lp-section__head h2,
+  .lp-final h2 {
+    font-size: clamp(26px, 7.4vw, 34px);
+    text-wrap: balance;
   }
 
   .lp-lead {
     font-size: 16.5px;
+  }
+
+  .lp-trust {
+    font-size: 12.5px;
   }
 
   .lp-section,
