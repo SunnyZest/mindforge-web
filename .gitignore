@@ -21,6 +21,12 @@ Thumbs.db
 # 各人本地不同，且会随对话不断变化 —— 不进版本库，避免无意义的 diff 和冲突
 .workbuddy-ai/
 
+# 临时工具依赖（截图 / 渲染脚本用，各人本地自装）
+.tools/
+
+# 发布视频工程（本地渲染产物与源码，暂不入库）
+design/launch-video/
+
 # 日志
 *.log
 npm-debug.log*
