@@ -1,7 +1,7 @@
 # MindForge Web（心铸智聘 前端）
 
 <p align="center">
-  <strong>基于 Vue 3.5 + TypeScript 5.6 + Vite 5.4 + Element Plus 的现代数字化全链路智能求职协同与运营管理工作台</strong>
+  <strong>AI 求职工作台 —— 简历精修、职位跟进、模拟面试、错题复盘与知识库，共用同一份资料</strong>
 </p>
 
 <p align="center">
@@ -11,7 +11,6 @@
   <img src="https://img.shields.io/badge/Element%20Plus-2.14-409EFF?style=flat-square&logo=elementplus" alt="Element Plus 2.14" />
   <img src="https://img.shields.io/badge/Pinia-2.3-yellow?style=flat-square" alt="Pinia 2.3" />
   <img src="https://img.shields.io/badge/pnpm-workspace-F69220?style=flat-square&logo=pnpm" alt="pnpm workspace" />
-  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License" />
 </p>
 
 ---
@@ -19,80 +18,145 @@
 ## 目录
 
 - [项目介绍](#项目介绍)
-- [双端架构模式](#双端架构模式)
-- [核心业务功能与界面效果](#核心业务功能与界面效果)
+- [界面预览](#界面预览)
+- [双端架构](#双端架构)
+- [功能清单](#功能清单)
 - [技术选型](#技术选型)
 - [项目结构](#项目结构)
-- [快速开始与本地开发](#快速开始与本地开发)
-- [工程规范与设计模式](#工程规范与设计模式)
-- [官方说明与文档规范](#官方说明与文档规范)
-- [许可证](#许可证)
+- [快速开始](#快速开始)
+- [工程约定](#工程约定)
+- [设计系统](#设计系统)
+- [部署](#部署)
+- [接口与错误码](#接口与错误码)
 
 ---
 
 ## 项目介绍
 
-**MindForge Web** 是 MindForge AI（心铸智聘）系统的前端工程总仓库，采用现代化的 **Monorepo（单仓多包）** 架构设计，同时驱动面向求职者的数字化求职工作台（`apps/user`）与面向运营运维人员的管理监控后台（`apps/admin`）。
+MindForge Web 是 MindForge AI（心铸智聘）的前端工程，用 pnpm workspace 管理两个应用与一个共享包，同时驱动**面向求职者的工作台**与**面向运营的管理后台**。
 
-### 为什么做这个项目？
-现代求职流程天然具有长周期、多环节与多端碎片化的特性：
-- **流程割裂与反复录入**：求职者在准备简历、挑选岗位、跟踪投递、演练面试与对比 Offer 的全生命周期中，信息割裂在多个软件，缺乏上下文贯通的统一工作台。
-- **AI 交互可信度与黑盒焦虑**：普通对话界面缺乏结构化对照与依据溯源能力，用户无法快速验证模型抽取或建议是否真实可靠。
-- **长耗时慢任务易丢失断连**：简历深度改写与全流程面试报告生成等重算力慢任务耗时 60s~180s，传统界面极易因页面切换或网络刷新丢失交互态。
-- **双端割裂导致契约漂移**：求职端与管理端若分开独立维护，极易在接口类型、鉴权逻辑、错误码解析和设计规范上产生漂移。
+### 为什么把求职做成一个工作台
 
-MindForge Web 通过共享底层契约类型、统一请求内核与设计系统，提供全链路高保真溯源、慢任务切页秒级恢复、以及秒开流式推流的高品质交互体验。
+求职是长周期、多环节的事，但现实里它被切碎了：
 
----
+- **上下文反复粘贴**：简历在一个工具改、职位在表格里跟、面试题在别处刷、面经存在笔记软件。每换一个工具就要重新交代一遍背景。
+- **AI 建议不可验证**：普通对话框给的建议没有出处，用户没法判断这段改写是不是编的、这道题的答案对不对。
+- **慢任务容易丢**：简历深度改写、整套面试出题、报告生成动辄几十秒到几分钟，切个页面回来进度就没了。
+- **前后端契约漂移**：两个端分开维护时，类型、鉴权、错误码、设计规范会各自跑偏。
 
-## 双端架构模式
-
-仓库通过 pnpm workspace 管理两个独立 Web 应用与一个公共核心包：
-
-| 子包目录 | 面向用户 | 默认端口 | 路由基准 | 核心职责 |
-| :--- | :--- | :--- | :--- | :--- |
-| **`apps/user`** | 个人求职者 | `5173` | `/` | 智能简历工作台、人岗匹配看板、模拟面试与雷达复盘、慢任务中心 |
-| **`apps/admin`** | 平台运营与运维 | `5174` | `/admin/` | 全站数据监控大盘、统一 RBAC 角色权限矩阵、公域智库治理、模型动态路由 |
-| **`packages/shared`** | 双端公共内核 | — | — | 强类型契约、统一 HTTP 客户端、单飞 Token 轮换、设计 Token 与组件覆盖样式 |
+MindForge 的做法是把这些收进同一个上下文：简历、职位、面试、知识库共用一份资料，AI 的每个建议都能回到原文，慢任务在后台跑、切页不丢。
 
 ---
 
-## 核心业务功能与界面效果
+## 界面预览
 
-### 1. 工作台总览与综合实力态势
-展示备战综合实力态势、模拟面试均分、已掌握考点与薄弱错题；内置全局悬浮慢任务中心，支持 60s~180s AI 异步任务的后台秒表计时与状态同步。
+### 公开首页
 
-![工作台总览](docs/screenshots/workspace.webp)
+访客不登录也能看完整的产品介绍，可以直接切换主题、再决定是否注册。
 
-### 2. 简历智能抽取与双栏原文对照
-支持多种文件格式结构化抽取，右侧结构化字段与左侧原文段落双向高亮锚定；支持目标岗位针对性改写建议、ATS 匹配打分与服务端高保真无损导出。
+![公开首页](docs/screenshots/landing-hero.webp)
+
+### 求职流程：从简历到 Offer 一条线
+
+四步的数据互相衔接，不用重复填写，也不会在切换工具时丢掉上下文。
+
+![求职流程](docs/screenshots/landing-flow.webp)
+
+### 功能总览：需要的工具已经放在一起
+
+六项能力围绕一次完整的求职过程设计，而不是把功能堆在一个页面。
+
+![功能总览](docs/screenshots/landing-features.webp)
+
+### 工作台
+
+问候语按当前时段自动切换，日期跟随系统时间；在投职位、面试均分、待攻克错题与 Offer 转化率集中在一屏，往下是正在推进的职位、今日行动、求职流程漏斗与近期日程。
+
+![工作台](docs/screenshots/workspace.webp)
+
+### 简历结构化对照
+
+左原文、右结构化字段双向锚定；支持靶向改写、ATS 跑分与 PDF 导出。
 
 ![简历结构化对照](docs/screenshots/resume-structured.webp)
 
-### 3. 目标职位与敏捷投递看板
-看板多阶段追踪求职进展；卡片聚合匹配指数、关联简历与跟进备注；支持从聊天记录或邮件一键结构化抽取面试邀约并写入日历。
+### 投递看板
+
+看板、日历、卡片三视图切换；卡片聚合匹配指数与跟进备注，邀约可从截图或邮件一键识别入历。
 
 ![投递看板](docs/screenshots/kanban.webp)
 
-### 4. 全真模拟面试与五维复盘雷达
-基于候选人真实履历细节与目标 JD 动态出题；面试结束后生成包含“技术深度、沟通表达、问题解决、工程规范、岗位契合”五维雷达诊断与错题靶向练习。
+### 面试复盘报告
+
+五维雷达（技术深度、沟通表达、问题解决、工程规范、岗位契合）+ 逐题点评 + 错题重练。缺值的维度不画，不拿别的分数顶替。
 
 ![面试复盘报告](docs/screenshots/interview-report.webp)
 
 ---
 
+## 双端架构
+
+| 子包              | 面向用户   | 开发端口 | 路由基准  | 职责                                                                     |
+| :---------------- | :--------- | :------- | :-------- | :----------------------------------------------------------------------- |
+| `apps/user`       | 求职者     | `5173`   | `/`       | 公开首页、工作台、简历、职位、面试、Offer、薪酬、知识库、AI 问答         |
+| `apps/admin`      | 运营与运维 | `5174`   | `/admin/` | 数据大盘、用户与 RBAC、知识库治理、模型路由、Prompt 版本管理、用量与告警 |
+| `packages/shared` | 双端公共   | —        | —         | 类型契约、HTTP 内核、Token 轮换、权限码、设计 Token 与主题样式           |
+
+两个应用同源部署：nginx 先匹配 `/admin/` 分流给管理端，其余归用户端。因此 localStorage 前缀必须区分（`mf_user_` / `mf_admin_`），否则登录态会互相覆盖。
+
+---
+
+## 功能清单
+
+### 用户端（22 个视图，11 项进菜单）
+
+| 功能       | 路由          | 说明                                                        |
+| :--------- | :------------ | :---------------------------------------------------------- |
+| 公开首页   | `/`           | Linear 风格深色落地页，访客可见，支持深浅主题切换           |
+| 工作台     | `/workspace`  | 问候与日期自动更新、备战态势、慢任务状态、链路入口          |
+| 我的简历   | `/resumes`    | 上传解析、原文与结构化双栏对照、AI 改写、ATS 跑分、PDF 导出 |
+| 目标职位   | `/jobs`       | 看板 / 日历 / 卡片三视图、JD 解析、简历与 JD 匹配、邀约识别 |
+| 模拟面试   | `/interviews` | 创建 → 出题 → 逐题作答 → 报告 → 错题重练五步流程            |
+| Offer 对比 | `/offers`     | 薪酬、技术、品牌、WLB、通勤五维加权，滑块实时重算           |
+| 薪酬测算   | `/salary`     | 按城市 / 岗位 / 年限 / 学历 / 技能给出 P25 / P50 / P75      |
+| 知识库     | `/knowledge`  | 文档上传、三阶段解析进度、自动刷新、批量操作                |
+| 知识搜索   | `/search`     | 向量语义检索（只查不生成），带相关度与命中高亮              |
+| AI 问答    | `/chat`       | SSE 流式输出、引用溯源、回答风格切换、降级提示              |
+| 个人资料   | `/profile`    | 昵称与头像，上传即生效                                      |
+
+另有简历 / 职位 / 面试间 / 知识库四个详情页（只能从列表进入）、登录、注册、找回密码、403、404。
+
+### 管理端（15 个视图，12 项进菜单）
+
+| 功能     | 路由               | 说明                                         |
+| :------- | :----------------- | :------------------------------------------- |
+| 数据大盘 | `/dashboard`       | 聚合计数、AI 运行态势、告警联动              |
+| 用户管理 | `/users`           | 增删改、分配角色、启禁用、详情抽屉、批量操作 |
+| 角色权限 | `/roles`           | 角色增删改与权限分组勾选                     |
+| 知识库   | `/knowledge-bases` | 官方公域智库管理                             |
+| 文档     | `/documents`       | 状态修改、重试、分块查看、网页导入           |
+| AI 配置  | `/ai-models`       | 供应商、Key、速率上限                        |
+| Prompt   | `/prompts`         | 场景 → 变体 → 版本，支持发布与回滚           |
+| AI 用量  | `/usage`           | 按天、按场景、按模型统计                     |
+| 审计日志 | `/audit-logs`      | 筛选与 CSV 导出                              |
+| 高危告警 | `/alerts`          | 筛选、批量已读、顶栏未读角标                 |
+| Agent    | `/agent`           | 工具与 Skills 配置、MCP 导入                 |
+| 设计规范 | `/style-guide`     | 深浅两套对照，开发自用                       |
+
+---
+
 ## 技术选型
 
-| 类别 | 选用技术 | 版本 | 说明 |
-| :--- | :--- | :--- | :--- |
-| **核心框架** | Vue.js | 3.5.x | 组合式 API（Composition API），极速响应式更新 |
-| **开发语言** | TypeScript | 5.6.x | 双端共享强类型契约，编译期类型安全 |
-| **构建引擎** | Vite | 5.4.x | 秒级冷启动与高性能开发热重载（HMR） |
-| **状态管理** | Pinia | 2.3.x | 模块化全局状态流，接管长慢任务与会话生命周期 |
-| **路由驱动** | Vue Router | 4.6.x | HTML5 History 模式，支持路由细粒度权限码校验 |
-| **UI 组件库** | Element Plus | 2.14.x | 企业级设计系统，全量采用按需自动导入与样式定制 |
-| **图表可视化** | ECharts | 6.1.x | 核心模块化按需引入，包体积优化逾 60% |
-| **包管理工具** | pnpm | 10.0+ | 高效安全的 Workspace 依赖隔离与软链接共享 |
+| 类别   | 技术                       | 版本   |
+| :----- | :------------------------- | :----- |
+| 框架   | Vue（组合式 API）          | 3.5.x  |
+| 语言   | TypeScript                 | 5.6.x  |
+| 构建   | Vite                       | 5.4.x  |
+| 状态   | Pinia                      | 2.3.x  |
+| 路由   | Vue Router（History 模式） | 4.6.x  |
+| UI     | Element Plus（按需引入）   | 2.14.x |
+| 图表   | ECharts（模块化按需）      | 6.1.x  |
+| 包管理 | pnpm workspace             | 12.x   |
 
 ---
 
@@ -101,81 +165,136 @@ MindForge Web 通过共享底层契约类型、统一请求内核与设计系统
 ```text
 mindforge-web/
 ├── apps/
-│   ├── user/                 # 求职者端应用源码
+│   ├── user/                 求职者端
+│   │   ├── public/           favicon、OG 分享图、示例简历
 │   │   └── src/
-│   │       ├── api/          # 接口层（对齐后端 Controller 契约）
-│   │       ├── components/   # 智能体工具卡片、思考流等业务组件
-│   │       ├── stores/       # Pinia 状态（auth、useAiTaskStore）
-│   │       ├── views/        # 页面视图（工作台、简历、职位、面试）
-│   │       └── router/       # 路由与权限守卫定义
-│   └── admin/                # 运营管理端应用源码
-│       └── src/              # 结构与 user 一致，专注 RBAC 与运维监控
+│   │       ├── api/          按后端 Controller 分模块
+│   │       ├── components/   跨页面组件（AI 等待面板、慢任务通知）
+│   │       ├── composables/  慢任务、自动刷新、倒计时、二次确认
+│   │       ├── directives/   v-reveal 滚动浮现
+│   │       ├── features/     chat / interview / job / knowledge / motion
+│   │       │                 offer / profile / resume / salary 领域模块
+│   │       ├── layouts/      UserLayout
+│   │       ├── router/       路由与权限守卫
+│   │       ├── stores/       auth / theme
+│   │       ├── styles/       页面级样式
+│   │       └── views/        22 个页面视图
+│   └── admin/                运营管理端（结构同上，base 为 /admin/）
 ├── packages/
-│   └── shared/               # 双端共享公共库（无构建开销，源码直引）
-│       ├── src/              # 类型定义、HTTP 通信拦截器、权限码常量
-│       └── styles/           # 现代化设计 Token 与主题变量
-├── docs/                     # 架构文档与交互高清插图
-├── package.json              # Monorepo 根依赖声明
-└── pnpm-workspace.yaml       # 工作空间配置
+│   └── shared/
+│       ├── src/              类型契约、HTTP 内核、权限码、主题与格式化
+│       └── styles/           tokens / theme-light / theme-dark / glass / aurora
+├── deploy/                   nginx 配置与容器编排
+├── docs/                     交接文档与界面截图
+└── pnpm-workspace.yaml
 ```
 
 ---
 
-## 快速开始与本地开发
+## 快速开始
 
-### 1. 环境准备
-- **Node.js**: >= 20.0.0
-- **pnpm**: >= 10.0.0（推荐通过 `corepack` 开启）
+### 环境
 
-### 2. 依赖安装与启动
+- Node.js >= 20
+- pnpm >= 10（`corepack enable pnpm`）
+
+### 安装与启动
+
 ```bash
-# 1. 启用 pnpm 并安装工作空间全量依赖
 corepack enable pnpm
 pnpm install
 
-# 2. 启动开发服务器（支持同时拉起或独立拉起）
-pnpm dev         # 同时启动用户端 (:5173) 与管理端 (:5174)
-pnpm dev:user    # 仅启动求职者工作台 (http://localhost:5173/)
-pnpm dev:admin   # 仅启动运营管理端 (http://localhost:5174/admin/)
+pnpm dev          # 同时启动两端
+pnpm dev:user     # 仅用户端  http://localhost:5173/
+pnpm dev:admin    # 仅管理端  http://localhost:5174/admin/
 ```
 
-### 3. API 代理与跨域
-本地开发模式下，Vite 已在配置文件中将 `/api` 前缀自动反向代理至后端 `http://localhost:8080/api`，开发者无需在浏览器端处理任何跨域问题。
+开发模式下 Vite 把 `/api` 反向代理到 `http://localhost:8080/api`，本地不用处理跨域。
 
-### 4. 代码质量检查与生产构建
+### 检查与构建
+
 ```bash
-# 静态类型检查 (TypeScript + vue-tsc)
-pnpm typecheck
-
-# 语法规范与样式检查
-pnpm lint
-
-# 生产环境编译打包
-pnpm build:user  # 输出至 apps/user/dist
-pnpm build:admin # 输出至 apps/admin/dist
+pnpm typecheck      # vue-tsc 类型检查
+pnpm lint           # ESLint
+pnpm format:check   # Prettier 只检查
+pnpm build:user     # 输出 apps/user/dist
+pnpm build:admin    # 输出 apps/admin/dist
 ```
 
----
-
-## 工程规范与设计模式
-
-1. **单飞 Token 轮换刷新（Single-flight Refresh）**：遭遇 401 认证异常时，请求拦截器自动拦截并以单飞模式向服务端请求换票，排队重放等待队列，杜绝高频并发刷新导致账号被误踢。
-2. **大整数雪花 ID 安全解析**：所有实体 ID 契约均强制声明为 `string` 类型，规避 JavaScript 原生 64 位整型精度截断问题。
-3. **命名空间本地存储隔离**：用户端与管理端持久化存储分别采用 `mf_user_` 与 `mf_admin_` 前缀，同域部署场景下杜绝会话串号。
-4. **SSE 流式无缓冲代理**：流式对话与打字机推流需确保反向代理层关闭响应缓冲（`proxy_buffering off`），保障毫秒级首字推流体验。
+构建产物可用 `npx vite preview` 验证（`apps/user` 下已配好 preview 代理）。
 
 ---
 
-## 接口文档与错误码规范
+## 工程约定
 
-前端工程基于统一契约严格对接后端与 AI 服务：
-- **Java 后端接口文档（Knife4j）**：`http://localhost:8080/doc.html`
-- **AI 引擎交互式文档（FastAPI Swagger）**：`http://localhost:8000/docs`
-- **统一响应契约**：统一采用 `Result<T>` 信封（`code === 0` 判定为成功，全局拦截器自动转换统一错误提示与 401 换票流程）。
-- **统一错误码支持**：业务异常统一在 `@packages/shared` 与 Axios 拦截器中依据 400xx / 401xx / 403xx / 429xx / 500xx 实现精细化 Toast / Modal 友好交互。
+1. **单飞 Token 刷新**：并发 401 时只允许一个请求去换票，其余排队重放。多个同时刷新会被后端判为重放，整条会话被撤销。
+2. **登录接口跳过刷新**：密码错误返回的也是 401，不跳过会被当成「会话过期」，用户看到的是错的提示。
+3. **大整数 ID 一律 `string`**：雪花 ID 超过 JS 安全整数范围，用 number 会静默丢精度。
+4. **存储前缀隔离**：`mf_user_` 与 `mf_admin_` 分开，同源部署不串号。
+5. **卡片内的弹窗必须 `append-to-body`**：玻璃效果会让卡片成为 containing block，弹窗会被裁切。
+6. **SSE 必须关缓冲**：nginx 层 `proxy_buffering off`，否则前端收不到逐 token 输出。
+7. **注释写「为什么」**：代码本身说明做什么，注释留给「为什么这么定、踩过什么坑」。
+8. **页面颜色用 `var(--mf-*)`**：不写死色值，主题切换才能只换值不换名。
+
+---
+
+## 设计系统
+
+分三层，不要混用：
+
+```text
+背景层   body 多层径向渐变壁纸 —— 铺满视口
+内容层   卡片 / 表格 / 正文 —— 保持较不透明，保证可读
+玻璃层   侧边栏 / 顶栏 / 弹窗 / 下拉 —— Liquid Glass，仅用于功能层
+```
+
+样式文件在 `packages/shared/styles/`：
+
+- `tokens.css` 间距、圆角、字号、动效、玻璃强度
+- `theme-light.css` / `theme-dark.css` 两套主题变量
+- `glass.css` 玻璃工具类与三档无障碍降级
+- `aurora.css` 背景壁纸
+- `element-plus.css` 把 token 映射到 Element Plus 变量
+
+主题切换三处缺一不可：`index.html` 内联脚本（防首屏闪烁）、`stores/theme.ts`（持久化）、`main.ts`（进应用时创建 store）。用户端默认深色，管理端默认浅色。
+
+---
+
+## 部署
+
+`deploy/` 下有两份 nginx 配置：
+
+- `nginx.conf` —— 通用模板
+- `nginx.prod.conf` —— 生产模板，含内部 API 拦截、上传体积对齐、SSE 超时
+
+关键点：
+
+- `/admin/` 走管理端，其余走用户端，`try_files` 回退到各自的 `index.html`
+- `index.html` 禁止缓存，带 hash 的静态资源长期缓存
+- `/api/internal/` 直接 403，不对外暴露
+- AI 长接口 `proxy_read_timeout 660s`，SSE 关闭缓冲
+
+---
+
+## 接口与错误码
+
+- Java 后端文档：`http://localhost:8080/doc.html`
+- AI 服务文档：`http://localhost:8000/docs`
+- 统一响应：`{ code, message, data, traceId }`，`code === 0` 为成功
+
+错误码分流：
+
+```text
+401xx → 自动刷新 token；失败则清登录态并跳登录
+40301 → 无权限
+40304 → 高危操作需二次确认，带 X-Confirm-Token 重发
+42901 → 接口限流（后端同时下发 Retry-After: 60）
+42904 → 验证码 60 秒冷却
+502xx → AI 服务异常
+```
 
 ---
 
 ## 许可证
 
-本项目基于 [MIT License](LICENSE) 许可证发布。
+仓库当前未附带开源许可证文件。如需对外开源，请先补充 `LICENSE` 并在此声明授权方式；在此之前默认保留所有权利。
