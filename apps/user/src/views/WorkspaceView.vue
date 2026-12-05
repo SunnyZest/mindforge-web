@@ -17,6 +17,7 @@ import { useRouter } from 'vue-router'
 import {
   JOB_EVENT_TYPE_LABELS,
   type AiEngineStatus,
+  type AiQuotaVO,
   type GrowthTrendPointVO,
   type JobApplicationStage,
   type JobEventVO,
@@ -43,6 +44,8 @@ const now = useNow()
 /* ========== 数据 ========== */
 
 const aiStatus = ref<AiEngineStatus | 'CHECKING'>('CHECKING')
+/** 今日 AI 额度（只展示有上限且已用过的场景，避免首屏塞 9 行） */
+const aiQuota = ref<AiQuotaVO[]>([])
 const loading = ref(true)
 /** 概览类接口失败：不能把 0 当成真实数据展示 */
 const loadFailed = ref(false)
@@ -131,6 +134,21 @@ const AI_STATUS_META: Record<
 }
 
 const currentAiMeta = computed(() => AI_STATUS_META[aiStatus.value])
+
+/**
+ * 首页只提示「快用完」的场景：已用且剩余 <= 20% 才展示。
+ * 全部展示会让首屏变成一张配额表，用户关心的是「还能不能用」，不是「用了多少」。
+ * 加 `used > 0` 是为了避免 limit=1 这类极小额度在用户一次都没用时就被判成「即将用完」。
+ */
+const quotaWarnings = computed(() =>
+  aiQuota.value.filter(
+    (q) =>
+      q.limit > 0 &&
+      q.used > 0 &&
+      q.remaining !== null &&
+      q.remaining <= Math.max(1, Math.floor(q.limit * 0.2)),
+  ),
+)
 
 const STAGE_SHORT: Record<JobApplicationStage, string> = {
   WISHLIST: '待投递',
@@ -307,6 +325,15 @@ async function loadDashboard(): Promise<void> {
       .catch(() => {
         aiStatus.value = 'CHECKING'
       }),
+    // 额度同样是辅助信息：拿不到就不展示，不要让首页变成错误页
+    systemApi
+      .aiQuota()
+      .then((r) => {
+        aiQuota.value = r ?? []
+      })
+      .catch(() => {
+        aiQuota.value = []
+      }),
   ]
 
   await Promise.all(tasks)
@@ -375,6 +402,20 @@ onMounted(async () => {
         <button type="button" class="ws-btn ws-btn--ghost" :disabled="retrying" @click="retryLoad">
           {{ retrying ? '重试中…' : '重新加载' }}
         </button>
+      </div>
+
+      <!-- 额度快用完才提示：正常状态下不打扰，用户不需要每天看到「还剩 148 次」 -->
+      <div v-if="quotaWarnings.length" class="ws-quota" role="status">
+        <span class="ws-quota__body">
+          <b>今日 AI 额度即将用完</b>
+          <small>
+            <template v-for="(q, i) in quotaWarnings" :key="q.scene">
+              <template v-if="i > 0"> · </template>
+              {{ q.label }} 剩 {{ q.remaining }}/{{ q.limit }} 次
+            </template>
+            ，次日 0 点重置
+          </small>
+        </span>
       </div>
 
       <section v-reveal="{ delay: 80, duration: 540 }" class="ws-metrics" aria-label="求职概览">
@@ -799,6 +840,34 @@ onMounted(async () => {
 }
 
 .ws-alert__body small {
+  font-size: 13px;
+  color: var(--mf-text-secondary);
+}
+
+/* ---------- AI 额度提示 ---------- */
+.ws-quota {
+  display: flex;
+  align-items: center;
+  padding: 12px 18px;
+  background: color-mix(in srgb, var(--mf-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf-primary) 24%, transparent);
+  border-radius: var(--mf-radius-md);
+}
+
+.ws-quota__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws-quota__body b {
+  font-size: 14px;
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.ws-quota__body small {
   font-size: 13px;
   color: var(--mf-text-secondary);
 }

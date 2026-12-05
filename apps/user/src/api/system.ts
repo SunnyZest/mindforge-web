@@ -1,4 +1,4 @@
-import type { AiStatusVO } from '@mindforge/shared'
+import type { AiQuotaVO, AiStatusVO } from '@mindforge/shared'
 
 import { http } from './index'
 
@@ -17,4 +17,12 @@ export const systemApi = {
    * ⚠️ 这个请求失败**不能影响首页渲染**，调用方要自己兜住（按「状态未知」处理）。
    */
   aiStatus: () => http.get<AiStatusVO>('/app/ai/status'),
+
+  /**
+   * 今日 AI 额度使用情况（按场景）。
+   *
+   * 用途：在用户被 42901 挡住之前先告诉他「今天还剩几次」。
+   * ⚠️ 同样是辅助信息，失败时前端不展示额度条即可，不要弹错误。
+   */
+  aiQuota: () => http.get<AiQuotaVO[]>('/app/ai/quota'),
 }

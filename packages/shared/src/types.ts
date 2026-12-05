@@ -2053,6 +2053,25 @@ export interface AiStatusVO {
   llmConfigured: boolean
 }
 
+/**
+ * 单个场景的 AI 配额使用情况。
+ *
+ * 后端按「用户 + 场景 + 自然日」计数，跨天自动重置。
+ * `limit <= 0` 表示该场景不限，此时 `remaining` 为 null。
+ */
+export interface AiQuotaVO {
+  /** 场景标识，如 CHAT / RESUME_OPTIMIZE */
+  scene: string
+  /** 场景中文名，可直接展示 */
+  label: string
+  /** 今日已用次数 */
+  used: number
+  /** 每日上限；<= 0 表示不限 */
+  limit: number
+  /** 今日剩余次数；不限时为 null */
+  remaining: number | null
+}
+
 // ---------- 管理端：高危操作二次确认 ----------
 
 /**

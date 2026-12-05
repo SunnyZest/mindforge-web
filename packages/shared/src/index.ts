@@ -193,6 +193,7 @@ export type {
   ConfirmTokenVO,
   AiEngineStatus,
   AiStatusVO,
+  AiQuotaVO,
   // 用户端：薪酬估算
   SalaryEstimateDTO,
   SalaryEstimateVO,
