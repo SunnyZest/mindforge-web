@@ -299,6 +299,8 @@ onUnmounted(() => {
           class="lp-hero__visual"
           aria-hidden="true"
         >
+          <!-- 窄屏下预览卡是横向滑动的，必须给个提示，否则用户以为右边被裁掉了 -->
+          <p class="lp-hero__hint">左右滑动查看完整界面</p>
           <div class="lp-shot">
             <div class="lp-shot__bar">
               <span class="lp-shot__dots"><i /><i /><i /></span>
@@ -748,6 +750,14 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+/* 默认隐藏：桌面端预览卡完整展示，不需要滑动提示 */
+.lp-hero__hint {
+  display: none;
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--mf-text-tertiary);
+}
+
 .lp-eyebrow {
   display: inline-flex;
   flex-wrap: wrap;
@@ -871,7 +881,7 @@ onUnmounted(() => {
 .lp-shot__demo {
   flex: none;
   padding: 2px 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--mf-text-tertiary);
   border: 1px solid var(--lp-line-soft);
   border-radius: var(--mf-radius-pill);
@@ -1370,9 +1380,9 @@ onUnmounted(() => {
   .lp-nav {
     position: relative;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 8px;
     height: auto;
-    padding: 12px var(--lp-gutter);
+    padding: 10px var(--lp-gutter) 12px;
   }
 
   .lp-nav__links {
@@ -1383,13 +1393,39 @@ onUnmounted(() => {
     display: inline-flex;
   }
 
-  /* 品牌占满第一行，菜单和登录注册收到第二行，避免四个元素挤成一排 */
+  /*
+    窄屏顶栏排成【两行】而不是让浏览器自然折行 —— 自然折行的结果很随机：
+    菜单被甩到右边独占一行、登录和免费开始孤零零挂在第二行左边。
+
+    第一行：品牌 ───────── 主题 · 菜单
+    第二行：登录 / 免费开始（各占一半，拇指好按）
+
+    ★ 用 display: contents 把 actions 拆开，让里面的按钮直接参与顶栏的 flex 排布；
+       不这么做就只能整块换行，主题按钮会跟着掉到第二行。
+  */
   .lp-brand {
-    flex: 1 1 100%;
+    flex: none;
+    min-height: 44px;
+    margin-right: auto;
   }
 
   .lp-nav__actions {
-    margin-left: 0;
+    display: contents;
+  }
+
+  .lp-icon-btn {
+    order: 1;
+  }
+
+  .lp-nav__toggle {
+    order: 2;
+  }
+
+  .lp-nav__actions .lp-btn {
+    order: 3;
+    flex: 1 1 calc(50% - 4px);
+    padding: 0 15px;
+    font-size: 14.5px;
   }
 
   .lp-hero {
@@ -1401,6 +1437,23 @@ onUnmounted(() => {
     overflow-x: auto;
     overflow-y: hidden;
     margin-right: calc(var(--lp-gutter) * -1);
+    padding-right: var(--lp-gutter);
+    /*
+      滚动容器要有「还有内容」的暗示：右侧一条渐隐遮罩 + 一行提示。
+      不加的话，用户看到卡片被切断会以为是排版 bug，而不是可以滑动。
+      ★ 遮罩画在容器自身的背景上（background-attachment 默认是 scroll），
+         背景固定在容器上、不随内容滚动，滑到哪都看得见。
+    */
+    background: linear-gradient(
+        to left,
+        color-mix(in srgb, var(--mf-bg-page) 92%, transparent) 0,
+        transparent 32px
+      )
+      right / 32px 100% no-repeat;
+  }
+
+  .lp-hero__hint {
+    display: block;
     padding-right: var(--lp-gutter);
   }
 
@@ -1462,6 +1515,47 @@ onUnmounted(() => {
 
   .lp-proof {
     gap: 12px;
+  }
+}
+
+/*
+  触屏可达性：鼠标下保持 Linear 式的紧凑密度，手指操作时把热区补到 44px。
+  38px 的按钮鼠标点没问题，手指点会明显发虚 —— 落点精度差一截。
+  ★ 条件里带 pointer: coarse，而不是只看宽度：iPad 横屏 1024px 依然是手指操作。
+*/
+@media (width <= 720px), (pointer: coarse) {
+  .lp-btn {
+    height: 44px;
+    padding: 0 18px;
+  }
+
+  .lp-btn--lg {
+    height: 50px;
+    padding: 0 24px;
+  }
+
+  .lp-nav__toggle {
+    height: 44px;
+    padding: 0 14px;
+  }
+
+  .lp-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lp-nav__links button {
+    min-height: 44px;
+    padding: 12px 14px;
+  }
+
+  .lp-nav__sheet button {
+    min-height: 44px;
+  }
+
+  /* 品牌是回顶部的入口，整块给足高度，别只让文字那 20px 可点 */
+  .lp-brand {
+    min-height: 44px;
   }
 }
 </style>

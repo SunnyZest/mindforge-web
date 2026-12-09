@@ -732,4 +732,45 @@ async function onCommand(command: string): Promise<void> {
     flex-basis: 150px;
   }
 }
+
+/*
+  触屏可达性：工作台顶栏的导航项 / 主题按钮 / 头像菜单在手机上只有 32~36px 高，
+  手指点击落点太窄。这里统一补到 44px，鼠标环境下保持原密度。
+  ★ 判据是 pointer: coarse 而不是宽度 —— iPad 横屏 1024px 依然是手指操作。
+*/
+@media (pointer: coarse) {
+  .nav__item {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .layout__icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .layout__user {
+    min-height: 44px;
+    padding-right: var(--mf-space-3);
+  }
+
+  .nav__search {
+    height: 40px;
+  }
+
+  /* 搜索按钮本身是 24px 的圆形图标，扩到 32px 后不会撑开胶囊 */
+  .nav__search-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* 窄屏 + 触屏时导航只剩图标，热区更要给足 */
+@media (width <= 720px) and (pointer: coarse) {
+  .nav__item {
+    min-width: 44px;
+    justify-content: center;
+    padding: 10px;
+  }
+}
 </style>
