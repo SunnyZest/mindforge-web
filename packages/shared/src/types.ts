@@ -528,6 +528,42 @@ export interface AiEffectiveConfigVO {
 }
 
 /* ============================================================
+   管理端 · AI 成本防护
+   ============================================================ */
+
+/** AI 成本防护状态（Java 的 `AiGuardStatusVO`） */
+export interface AiGuardStatusVO {
+  /** 防护总开关（配置项）；false 时只保留 kill switch 生效 */
+  enabled: boolean
+  /** 紧急停用开关是否打开 */
+  killSwitch: boolean
+  /** 停用原因（可空） */
+  killSwitchReason: string | null
+  /** 全局今日已消耗 token */
+  globalTokensUsed: number
+  /** 全局每日 token 预算；<= 0 表示不限 */
+  globalTokenBudget: number
+  /** 全局今日已调用次数 */
+  globalCallsUsed: number
+  /** 全局每日调用预算；<= 0 表示不限 */
+  globalCallBudget: number
+  /** 单用户每日 token 预算；<= 0 表示不限 */
+  perUserTokenBudget: number
+  /** DEDICATED = 独立 guard Redis；MAIN_FALLBACK = 回退主 Redis */
+  guardRedisMode: 'DEDICATED' | 'MAIN_FALLBACK' | string
+  /** 统计日期 yyyy-MM-dd */
+  day: string
+}
+
+/** 管理端切换 AI 紧急停用开关 */
+export interface AiGuardToggleDTO {
+  /** true = 暂停所有 AI 调用；false = 恢复 */
+  enabled: boolean
+  /** 操作原因，写审计日志 */
+  reason?: string
+}
+
+/* ============================================================
    管理端 · 审计日志 / 仪表盘
    ============================================================ */
 

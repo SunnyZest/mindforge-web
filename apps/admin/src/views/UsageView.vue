@@ -181,7 +181,13 @@ const SCENE_NAMES: Record<string, string> = {
   RESUME_PARSE: '简历解析提取',
   RESUME_OPTIMIZE: '简历智能打磨',
   RESUME_MATCH: '简历职位匹配',
+  RESUME_ANALYZE: '简历优化分析',
   JOB_PARSE: '职位 JD 画像',
+  INTERVIEW_REPORT: '面试复盘报告',
+  SALARY_ESTIMATE: '薪酬估算',
+  INVITATION_EXTRACT: '面试邀约识别',
+  RAG_SEARCH: '知识库检索',
+  UNKNOWN: '未分类',
 }
 
 function sceneDisplayName(scene: string): string {

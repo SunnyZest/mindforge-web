@@ -15,6 +15,7 @@ import {
   Tickets,
   TrendCharts,
   User,
+  Warning,
 } from '@element-plus/icons-vue'
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
@@ -52,6 +53,7 @@ const ICONS: Record<string, Component> = {
   EditPen,
   TrendCharts,
   Bell,
+  Warning,
 }
 
 /**

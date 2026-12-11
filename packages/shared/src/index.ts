@@ -58,6 +58,9 @@ export type {
   AiEffectiveConfigVO,
   AiEffectiveSceneVO,
   AiScene,
+  // AI 成本防护
+  AiGuardStatusVO,
+  AiGuardToggleDTO,
   // 审计日志 / 仪表盘
   AuditLogVO,
   AuditLogQuery,

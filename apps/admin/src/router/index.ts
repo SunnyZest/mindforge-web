@@ -85,6 +85,12 @@ const router = createRouter({
           meta: { title: 'AI 配置', icon: 'Cpu', order: 6, permission: 'admin:ai:manage' },
         },
         {
+          path: 'ai-guard',
+          name: 'ai-guard',
+          component: lazyView(() => import('@/views/AiGuardView.vue')),
+          meta: { title: 'AI 成本防护', icon: 'Warning', order: 6.6, permission: 'admin:ai:manage' },
+        },
+        {
           path: 'agent',
           name: 'agent',
           component: lazyView(() => import('@/views/AgentView.vue')),
