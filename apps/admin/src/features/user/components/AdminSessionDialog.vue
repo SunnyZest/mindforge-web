@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Monitor, Refresh, SwitchButton } from '@element-plus/icons-vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { BizError, formatDateTime, type SessionVO } from '@mindforge/shared'
 
@@ -12,6 +12,9 @@ const loading = ref(false)
 const sessions = ref<SessionVO[]>([])
 const revokingId = ref<string | null>(null)
 const revokingOthers = ref(false)
+
+/** 旧版 token 没有 sid 时后端标不出 current，必须禁用「下线其他所有设备」 */
+const hasCurrent = computed(() => sessions.value.some((s) => s.current))
 
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
@@ -56,6 +59,10 @@ async function onRevoke(s: SessionVO): Promise<void> {
 }
 
 async function onRevokeOthers(): Promise<void> {
+  if (!hasCurrent.value) {
+    ElMessage.warning('当前会话无法识别，请重新登录后再操作')
+    return
+  }
   try {
     await ElMessageBox.confirm(
       '确定下线除当前本机外的所有其他管理端登录会话吗？',
@@ -113,12 +120,24 @@ watch(visible, (open) => {
             plain
             :icon="SwitchButton"
             :loading="revokingOthers"
+            :disabled="!hasCurrent"
             @click="onRevokeOthers"
           >
             下线其他所有设备
           </el-button>
         </div>
       </div>
+
+      <el-alert
+        v-if="sessions.length && !hasCurrent"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="session-modal__warn"
+        title="当前会话无法识别"
+      >
+        可能是旧版登录凭证。请重新登录后再管理其他设备，避免误踢当前设备。
+      </el-alert>
 
       <div v-loading="loading" class="session-list">
         <div
@@ -203,6 +222,10 @@ watch(visible, (open) => {
   gap: var(--mf-space-2);
   flex-shrink: 0;
 }
+.session-modal__warn {
+  margin-bottom: var(--mf-space-3);
+}
+
 .session-list {
   display: flex;
   flex-direction: column;
