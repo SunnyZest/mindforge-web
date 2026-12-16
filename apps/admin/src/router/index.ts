@@ -125,6 +125,17 @@ const router = createRouter({
           meta: { title: 'AI 用量', icon: 'TrendCharts', order: 9, permission: 'admin:usage:read' },
         },
         {
+          path: 'perf-metrics',
+          name: 'perf-metrics',
+          component: lazyView(() => import('@/views/PerfMetricsView.vue')),
+          meta: {
+            title: '性能监控',
+            icon: 'Timer',
+            order: 9.2,
+            permission: 'admin:usage:read',
+          },
+        },
+        {
           path: 'alerts',
           name: 'alerts',
           component: lazyView(() => import('@/views/AlertListView.vue')),

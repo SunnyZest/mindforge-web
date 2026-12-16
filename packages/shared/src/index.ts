@@ -158,6 +158,12 @@ export type {
   UsageDailyVO,
   UsageByModelVO,
   UsageQuery,
+  // 管理端：性能耗时
+  PerfMetricType,
+  PerfMetricsQuery,
+  PerfTypeSummaryVO,
+  PerfBreakdownVO,
+  PerfTrendVO,
   // 管理端：高危操作告警
   AdminAlertVO,
   AdminAlertQuery,

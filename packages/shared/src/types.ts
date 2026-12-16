@@ -1655,6 +1655,54 @@ export interface UsageQuery {
   to?: string
 }
 
+// ---------- 管理端：性能耗时（Java 的 AdminMetricsController）----------
+
+/** AI 调用 / 异步长任务 / 关键 HTTP 接口 */
+export type PerfMetricType = 'AI_CALL' | 'ASYNC_TASK' | 'HTTP_API'
+
+/** 性能耗时查询 —— 三个接口共用，日期可空（默认最近 7 天，最多 90 天） */
+export interface PerfMetricsQuery {
+  /** ISO 日期 yyyy-MM-dd */
+  from?: string
+  to?: string
+}
+
+/** 某类指标的区间概览（Java 的 `PerfTypeSummaryVO`） */
+export interface PerfTypeSummaryVO {
+  type: PerfMetricType
+  requests: number
+  successCount: number
+  failedCount: number
+  /** 0~1 的小数 */
+  successRate: number
+  avgDurationMs: number
+  p50Ms: number
+  p95Ms: number
+  maxMs: number
+}
+
+/** 按场景 / 任务类型 / 接口拆分（Java 的 `PerfBreakdownVO`） */
+export interface PerfBreakdownVO {
+  name: string
+  requests: number
+  failedCount: number
+  successRate: number
+  avgDurationMs: number
+  p50Ms: number
+  p95Ms: number
+  maxMs: number
+}
+
+/** 按小时或按天的趋势（Java 的 `PerfTrendVO`） */
+export interface PerfTrendVO {
+  /** yyyy-MM-dd 或 yyyy-MM-dd HH:00 */
+  time: string
+  requests: number
+  failedCount: number
+  avgDurationMs: number
+  p95Ms: number
+}
+
 // ---------- 管理端：高危操作告警（Java 的 AlertVO / AdminAlertController）----------
 export interface AdminAlertVO {
   id: string
