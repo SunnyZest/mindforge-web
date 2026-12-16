@@ -1659,8 +1659,14 @@ export interface UsageQuery {
 
 // ---------- 管理端：性能耗时（Java 的 AdminMetricsController）----------
 
-/** AI 调用 / 异步长任务 / 关键 HTTP 接口 / MyBatis 语句 */
-export type PerfMetricType = 'AI_CALL' | 'ASYNC_TASK' | 'HTTP_API' | 'SQL'
+/** AI 调用 / AI 首 token 延迟 / 异步任务 / 任务排队 / 关键 HTTP 接口 / MyBatis 语句 */
+export type PerfMetricType =
+  | 'AI_CALL'
+  | 'AI_TTFT'
+  | 'ASYNC_TASK'
+  | 'ASYNC_QUEUE'
+  | 'HTTP_API'
+  | 'SQL'
 
 /** 性能耗时查询 —— 三个接口共用，日期可空（默认最近 7 天，最多 90 天） */
 export interface PerfMetricsQuery {

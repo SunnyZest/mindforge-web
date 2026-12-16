@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Connection, Cpu, DataLine, Refresh, Timer, TrendCharts } from '@element-plus/icons-vue'
+import { Clock, Connection, Cpu, DataLine, Refresh, Stopwatch, Timer, TrendCharts } from '@element-plus/icons-vue'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
@@ -30,11 +30,20 @@ import { useThemeStore } from '@/stores/theme'
 
 const theme = useThemeStore()
 
-const TYPES: PerfMetricType[] = ['AI_CALL', 'ASYNC_TASK', 'HTTP_API', 'SQL']
+const TYPES: PerfMetricType[] = [
+  'AI_CALL',
+  'AI_TTFT',
+  'ASYNC_TASK',
+  'ASYNC_QUEUE',
+  'HTTP_API',
+  'SQL',
+]
 
 const TYPE_META: Record<PerfMetricType, { label: string; hint: string; icon: Component }> = {
   AI_CALL: { label: 'AI 调用', hint: 'Java → Python AI 服务（含流式）', icon: Cpu },
+  AI_TTFT: { label: '首字延迟 (TTFT)', hint: '流式对话首个内容 token 的等待时间', icon: Stopwatch },
   ASYNC_TASK: { label: '异步长任务', hint: '出题 / 报告 / 简历优化 / 岗位匹配', icon: Timer },
+  ASYNC_QUEUE: { label: '任务排队', hint: '异步任务从提交到开始执行的等待时间', icon: Clock },
   HTTP_API: { label: 'HTTP 接口', hint: '关键用户端接口整体耗时', icon: Connection },
   SQL: { label: 'SQL 耗时', hint: 'MyBatis Mapper 语句（不含指标自身）', icon: DataLine },
 }
@@ -43,13 +52,17 @@ const loading = ref(false)
 const summary = ref<PerfTypeSummaryVO[]>([])
 const breakdowns = reactive<Record<PerfMetricType, PerfBreakdownVO[]>>({
   AI_CALL: [],
+  AI_TTFT: [],
   ASYNC_TASK: [],
+  ASYNC_QUEUE: [],
   HTTP_API: [],
   SQL: [],
 })
 const trends = reactive<Record<PerfMetricType, PerfTrendVO[]>>({
   AI_CALL: [],
+  AI_TTFT: [],
   ASYNC_TASK: [],
+  ASYNC_QUEUE: [],
   HTTP_API: [],
   SQL: [],
 })
@@ -108,26 +121,20 @@ async function load(): Promise<void> {
   loading.value = true
   const query = range.value ? { from: range.value[0], to: range.value[1] } : {}
   try {
-    const [s, ab, at, bb, bt, hb, ht, qb, qt] = await Promise.all([
+    const [s, perType] = await Promise.all([
       metricsApi.summary(query),
-      metricsApi.breakdown('AI_CALL', query),
-      metricsApi.trend('AI_CALL', query),
-      metricsApi.breakdown('ASYNC_TASK', query),
-      metricsApi.trend('ASYNC_TASK', query),
-      metricsApi.breakdown('HTTP_API', query),
-      metricsApi.trend('HTTP_API', query),
-      metricsApi.breakdown('SQL', query),
-      metricsApi.trend('SQL', query),
+      Promise.all(
+        TYPES.map(async (type) => ({
+          breakdown: await metricsApi.breakdown(type, query),
+          trend: await metricsApi.trend(type, query),
+        })),
+      ),
     ])
     summary.value = s
-    breakdowns.AI_CALL = ab
-    trends.AI_CALL = at
-    breakdowns.ASYNC_TASK = bb
-    trends.ASYNC_TASK = bt
-    breakdowns.HTTP_API = hb
-    trends.HTTP_API = ht
-    breakdowns.SQL = qb
-    trends.SQL = qt
+    TYPES.forEach((type, i) => {
+      breakdowns[type] = perType[i].breakdown
+      trends[type] = perType[i].trend
+    })
     updateChart()
   } catch (e) {
     fail(e, '加载失败')
@@ -173,7 +180,9 @@ const TASK_LABELS: Record<string, string> = {
 }
 
 function displayName(name: string): string {
-  if (activeType.value === 'AI_CALL') return AI_SCENE_LABELS[name] || name
+  if (activeType.value === 'AI_CALL' || activeType.value === 'AI_TTFT') {
+    return AI_SCENE_LABELS[name] || name
+  }
   if (activeType.value === 'ASYNC_TASK') return TASK_LABELS[name] || name
   if (activeType.value === 'SQL') {
     return name.replace(/^com\.zest\.mindforgeai\.mapper\./, '')
@@ -304,7 +313,7 @@ onUnmounted(() => {
     <header class="page__head">
       <div>
         <h1 class="page__title">性能监控</h1>
-        <p class="page__sub">AI 调用、异步长任务、关键接口与 SQL 的耗时、成功率与 P95</p>
+        <p class="page__sub">AI 调用、首字延迟、异步任务、任务排队、关键接口与 SQL 的耗时、成功率与 P95</p>
       </div>
 
       <div class="page__actions">
