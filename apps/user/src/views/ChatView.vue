@@ -131,6 +131,7 @@ const canSend = computed(() => stream.canSend(session.activeId.value))
         <ChatComposer
           v-model="stream.input.value"
           v-model:enable-agent="stream.enableAgent.value"
+          v-model:enable-thinking="stream.enableThinking.value"
           v-model:selected-prompt-id="stream.selectedPromptId.value"
           :sending="stream.sending.value"
           :prompt-options="stream.promptOptions.value"

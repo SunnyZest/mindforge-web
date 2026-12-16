@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MagicStick, Promotion, VideoPause } from '@element-plus/icons-vue'
+import { MagicStick, Opportunity, Promotion, VideoPause } from '@element-plus/icons-vue'
 
 import type { PromptOptionVO } from '@mindforge/shared'
 
@@ -7,6 +7,7 @@ defineProps<{
   modelValue: string
   sending: boolean
   enableAgent: boolean
+  enableThinking: boolean
   promptOptions: PromptOptionVO[]
   selectedPromptId: string
   canSend: boolean
@@ -15,6 +16,7 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', val: string): void
   (e: 'update:enableAgent', val: boolean): void
+  (e: 'update:enableThinking', val: boolean): void
   (e: 'update:selectedPromptId', val: string): void
   (e: 'send'): void
   (e: 'stop'): void
@@ -60,6 +62,20 @@ function onKeydown(e: Event | KeyboardEvent): void {
           <span class="agent-toggle__dot" />
         </button>
 
+        <!-- 深度思考开关 -->
+        <button
+          type="button"
+          class="agent-toggle"
+          :class="{ 'agent-toggle--on': enableThinking }"
+          :disabled="sending"
+          title="开启后模型会先推理再回答，更慢、消耗更多 token，适合复杂问题"
+          @click="emit('update:enableThinking', !enableThinking)"
+        >
+          <el-icon><Opportunity /></el-icon>
+          <span>深度思考</span>
+          <span class="agent-toggle__dot" />
+        </button>
+
         <div v-if="promptOptions.length && !enableAgent" class="composer__style">
           <span class="style-label">风格</span>
           <el-select
@@ -84,7 +100,10 @@ function onKeydown(e: Event | KeyboardEvent): void {
           </el-select>
         </div>
         <span v-else-if="enableAgent" class="composer__hint">
-          基于看板、简历、错题本回答
+          基于看板、简历、错题本回答{{ enableThinking ? ' · 深度思考' : '' }}
+        </span>
+        <span v-else-if="enableThinking" class="composer__hint">
+          深度思考已开启，回答会更慢但更深入
         </span>
         <span v-else class="composer__hint">优先参考你的资料</span>
       </div>

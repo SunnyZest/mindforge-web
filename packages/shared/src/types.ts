@@ -1373,6 +1373,8 @@ export interface SendMessageDTO {
   enableRerank?: boolean
   /** 是否启用求职助手 Agent（Function Calling 多工具调度 + Skills），默认 false */
   enableAgent?: boolean
+  /** 是否开启深度思考（更慢、更耗 token），默认 false */
+  enableThinking?: boolean
   promptId?: string
 }
 

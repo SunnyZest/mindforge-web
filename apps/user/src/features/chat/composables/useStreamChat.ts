@@ -13,6 +13,7 @@ import { chunkApi } from '@/api/knowledge'
 import type { ChatMessageItem } from '../types/chat.types'
 
 const AGENT_STORAGE_KEY = 'mf_chat_enable_agent'
+const THINKING_STORAGE_KEY = 'mf_chat_enable_thinking'
 
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
@@ -25,9 +26,13 @@ export function useStreamChat() {
   const input = ref('')
   const sending = ref(false)
   const enableAgent = ref(localStorage.getItem(AGENT_STORAGE_KEY) === '1')
+  const enableThinking = ref(localStorage.getItem(THINKING_STORAGE_KEY) === '1')
 
   watch(enableAgent, (val) => {
     localStorage.setItem(AGENT_STORAGE_KEY, val ? '1' : '0')
+  })
+  watch(enableThinking, (val) => {
+    localStorage.setItem(THINKING_STORAGE_KEY, val ? '1' : '0')
   })
 
   const streamingText = ref('')
@@ -111,6 +116,7 @@ export function useStreamChat() {
         {
           message: text,
           enableAgent: useAgent,
+          enableThinking: enableThinking.value,
           promptId: selectedPromptId.value || undefined,
         },
         {
@@ -290,7 +296,7 @@ export function useStreamChat() {
   }
 
   return {
-    messages, loadingDetail, input, sending, enableAgent, streamingText, streamingSources,
+    messages, loadingDetail, input, sending, enableAgent, enableThinking, streamingText, streamingSources,
     streamingToolTrace, retrieving, promptOptions, selectedPromptId, chunkVisible, chunkLoading,
     chunk, loadPromptOptions, loadConversationDetail, canSend, onSend, onStop, onUseAgentStarter,
     openSource, onFeedback, abort,
