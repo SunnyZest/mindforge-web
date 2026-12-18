@@ -123,13 +123,21 @@ function isUpcoming(iso: string | null): boolean {
 
     <!-- 卡片底部快捷动作 -->
     <footer class="k-card__footer">
-      <el-button size="small" text type="primary" :icon="Edit" @click="emit('crm', card)">
+      <el-button
+        size="small"
+        text
+        type="primary"
+        class="k-card__action k-card__action--ghost"
+        :icon="Edit"
+        @click="emit('crm', card)"
+      >
         跟进记录
       </el-button>
       <el-button
         size="small"
         text
         type="primary"
+        class="k-card__action k-card__action--ai"
         :icon="ChatDotRound"
         @click="emit('interview', card)"
       >
@@ -144,13 +152,21 @@ function isUpcoming(iso: string | null): boolean {
   display: flex;
   flex-direction: column;
   gap: var(--mf-space-2);
-  padding: 12px 8px;
-  border-bottom: 1px solid var(--mf-border-soft);
-  transition: background-color 0.16s ease;
+  padding: 12px;
+  background-color: color-mix(in srgb, var(--mf-bg-surface) 84%, transparent);
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-md);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .k-card:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 4%, transparent);
+  background-color: var(--mf-bg-surface);
+  border-color: color-mix(in srgb, var(--mf-primary) 36%, var(--mf-border));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--mf-primary) 10%, transparent);
 }
 
 .k-card__top {
@@ -203,11 +219,12 @@ function isUpcoming(iso: string | null): boolean {
 }
 
 .pill {
-  padding: 0;
-  font-size: 10px;
+  padding: 1px 6px;
+  font-size: 10.5px;
   background: none;
   color: var(--mf-text-secondary);
   border: none;
+  border-radius: var(--mf-radius-pill);
 }
 
 .pill--match-high { background: var(--mf-success-subtle); color: var(--mf-success-text); }
@@ -239,9 +256,45 @@ function isUpcoming(iso: string | null): boolean {
 
 .k-card__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--mf-space-1);
+  gap: 6px;
   padding-top: var(--mf-space-1);
+}
+
+.k-card__footer :deep(.el-button.k-card__action) {
+  height: 26px;
+  margin-left: 0;
+  padding: 0 9px;
+  font-size: 11.5px;
+  font-weight: var(--mf-weight-medium);
+  border: 1px solid transparent;
+  border-radius: var(--mf-radius-sm);
+}
+
+.k-card__footer :deep(.k-card__action--ghost) {
+  color: var(--mf-text-secondary);
+  background-color: transparent;
+  border-color: var(--mf-border-soft);
+}
+
+.k-card__footer :deep(.k-card__action--ghost:hover) {
+  color: var(--mf-text-primary);
+  background-color: color-mix(in srgb, var(--mf-text-primary) 5%, transparent);
+  border-color: var(--mf-border-strong);
+}
+
+/* 模拟面试属于 AI 能力：用 AI 紫浅底 + 描边突出 */
+.k-card__footer :deep(.k-card__action--ai) {
+  color: var(--mf-ai-text);
+  background-color: var(--mf-ai-subtle);
+  border-color: color-mix(in srgb, var(--mf-ai) 26%, transparent);
+}
+
+.k-card__footer :deep(.k-card__action--ai:hover) {
+  color: var(--mf-ai-text);
+  background-color: color-mix(in srgb, var(--mf-ai) 18%, transparent);
+  border-color: color-mix(in srgb, var(--mf-ai) 42%, transparent);
 }
 </style>

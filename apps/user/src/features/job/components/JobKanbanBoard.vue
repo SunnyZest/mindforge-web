@@ -257,8 +257,8 @@ defineExpose({ refresh: loadData })
 .column__cards {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 0 10px 8px 0;
+  gap: 10px;
+  padding: 10px 8px 10px 0;
   overflow-y: auto;
   flex: 1;
 }

@@ -248,9 +248,10 @@
   transform: scale(0.97);
 }
 
-:root:root .el-button--primary {
+/* 只给实心主按钮加浮起投影；link / text / plain 是轻量操作，不能拖一圈蓝光 */
+:root:root .el-button--primary:not(.is-link):not(.is-text):not(.is-plain) {
   box-shadow:
-    0 6px 16px color-mix(in srgb, var(--mf-primary) 30%, transparent),
+    0 5px 14px color-mix(in srgb, var(--mf-primary) 26%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 28%);
 }
 
