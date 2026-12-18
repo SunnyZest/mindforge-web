@@ -5,7 +5,8 @@ import { LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import type { GrowthTrendPointVO } from '@mindforge/shared'
+import { getChartTokens, withAlpha, type GrowthTrendPointVO } from '@mindforge/shared'
+import { useThemeStore } from '@/stores/theme'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer])
 
@@ -19,6 +20,7 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
+const theme = useThemeStore()
 const chartRef = ref<HTMLDivElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -44,7 +46,8 @@ function renderChart(): void {
     resizeObserver?.observe(chartRef.value)
   }
 
-  const isDark = document.documentElement.classList.contains('dark')
+  const isDark = theme.isDark
+  const tokens = getChartTokens()
   const axisColor = isDark ? '#9ca3af' : '#6b7280'
   const splitColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
 
@@ -90,8 +93,8 @@ function renderChart(): void {
         symbol: 'circle',
         symbolSize: 6,
         data: overall,
-        lineStyle: { width: 2.5, color: '#1664ff' },
-        itemStyle: { color: '#1664ff' },
+        lineStyle: { width: 2.5, color: tokens.primary },
+        itemStyle: { color: tokens.primary },
         areaStyle: {
           color: {
             type: 'linear',
@@ -100,8 +103,8 @@ function renderChart(): void {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(22,100,255,0.30)' },
-              { offset: 1, color: 'rgba(22,100,255,0.02)' },
+              { offset: 0, color: withAlpha(tokens.primary, 0.3) },
+              { offset: 1, color: withAlpha(tokens.primary, 0.02) },
             ],
           },
         },
@@ -112,8 +115,8 @@ function renderChart(): void {
         smooth: true,
         symbol: 'none',
         data: technical,
-        lineStyle: { width: 1.5, type: 'dashed', color: '#10b981' },
-        itemStyle: { color: '#10b981' },
+        lineStyle: { width: 1.5, type: 'dashed', color: tokens.success },
+        itemStyle: { color: tokens.success },
       },
     ],
   }
@@ -132,6 +135,13 @@ watch(
     void nextTick(() => renderChart())
   },
   { deep: true },
+)
+
+watch(
+  () => theme.isDark,
+  () => {
+    void nextTick(() => renderChart())
+  },
 )
 
 onMounted(() => {

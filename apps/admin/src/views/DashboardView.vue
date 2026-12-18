@@ -27,7 +27,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component 
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 
 import type { DashboardVO, Permission, UsageSummaryVO } from '@mindforge/shared'
-import { BizError, formatCount } from '@mindforge/shared'
+import { BizError, formatCount, getChartTokens } from '@mindforge/shared'
 
 import { alertApi } from '@/api/alert'
 import { dashboardApi } from '@/api/dashboard'
@@ -194,6 +194,7 @@ function renderGauge(): void {
   }
 
   const isDark = theme.isDark
+  const tokens = getChartTokens()
   const rawRate = usageSummary.value?.requests
     ? (usageSummary.value.successCount / usageSummary.value.requests) * 100
     : 100
@@ -214,9 +215,9 @@ function renderGauge(): void {
           lineStyle: {
             width: 10,
             color: [
-              [0.2, '#ff3b30'],
-              [0.8, '#ff9500'],
-              [1, '#34c759'],
+              [0.2, tokens.danger],
+              [0.8, tokens.warning],
+              [1, tokens.success],
             ],
           },
         },

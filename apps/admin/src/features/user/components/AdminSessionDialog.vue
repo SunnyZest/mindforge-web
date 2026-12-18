@@ -244,8 +244,8 @@ watch(visible, (open) => {
   transition: all 0.2s ease;
 }
 .session-row--current {
-  border-color: rgba(16, 185, 129, 0.3);
-  background: rgba(16, 185, 129, 0.04);
+  border-color: color-mix(in srgb, var(--mf-success) 35%, transparent);
+  background: color-mix(in srgb, var(--mf-success) 5%, transparent);
 }
 .session-row__left {
   display: flex;
@@ -266,8 +266,8 @@ watch(visible, (open) => {
   flex-shrink: 0;
 }
 .session-row--current .session-row__icon {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  background: var(--mf-success-subtle);
+  color: var(--mf-success-text);
 }
 .session-row__details {
   display: flex;

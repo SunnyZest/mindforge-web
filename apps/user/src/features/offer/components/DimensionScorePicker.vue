@@ -385,25 +385,25 @@ const toneClass = computed(() => {
 }
 
 .score-pill:hover {
-  background: var(--mf-bg-hover, rgba(0, 122, 255, 0.08));
-  color: var(--mf-text-primary, #111827);
+  background: var(--mf-bg-hover);
+  color: var(--mf-text-primary);
 }
 
 .score-pill--passed {
-  color: var(--mf-text-primary, #111827);
-  background: rgba(0, 122, 255, 0.05);
+  color: var(--mf-primary-text);
+  background: color-mix(in srgb, var(--mf-primary) 6%, transparent);
 }
 
 .score-pill--preview {
-  background: rgba(0, 122, 255, 0.1) !important;
+  background: color-mix(in srgb, var(--mf-primary) 12%, transparent) !important;
 }
 
 /* 激活状态 */
 .score-pill--active {
-  background: var(--mf-primary, #007aff) !important;
+  background: var(--mf-primary) !important;
   color: #ffffff !important;
   font-weight: var(--mf-weight-bold, 700);
-  box-shadow: 0 2px 6px rgba(0, 122, 255, 0.35);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--mf-primary) 35%, transparent);
   transform: translateY(-1px);
 }
 </style>

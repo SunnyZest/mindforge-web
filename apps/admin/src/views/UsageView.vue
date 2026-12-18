@@ -35,8 +35,10 @@ import {
   APPLE_PALETTE,
   BizError,
   formatCount,
+  getChartTokens,
   getGlassTooltipOption,
   getPieTooltipOption,
+  withAlpha,
   type UsageByModelVO,
   type UsageDailyVO,
   type UsageSummaryVO,
@@ -221,6 +223,7 @@ function renderTrendChart(): void {
   }
 
   const isDark = theme.isDark
+  const chartTokens = getChartTokens()
   const dates = chart.value.map((d) => d.date.slice(5))
   const requests = chart.value.map((d) => d.requests)
   const tokens = chart.value.map((d) => d.totalTokens)
@@ -328,12 +331,12 @@ function renderTrendChart(): void {
         yAxisIndex: 0,
         showSymbol: false,
         symbolSize: 6,
-        itemStyle: { color: '#007aff' },
-        lineStyle: { width: 2.5, color: '#007aff' },
+        itemStyle: { color: chartTokens.primary },
+        lineStyle: { width: 2.5, color: chartTokens.primary },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(0, 122, 255, 0.35)' },
-            { offset: 1, color: 'rgba(0, 122, 255, 0.01)' },
+            { offset: 0, color: withAlpha(chartTokens.primary, 0.35) },
+            { offset: 1, color: withAlpha(chartTokens.primary, 0.01) },
           ]),
         },
       },
@@ -345,12 +348,12 @@ function renderTrendChart(): void {
         yAxisIndex: 1,
         showSymbol: false,
         symbolSize: 6,
-        itemStyle: { color: '#af52de' },
-        lineStyle: { width: 2, color: '#af52de' },
+        itemStyle: { color: chartTokens.ai },
+        lineStyle: { width: 2, color: chartTokens.ai },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(175, 82, 222, 0.25)' },
-            { offset: 1, color: 'rgba(175, 82, 222, 0.01)' },
+            { offset: 0, color: withAlpha(chartTokens.ai, 0.25) },
+            { offset: 1, color: withAlpha(chartTokens.ai, 0.01) },
           ]),
         },
       },
@@ -367,6 +370,18 @@ function renderPieChart(): void {
   }
 
   const isDark = theme.isDark
+  const chartTokens = getChartTokens()
+  const chartPalette = Array.from(
+    new Set([
+      chartTokens.primary,
+      chartTokens.ai,
+      chartTokens.accent,
+      chartTokens.success,
+      chartTokens.indigo,
+      chartTokens.warning,
+      ...APPLE_PALETTE,
+    ]),
+  )
 
   // 聚合各模型或场景的数据
   const map = new Map<string, number>()
@@ -384,7 +399,7 @@ function renderPieChart(): void {
   const unit = isTokens ? 'Token' : '次'
 
   const option: echarts.EChartsCoreOption = {
-    color: APPLE_PALETTE,
+    color: chartPalette,
     tooltip: {
       ...getPieTooltipOption(isDark),
       formatter: (params: unknown) => {
@@ -737,7 +752,7 @@ onUnmounted(() => {
 }
 
 .card__icon--purple {
-  color: #af52de;
+  color: var(--mf-ai);
 }
 
 .card__icon--warning {

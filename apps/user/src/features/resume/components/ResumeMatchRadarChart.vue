@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { getChartTokens, withAlpha } from '@mindforge/shared'
+import { useThemeStore } from '@/stores/theme'
 import { RadarChart } from 'echarts/charts'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -17,6 +19,7 @@ const props = withDefaults(
   },
 )
 
+const theme = useThemeStore()
 const chartRef = ref<HTMLDivElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -38,7 +41,8 @@ function renderChart(): void {
 
   const values = props.dimensions.map((d) => Math.min(100, Math.max(0, d.value)))
 
-  const isDark = document.documentElement.classList.contains('dark')
+  const isDark = theme.isDark
+  const tokens = getChartTokens()
 
   const option: echarts.EChartsCoreOption = {
     radar: {
@@ -79,11 +83,11 @@ function renderChart(): void {
             value: values,
             name: '岗位匹配度',
             lineStyle: {
-              color: '#8b5cf6',
+              color: tokens.ai,
               width: 2,
             },
             itemStyle: {
-              color: '#8b5cf6',
+              color: tokens.ai,
             },
             areaStyle: {
               color: {
@@ -93,8 +97,8 @@ function renderChart(): void {
                 x2: 0,
                 y2: 1,
                 colorStops: [
-                  { offset: 0, color: 'rgba(139, 92, 246, 0.45)' },
-                  { offset: 1, color: 'rgba(139, 92, 246, 0.08)' },
+                  { offset: 0, color: withAlpha(tokens.ai, 0.42) },
+                  { offset: 1, color: withAlpha(tokens.ai, 0.08) },
                 ],
               },
             },
@@ -118,6 +122,13 @@ watch(
     void nextTick(() => renderChart())
   },
   { deep: true },
+)
+
+watch(
+  () => theme.isDark,
+  () => {
+    void nextTick(() => renderChart())
+  },
 )
 
 onMounted(() => {

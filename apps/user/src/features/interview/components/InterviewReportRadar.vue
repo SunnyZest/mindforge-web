@@ -3,7 +3,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as echarts from 'echarts/core'
 import { RadarChart } from 'echarts/charts'
 import { CanvasRenderer } from 'echarts/renderers'
-import { getGlassTooltipOption } from '@mindforge/shared'
+import { getChartTokens, getGlassTooltipOption, withAlpha } from '@mindforge/shared'
 import { useThemeStore } from '@/stores/theme'
 
 echarts.use([RadarChart, CanvasRenderer])
@@ -26,6 +26,7 @@ function renderRadarChart(): void {
   }
 
   const isDark = theme.isDark
+  const tokens = getChartTokens()
   const dims = props.radarDims
 
   const option: echarts.EChartsCoreOption = {
@@ -73,11 +74,11 @@ function renderRadarChart(): void {
             symbol: 'circle',
             symbolSize: 6,
             itemStyle: {
-              color: '#007aff',
+              color: tokens.primary,
             },
             lineStyle: {
               width: 2.5,
-              color: '#007aff',
+              color: tokens.primary,
             },
             areaStyle: {
               color: {
@@ -87,8 +88,8 @@ function renderRadarChart(): void {
                 x2: 1,
                 y2: 1,
                 colorStops: [
-                  { offset: 0, color: 'rgba(0, 122, 255, 0.45)' },
-                  { offset: 1, color: 'rgba(175, 82, 222, 0.25)' },
+                  { offset: 0, color: withAlpha(tokens.primary, 0.4) },
+                  { offset: 1, color: withAlpha(tokens.ai, 0.22) },
                 ],
               },
             },

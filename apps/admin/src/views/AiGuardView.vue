@@ -372,7 +372,7 @@ async function onToggle(): Promise<void> {
 }
 
 .card__icon--purple {
-  color: #af52de;
+  color: var(--mf-ai);
 }
 
 .card__icon--warning {

@@ -20,23 +20,23 @@
      三个层次：页面底 / 卡片面 / 次级块（表头、代码块）。
      ⚠️ bg-page 现在只是【兜底】—— 页面真正的底色是 body 上的多层径向渐变
         （见 apps/admin/src/styles/index.css），那是玻璃要模糊的东西。 */
-  --mf-bg-page: #f6f4ef;
-  --mf-bg-surface: #fffdf9;
-  --mf-bg-subtle: #f1eee7;
-  --mf-bg-hover: #e8e3d9;
-  --mf-bg-elevated: #fffdf9; /* 浮在页面上的小色块、chip */
+  --mf-bg-page: #f4f7fc;
+  --mf-bg-surface: #ffffff;
+  --mf-bg-subtle: #f3f5fa;
+  --mf-bg-hover: #e9eef7;
+  --mf-bg-elevated: #ffffff; /* 浮在页面上的小色块、chip */
 
   /* ---------- 文字 ----------
      兼顾玻璃通透感与长文可读性：适度提高次级与表头文字对比度，避免叠在浅彩背景上发灰发飘。 */
-  --mf-text-primary: #1c1915;
-  --mf-text-secondary: rgb(45 39 30 / 76%);
-  --mf-text-tertiary: rgb(68 58 46 / 58%);
+  --mf-text-primary: #111827;
+  --mf-text-secondary: rgb(30 41 59 / 74%);
+  --mf-text-tertiary: rgb(51 65 85 / 54%);
   --mf-text-inverse: #ffffff;
 
   /* ---------- 边框 ---------- */
-  --mf-border: rgb(60 48 32 / 11%);
-  --mf-border-strong: rgb(60 48 32 / 21%);
-  --mf-border-soft: rgb(60 48 32 / 8%); /* 更轻的分隔线（卡片内部） */
+  --mf-border: rgb(28 40 68 / 10%);
+  --mf-border-strong: rgb(28 40 68 / 20%);
+  --mf-border-soft: rgb(28 40 68 / 8%); /* 更轻的分隔线（卡片内部） */
 
   /* ---------- 品牌色（Apple 系统蓝）----------
      冷蓝负责系统层（导航、链接、聚焦、主操作），
@@ -71,7 +71,7 @@
      每组三件：主色（图标/边）· 浅底 · 浅底上的文字。 */
   --mf-success: #34c759;
   --mf-success-subtle: rgb(52 199 89 / 14%);
-  --mf-success-text: #15803d;
+  --mf-success-text: #166534;
 
   --mf-warning: #ff9500;
   --mf-warning-subtle: rgb(255 149 0 / 14%);
@@ -131,8 +131,8 @@
   /* ---------- 无障碍降级 ----------
      用户开了「降低透明度」时，玻璃换成实心。这不是可选项 ——
      对前庭功能障碍 / 低视力用户，半透明背景是【有害】的。 */
-  --mf-solid-tint: #f8f6f1;
-  --mf-solid-tint-strong: #fffdf9;
+  --mf-solid-tint: #f7f9fc;
+  --mf-solid-tint-strong: #ffffff;
 
   /* 浮层 / 弹窗的投影直接用玻璃那套 */
   --mf-shadow-popover: var(--mf-glass-shadow);

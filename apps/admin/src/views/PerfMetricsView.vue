@@ -18,7 +18,9 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type 
 import {
   BizError,
   formatCount,
+  getChartTokens,
   getGlassTooltipOption,
+  withAlpha,
   type PerfBreakdownVO,
   type PerfMetricType,
   type PerfTrendVO,
@@ -208,6 +210,7 @@ function renderChart(): void {
   }
 
   const isDark = theme.isDark
+  const tokens = getChartTokens()
   const rows = trends[activeType.value]
   const times = rows.map((r) => r.time.slice(5))
   const requests = rows.map((r) => r.requests)
@@ -258,7 +261,7 @@ function renderChart(): void {
         data: requests,
         yAxisIndex: 0,
         barMaxWidth: 26,
-        itemStyle: { color: 'rgba(0, 122, 255, 0.55)', borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: withAlpha(tokens.primary, 0.55), borderRadius: [4, 4, 0, 0] },
       },
       {
         name: '平均耗时',
@@ -267,8 +270,8 @@ function renderChart(): void {
         yAxisIndex: 1,
         smooth: true,
         showSymbol: false,
-        itemStyle: { color: '#ff9f0a' },
-        lineStyle: { width: 2.5, color: '#ff9f0a' },
+        itemStyle: { color: tokens.accent },
+        lineStyle: { width: 2.5, color: tokens.accent },
       },
       {
         name: 'P95',
@@ -277,8 +280,8 @@ function renderChart(): void {
         yAxisIndex: 1,
         smooth: true,
         showSymbol: false,
-        itemStyle: { color: '#af52de' },
-        lineStyle: { width: 2, color: '#af52de', type: 'dashed' },
+        itemStyle: { color: tokens.ai },
+        lineStyle: { width: 2, color: tokens.ai, type: 'dashed' },
       },
     ],
   }

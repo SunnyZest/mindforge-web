@@ -267,10 +267,13 @@ export { setupAmbientBackground } from './ambient'
 // ---------- ECharts 液态玻璃主题辅助 ----------
 export {
   APPLE_PALETTE,
+  getChartTokens,
   getGlassTooltipOption,
   getPieTooltipOption,
   getCommonGrid,
+  withAlpha,
 } from './echarts-theme'
+export type { ChartTokens } from './echarts-theme'
 
 // ---------- 异步路由分包重试辅助 ----------
 export { lazyView } from './router-util'

@@ -20,12 +20,12 @@ export interface CalendarGridDay {
 export const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'] as const
 
 export const TYPE_TONE: Record<JobEventType, string> = {
-  WRITTEN_TEST: '#0a84ff',
-  INTERVIEW_1: '#5856d6',
-  INTERVIEW_2: '#af52de',
-  HR: '#ff9500',
-  OFFER_TALK: '#34c759',
-  OTHER: '#8e8e93',
+  WRITTEN_TEST: 'var(--mf-primary)',
+  INTERVIEW_1: 'var(--mf-indigo)',
+  INTERVIEW_2: 'var(--mf-ai)',
+  HR: 'var(--mf-accent)',
+  OFFER_TALK: 'var(--mf-success)',
+  OTHER: 'var(--mf-text-tertiary)',
 }
 
 export const STATUS_LABELS: Record<JobEventStatus, string> = {

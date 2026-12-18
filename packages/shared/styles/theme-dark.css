@@ -49,11 +49,12 @@
   --mf-primary-text: #6cb6ff;
 
   /* ---------- 强调色与 AI 色 ----------
-     冷蓝 = 系统，熔铜 = 行动与结果，紫 = AI 能力。 */
-  --mf-accent: #ff8a4c;
-  --mf-accent-hover: #ff9d68;
-  --mf-accent-subtle: rgb(255 138 76 / 14%);
-  --mf-accent-text: #ffb08a;
+     冷蓝 = 系统，熔铜 = 行动与结果，紫 = AI 能力。
+     熔铜偏珊瑚红，和 warning 的琥珀橙拉开距离；accent-subtle 只做底色，不做文字色。 */
+  --mf-accent: #ff7a52;
+  --mf-accent-hover: #ff8f6d;
+  --mf-accent-subtle: rgb(255 122 82 / 14%);
+  --mf-accent-text: #ffb39e;
   --mf-accent-fg: #1a120c;
 
   --mf-ai: #a78bfa;
@@ -66,7 +67,7 @@
 
   /* 环境光晕两色：左上冷蓝、右下熔铜 */
   --mf-ambient-blue: rgb(28 95 220 / 13%);
-  --mf-ambient-copper: rgb(255 138 76 / 12%);
+  --mf-ambient-copper: rgb(255 122 82 / 12%);
 
   /* ---------- 状态色（Apple 系统色 · 深色变体）---------- */
   --mf-success: #30d158;

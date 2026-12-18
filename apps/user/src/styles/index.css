@@ -37,7 +37,7 @@ body {
   background-repeat: no-repeat;
 }
 
-/* 浅色主题的底色是暖纸感（见 theme-light.css），光晕同样只有蓝 + 铜 */
+/* 浅色主题沿用原来的冷调白底，光晕同样只有蓝 + 铜 */
 [data-theme='light'] body {
   background-color: var(--mf-bg-page);
   background-image:

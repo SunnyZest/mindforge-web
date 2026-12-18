@@ -13,6 +13,59 @@ export const APPLE_PALETTE = [
   '#ffd60a', // Apple System Yellow
 ]
 
+export interface ChartTokens {
+  primary: string
+  ai: string
+  accent: string
+  success: string
+  warning: string
+  danger: string
+  info: string
+  indigo: string
+}
+
+function readCssToken(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+/**
+ * ECharts 画布不认 CSS 变量，渲染前把当前主题的语义 token 读成具体色值。
+ * 只读取十六进制 token，避免 zrender 解析 `rgb(r g b / a)` 新语法失败。
+ */
+export function getChartTokens(): ChartTokens {
+  return {
+    primary: readCssToken('--mf-primary', '#007aff'),
+    ai: readCssToken('--mf-ai', '#7c3aed'),
+    accent: readCssToken('--mf-accent', '#c24f1f'),
+    success: readCssToken('--mf-success', '#34c759'),
+    warning: readCssToken('--mf-warning', '#ff9500'),
+    danger: readCssToken('--mf-danger', '#ff3b30'),
+    info: readCssToken('--mf-info', '#30b0c7'),
+    indigo: readCssToken('--mf-indigo', '#4f46e5'),
+  }
+}
+
+/** 把 #rgb / #rrggbb 转成带透明度的 rgba，供 ECharts 渐变与阴影使用 */
+export function withAlpha(color: string, alpha: number): string {
+  const hex = color.trim().replace(/^#/, '')
+  const full =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    return color
+  }
+  const r = parseInt(full.slice(0, 2), 16)
+  const g = parseInt(full.slice(2, 4), 16)
+  const b = parseInt(full.slice(4, 6), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
 export function getGlassTooltipOption(isDark: boolean): Record<string, unknown> {
   return {
     trigger: 'axis',

@@ -232,9 +232,9 @@ const emit = defineEmits<{
   font-size: 10px;
   padding: 1px 6px;
   border-radius: var(--mf-radius-pill);
-  color: #ff9500;
-  background: rgb(255 149 0 / 12%);
-  border: 1px solid rgb(255 149 0 / 30%);
+  color: var(--mf-warning-text);
+  background: var(--mf-warning-subtle);
+  border: 1px solid color-mix(in srgb, var(--mf-warning) 30%, transparent);
 }
 
 .cal__item-title {
