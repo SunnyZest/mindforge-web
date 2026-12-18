@@ -206,7 +206,8 @@ router.beforeEach(async (to, from) => {
     // 失败不拦官网 —— 官网本身不需要登录态。
     if (hasToken && !auth.loaded) {
       try {
-        await auth.fetchMe()
+        // 静默探测：过期 token 刷新失败时不能触发全局跳登录（否则官网会被踢到 /login）
+        await auth.fetchMe(true)
       } catch {
         // token 已失效：清掉本地登录态，官网仍可正常浏览，
         // 之后点「登录」也不会被误判成已登录而跳去工作台。

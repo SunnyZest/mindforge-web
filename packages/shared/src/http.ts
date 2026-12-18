@@ -44,6 +44,11 @@ declare module 'axios' {
      * 用户看到的是「登录已过期」而不是「用户名或密码错误」。
      */
     skipRefresh?: boolean
+    /**
+     * 刷新失败时跳过全局 onSessionExpired 回调（不清 Pinia、不跳登录页）。
+     * 用于公开页面的「静默探测登录态」—— 探测失败不该把用户从官网踢到登录页。
+     */
+    skipSessionExpired?: boolean
     /** 内部用：这个请求是否已经重放过，防止无限重试 */
     _retried?: boolean
   }
@@ -178,7 +183,9 @@ export function createHttp(options: HttpClientOptions): HttpClient {
           return await instance.request(config)
         } catch (refreshError) {
           tokenStore.clear()
-          onSessionExpired?.()
+          if (!config.skipSessionExpired) {
+            onSessionExpired?.()
+          }
           return Promise.reject(refreshError)
         }
       }

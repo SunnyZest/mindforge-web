@@ -53,7 +53,8 @@ export const authApi = {
     http.post<void>('/app/auth/reset-password', dto, { skipRefresh: true }),
 
   /** 当前登录用户（含 roles / permissions）—— 刷新页面后靠它恢复状态 */
-  me: () => http.get<UserInfoVO>('/app/auth/me'),
+  me: (config?: { skipSessionExpired?: boolean }) =>
+    http.get<UserInfoVO>('/app/auth/me', config),
 
   /** 登出：后端会撤销这个 refreshToken */
   logout: (refreshToken: string) =>

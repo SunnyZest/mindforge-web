@@ -52,9 +52,12 @@ export const useAuthStore = defineStore('auth', () => {
     loaded.value = true
   }
 
-  /** 刷新页面后补拉当前用户 —— 顺便验证 token 还有效 */
-  async function fetchMe(): Promise<void> {
-    user.value = await authApi.me()
+  /**
+  * 刷新页面后补拉当前用户 —— 顺便验证 token 还有效。
+  * silent=true 用于公开页（官网）探测登录态：失败只清本地状态，不触发全局跳登录。
+  */
+  async function fetchMe(silent = false): Promise<void> {
+    user.value = await authApi.me(silent ? { skipSessionExpired: true } : undefined)
     loaded.value = true
   }
 
