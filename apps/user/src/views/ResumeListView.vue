@@ -384,61 +384,7 @@ onMounted(load)
   }
 }
 
-/* ---------- 简历行操作：一个主操作 + 次级操作 ---------- */
-.resume-actions {
-  gap: 6px;
-}
-
-.resume-actions :deep(.el-button) {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 12.5px;
-  font-weight: var(--mf-weight-medium);
-  border: 1px solid transparent;
-  border-radius: var(--mf-radius-sm);
-}
-
-.resume-actions :deep(.el-button.is-link:hover) {
-  background-color: color-mix(in srgb, var(--mf-text-primary) 6%, transparent);
-}
-
-/* 次级操作（重新解析）：轻描边按钮，和主操作拉开层级 */
-.resume-actions
-  :deep(.el-button.is-link:not(.el-button--primary):not(.el-button--danger)):not(.is-disabled) {
-  color: var(--mf-text-secondary);
-  border-color: var(--mf-border-soft);
-}
-
-.resume-actions
-  :deep(.el-button.is-link:not(.el-button--primary):not(.el-button--danger):hover) {
-  color: var(--mf-text-primary);
-  border-color: var(--mf-border-strong);
-}
-
-/* 主操作（AI 优化）：AI 紫浅底 + 描边，清晰但不刺眼 */
-.resume-actions :deep(.resume-actions__primary) {
-  color: var(--mf-ai-text);
-  background-color: var(--mf-ai-subtle);
-  border-color: color-mix(in srgb, var(--mf-ai) 28%, transparent);
-}
-
-.resume-actions :deep(.resume-actions__primary:hover) {
-  color: var(--mf-ai-text);
-  background-color: color-mix(in srgb, var(--mf-ai) 18%, transparent);
-  border-color: color-mix(in srgb, var(--mf-ai) 42%, transparent);
-}
-
-.resume-actions :deep(.resume-actions__primary.is-disabled) {
-  color: var(--mf-text-tertiary);
-  background-color: var(--mf-bg-subtle);
-  border-color: var(--mf-border-soft);
-}
-
-.resume-actions :deep(.el-button--danger.is-link:hover) {
-  color: var(--mf-danger-text);
-  background-color: var(--mf-danger-subtle);
-}
-
+/* 行内按钮样式统一走全局 .mf-row__actions（见 styles/index.css） */
 .resume-actions__divider {
   width: 1px;
   height: 16px;

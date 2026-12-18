@@ -302,16 +302,98 @@ body {
   color: var(--mf-text-tertiary);
 }
 
-.mf-row__actions {
+.mf-row__actions,
+.mf-actions {
   display: flex;
   flex: none;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
 }
 
-.mf-row__actions .el-button + .el-button {
+.mf-row__actions .el-button + .el-button,
+.mf-actions .el-button + .el-button {
   margin-left: 0;
 }
+
+/* 列表 / 表格操作按钮：全站共用一套轻量描边按钮（亮暗主题跟随 token） */
+.mf-row__actions .el-button.is-link,
+.mf-actions .el-button.is-link {
+  --el-button-text-color: var(--mf-text-secondary);
+  height: 28px;
+  margin-left: 0;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-secondary);
+  background-color: color-mix(in srgb, var(--mf-bg-surface) 55%, transparent);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-sm);
+}
+
+.mf-row__actions .el-button.is-link:hover,
+.mf-actions .el-button.is-link:hover {
+  color: var(--mf-text-primary);
+  background-color: var(--mf-bg-hover);
+  border-color: var(--mf-border-strong);
+}
+
+/* 主操作：蓝色浅底 + 描边 */
+.mf-row__actions .el-button.is-link.el-button--primary,
+.mf-actions .el-button.is-link.el-button--primary {
+  color: var(--mf-primary-text);
+  background-color: var(--mf-primary-subtle);
+  border-color: color-mix(in srgb, var(--mf-primary) 26%, transparent);
+}
+
+.mf-row__actions .el-button.is-link.el-button--primary:hover,
+.mf-actions .el-button.is-link.el-button--primary:hover {
+  color: var(--mf-primary-text);
+  background-color: color-mix(in srgb, var(--mf-primary) 18%, transparent);
+  border-color: color-mix(in srgb, var(--mf-primary) 42%, transparent);
+}
+
+/* AI 能力操作：AI 紫浅底 + 描边 */
+.mf-row__actions .el-button.is-link.resume-actions__primary,
+.mf-row__actions .el-button.is-link.mf-action--ai,
+.mf-actions .el-button.is-link.mf-action--ai {
+  color: var(--mf-ai-text);
+  background-color: var(--mf-ai-subtle);
+  border-color: color-mix(in srgb, var(--mf-ai) 28%, transparent);
+}
+
+.mf-row__actions .el-button.is-link.resume-actions__primary:hover,
+.mf-row__actions .el-button.is-link.mf-action--ai:hover,
+.mf-actions .el-button.is-link.mf-action--ai:hover {
+  color: var(--mf-ai-text);
+  background-color: color-mix(in srgb, var(--mf-ai) 18%, transparent);
+  border-color: color-mix(in srgb, var(--mf-ai) 42%, transparent);
+}
+
+/* 危险操作：红字细描边，hover 才铺浅底 */
+.mf-row__actions .el-button.is-link.el-button--danger,
+.mf-actions .el-button.is-link.el-button--danger {
+  color: var(--mf-danger-text);
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--mf-danger) 24%, transparent);
+}
+
+.mf-row__actions .el-button.is-link.el-button--danger:hover,
+.mf-actions .el-button.is-link.el-button--danger:hover {
+  color: var(--mf-danger-text);
+  background-color: var(--mf-danger-subtle);
+  border-color: color-mix(in srgb, var(--mf-danger) 44%, transparent);
+}
+
+.mf-row__actions .el-button.is-link.is-disabled,
+.mf-actions .el-button.is-link.is-disabled {
+  color: var(--mf-text-tertiary);
+  background-color: var(--mf-bg-subtle);
+  border-color: var(--mf-border-soft);
+  opacity: 0.75;
+}
+
+/* 行内状态标签：四个列表页共用 */
 
 /* 行内状态标签：四个列表页共用 */
 .mf-tag {

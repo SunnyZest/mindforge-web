@@ -336,14 +336,14 @@ onUnmounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="128" align="center" fixed="right">
+        <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="{ row }">
-            <div class="cell__actions">
-              <el-button link type="primary" @click="openDetail(asOffer(row))">详情</el-button>
+            <div class="cell__actions mf-actions">
+              <el-button link @click="openDetail(asOffer(row))">详情</el-button>
               <el-button v-if="row.status !== 'ACCEPTED'" link type="primary" @click="setStatus(asOffer(row), 'ACCEPTED')">
                 接受
               </el-button>
-              <el-button v-if="row.status !== 'DECLINED'" link type="primary" @click="setStatus(asOffer(row), 'DECLINED')">
+              <el-button v-if="row.status !== 'DECLINED'" link type="danger" @click="setStatus(asOffer(row), 'DECLINED')">
                 拒绝
               </el-button>
             </div>
@@ -379,12 +379,12 @@ onUnmounted(() => {
             <span v-if="row.salaryAnnual != null">{{ row.salaryAnnual }} 万 / 年</span>
           </div>
 
-          <div class="offer-row__actions">
-            <el-button link type="primary" @click="openDetail(asOffer(row))">详情</el-button>
+          <div class="offer-row__actions mf-actions">
+            <el-button link @click="openDetail(asOffer(row))">详情</el-button>
             <el-button v-if="row.status !== 'ACCEPTED'" link type="primary" @click="setStatus(asOffer(row), 'ACCEPTED')">
               接受
             </el-button>
-            <el-button v-if="row.status !== 'DECLINED'" link type="primary" @click="setStatus(asOffer(row), 'DECLINED')">
+            <el-button v-if="row.status !== 'DECLINED'" link type="danger" @click="setStatus(asOffer(row), 'DECLINED')">
               拒绝
             </el-button>
           </div>
