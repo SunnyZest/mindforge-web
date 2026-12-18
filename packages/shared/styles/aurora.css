@@ -32,14 +32,14 @@
   animation-direction: alternate;
 }
 
-/* 浅色主题下的极光柔光球（清透晨曦色感：保留色彩氛围但不再发灰糊眼） */
+/* 两团定向对撞光晕：左上冷蓝、右下熔铜，中间不引入第三色 */
 :root .mf-ambient-blob,
 [data-theme='light'] .mf-ambient-blob {
-  opacity: 0.42;
+  opacity: 1;
 }
 
 [data-theme='dark'] .mf-ambient-blob {
-  opacity: 0.62;
+  opacity: 1;
 }
 
 :root .mf-ambient-blob--1,
@@ -48,7 +48,7 @@
   left: -6%;
   width: 56vw;
   height: 56vw;
-  background: radial-gradient(circle, rgb(59 130 246 / 28%) 0%, transparent 68%);
+  background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 68%);
   animation: mf-float-1 22s infinite alternate ease-in-out;
 }
 
@@ -58,7 +58,7 @@
   right: -10%;
   width: 48vw;
   height: 48vw;
-  background: radial-gradient(circle, rgb(139 92 246 / 24%) 0%, transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-blue) 55%, transparent) 0%, transparent 68%);
   animation: mf-float-2 26s infinite alternate ease-in-out;
 }
 
@@ -68,7 +68,7 @@
   right: 10%;
   width: 52vw;
   height: 52vw;
-  background: radial-gradient(circle, rgb(251 146 60 / 18%) 0%, transparent 68%);
+  background: radial-gradient(circle, var(--mf-ambient-copper) 0%, transparent 68%);
   animation: mf-float-3 20s infinite alternate ease-in-out;
 }
 
@@ -78,17 +78,17 @@
   left: 5%;
   width: 46vw;
   height: 46vw;
-  background: radial-gradient(circle, rgb(45 212 191 / 20%) 0%, transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-copper) 55%, transparent) 0%, transparent 68%);
   animation: mf-float-4 24s infinite alternate ease-in-out;
 }
 
-/* 深色主题下的极光深邃光斑 */
+/* 深色主题沿用同一对冷暖光晕，变量在 theme-dark 里切换 */
 [data-theme='dark'] .mf-ambient-blob--1 {
   top: -12%;
   left: -6%;
   width: 55vw;
   height: 55vw;
-  background: radial-gradient(circle, rgb(40 90 220 / 32%) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 70%);
   animation: mf-float-1 22s infinite alternate ease-in-out;
 }
 
@@ -97,7 +97,7 @@
   right: -8%;
   width: 50vw;
   height: 50vw;
-  background: radial-gradient(circle, rgb(130 60 210 / 28%) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-blue) 55%, transparent) 0%, transparent 70%);
   animation: mf-float-2 26s infinite alternate ease-in-out;
 }
 
@@ -106,7 +106,7 @@
   right: 8%;
   width: 52vw;
   height: 52vw;
-  background: radial-gradient(circle, rgb(210 70 30 / 20%) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--mf-ambient-copper) 0%, transparent 70%);
   animation: mf-float-3 20s infinite alternate ease-in-out;
 }
 
@@ -115,7 +115,7 @@
   left: 8%;
   width: 46vw;
   height: 46vw;
-  background: radial-gradient(circle, rgb(10 120 140 / 25%) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-copper) 55%, transparent) 0%, transparent 70%);
   animation: mf-float-4 24s infinite alternate ease-in-out;
 }
 
@@ -130,7 +130,7 @@
   margin-left: -300px;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle, rgb(0 122 255 / 10%) 0%, transparent 65%);
+  background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 65%);
   filter: blur(40px);
   opacity: 0;
   transition: opacity 400ms ease;

@@ -344,7 +344,7 @@ onMounted(load)
               @click.stop
               @change="(val: unknown) => onCardCheck(j.id, val)"
             />
-            <el-icon class="mf-row__icon"><Briefcase /></el-icon>
+            <el-icon class="mf-row__icon mf-row__icon--primary"><Briefcase /></el-icon>
             <div class="mf-row__main">
               <div class="mf-row__title">
                 <button type="button" class="mf-row__name" @click="openDetail(j)">
@@ -403,7 +403,7 @@ onMounted(load)
         </div>
       </section>
 
-      <el-empty v-if="empty" description="还没有职位">
+      <el-empty v-if="empty" class="mf-empty mf-empty--blue" description="还没有职位">
         <el-button type="primary" :icon="Plus" @click="onCreate">添加职位</el-button>
       </el-empty>
 

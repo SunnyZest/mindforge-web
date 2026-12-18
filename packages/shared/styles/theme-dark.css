@@ -48,6 +48,26 @@
   --mf-primary-subtle: rgb(10 132 255 / 18%);
   --mf-primary-text: #6cb6ff;
 
+  /* ---------- 强调色与 AI 色 ----------
+     冷蓝 = 系统，熔铜 = 行动与结果，紫 = AI 能力。 */
+  --mf-accent: #ff8a4c;
+  --mf-accent-hover: #ff9d68;
+  --mf-accent-subtle: rgb(255 138 76 / 14%);
+  --mf-accent-text: #ffb08a;
+  --mf-accent-fg: #1a120c;
+
+  --mf-ai: #a78bfa;
+  --mf-ai-subtle: rgb(167 139 250 / 14%);
+  --mf-ai-text: #c4b5fd;
+
+  --mf-indigo: #818cf8;
+  --mf-indigo-subtle: rgb(129 140 248 / 14%);
+  --mf-indigo-text: #a5b4fc;
+
+  /* 环境光晕两色：左上冷蓝、右下熔铜 */
+  --mf-ambient-blue: rgb(28 95 220 / 13%);
+  --mf-ambient-copper: rgb(255 138 76 / 12%);
+
   /* ---------- 状态色（Apple 系统色 · 深色变体）---------- */
   --mf-success: #30d158;
   --mf-success-subtle: rgb(48 209 88 / 16%);
@@ -76,8 +96,8 @@
   --mf-glass-border-soft: color-mix(in srgb, var(--mf-border) 28%, transparent);
   --mf-glass-highlight: rgb(255 255 255 / 42%);
 
-  --mf-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  --mf-primary-glow: rgba(59, 130, 246, 0.35);
+  --mf-primary-gradient: linear-gradient(135deg, #0a84ff 0%, #3d9dff 100%);
+  --mf-primary-glow: rgba(10, 132, 255, 0.35);
 
   /* 多层投影：深色下投影要更重才看得出「浮起来」，
      同时保留 inset 顶亮 / 底暗 —— 这是玻璃「厚度」的来源。 */

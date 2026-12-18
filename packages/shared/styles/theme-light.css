@@ -20,49 +20,70 @@
      三个层次：页面底 / 卡片面 / 次级块（表头、代码块）。
      ⚠️ bg-page 现在只是【兜底】—— 页面真正的底色是 body 上的多层径向渐变
         （见 apps/admin/src/styles/index.css），那是玻璃要模糊的东西。 */
-  --mf-bg-page: #f4f7fc;
-  --mf-bg-surface: #ffffff;
-  --mf-bg-subtle: #f3f5fa;
-  --mf-bg-hover: #e9eef7;
-  --mf-bg-elevated: #ffffff; /* 浮在页面上的小色块、chip */
+  --mf-bg-page: #f6f4ef;
+  --mf-bg-surface: #fffdf9;
+  --mf-bg-subtle: #f1eee7;
+  --mf-bg-hover: #e8e3d9;
+  --mf-bg-elevated: #fffdf9; /* 浮在页面上的小色块、chip */
 
   /* ---------- 文字 ----------
      兼顾玻璃通透感与长文可读性：适度提高次级与表头文字对比度，避免叠在浅彩背景上发灰发飘。 */
-  --mf-text-primary: #111827;
-  --mf-text-secondary: rgb(30 41 59 / 74%);
-  --mf-text-tertiary: rgb(51 65 85 / 54%);
+  --mf-text-primary: #1c1915;
+  --mf-text-secondary: rgb(45 39 30 / 76%);
+  --mf-text-tertiary: rgb(68 58 46 / 58%);
   --mf-text-inverse: #ffffff;
 
   /* ---------- 边框 ---------- */
-  --mf-border: rgb(28 40 68 / 10%);
-  --mf-border-strong: rgb(28 40 68 / 20%);
-  --mf-border-soft: rgb(28 40 68 / 8%); /* 更轻的分隔线（卡片内部） */
+  --mf-border: rgb(60 48 32 / 11%);
+  --mf-border-strong: rgb(60 48 32 / 21%);
+  --mf-border-soft: rgb(60 48 32 / 8%); /* 更轻的分隔线（卡片内部） */
 
   /* ---------- 品牌色（Apple 系统蓝）----------
-     一个主色就够 —— 不要「主色 + 辅色 + 强调色」三件套，
-     页面上一旦出现三种彩色，眼睛就不知道先看哪。 */
+     冷蓝负责系统层（导航、链接、聚焦、主操作），
+     熔铜负责行动与结果，紫负责 AI 能力，三者各司其职。 */
   --mf-primary: #007aff;
   --mf-primary-hover: #0063d1;
   --mf-primary-subtle: rgb(0 122 255 / 12%); /* 浅底，用于标签、选中态 */
   --mf-primary-text: #0062cc; /* 浅底上的文字 */
 
+  /* ---------- 强调色与 AI 色 ----------
+     冷蓝 = 系统（导航/链接/主操作），熔铜 = 行动与结果，紫 = AI 能力。
+     三者都成组：主色 / 浅底 / 浅底文字 / 自身底色上的文字。 */
+  --mf-accent: #c24f1f;
+  --mf-accent-hover: #a84319;
+  --mf-accent-subtle: rgb(194 79 31 / 10%);
+  --mf-accent-text: #b34a1e;
+  --mf-accent-fg: #ffffff;
+
+  --mf-ai: #7c3aed;
+  --mf-ai-subtle: rgb(124 58 237 / 10%);
+  --mf-ai-text: #6d28d9;
+
+  --mf-indigo: #4f46e5;
+  --mf-indigo-subtle: rgb(79 70 229 / 10%);
+  --mf-indigo-text: #4338ca;
+
+  /* 环境光晕两色：左上冷蓝、右下熔铜，不引入第三色 */
+  --mf-ambient-blue: rgb(10 122 255 / 14%);
+  --mf-ambient-copper: rgb(194 79 31 / 12%);
+
   /* ---------- 状态色（Apple 系统色 · 浅色变体）----------
      每组三件：主色（图标/边）· 浅底 · 浅底上的文字。 */
   --mf-success: #34c759;
   --mf-success-subtle: rgb(52 199 89 / 14%);
-  --mf-success-text: #1f8f3d;
+  --mf-success-text: #15803d;
 
   --mf-warning: #ff9500;
   --mf-warning-subtle: rgb(255 149 0 / 14%);
-  --mf-warning-text: #b26a00;
+  --mf-warning-text: #9a5b00;
 
   --mf-danger: #ff3b30;
   --mf-danger-subtle: rgb(255 59 48 / 12%);
-  --mf-danger-text: #c92a21;
+  --mf-danger-text: #b91c1c;
 
   --mf-info: #30b0c7;
   --mf-info-subtle: rgb(48 176 199 / 14%);
-  --mf-info-text: #1f7f92;
+  --mf-info-text: #12697b;
 
   /* ---------- 玻璃材质 · 浅色 ----------
      浅色玻璃是「白雾」：用白做着色，靠模糊把背后的色彩柔化。
@@ -87,8 +108,8 @@
   --mf-glass-border-soft: color-mix(in srgb, var(--mf-border) 25%, transparent);
   --mf-glass-highlight: rgb(255 255 255 / 95%);
 
-  --mf-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  --mf-primary-glow: rgba(59, 130, 246, 0.22);
+  --mf-primary-gradient: linear-gradient(135deg, #007aff 0%, #3d9dff 100%);
+  --mf-primary-glow: rgba(0, 122, 255, 0.22);
 
   /* 多层投影：外阴影 ×2 + inset 顶部亮边（模拟光线打在玻璃上沿）。
      浅色下投影要轻，重了会显脏。 */
@@ -110,8 +131,8 @@
   /* ---------- 无障碍降级 ----------
      用户开了「降低透明度」时，玻璃换成实心。这不是可选项 ——
      对前庭功能障碍 / 低视力用户，半透明背景是【有害】的。 */
-  --mf-solid-tint: #f7f9fc;
-  --mf-solid-tint-strong: #ffffff;
+  --mf-solid-tint: #f8f6f1;
+  --mf-solid-tint-strong: #fffdf9;
 
   /* 浮层 / 弹窗的投影直接用玻璃那套 */
   --mf-shadow-popover: var(--mf-glass-shadow);

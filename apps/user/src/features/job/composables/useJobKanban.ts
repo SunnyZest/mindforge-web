@@ -19,15 +19,65 @@ export const STAGE_OPTIONS: Array<{ label: string; value: JobApplicationStage }>
   { label: '未通过 / 已归档', value: 'REJECTED' },
 ]
 
+/** 阶段色阶：待投灰 → 已投蓝 → 初筛青 → 一面紫 → 二面靛 → HR 铜 → Offer 绿 */
 export const STAGE_TONES: Record<JobApplicationStage, { bg: string; color: string; border: string }> = {
-  WISHLIST: { bg: 'rgba(100, 116, 139, 0.1)', color: '#64748b', border: '#cbd5e1' },
-  APPLIED: { bg: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', border: '#93c5fd' },
-  SCREENING: { bg: 'rgba(234, 88, 12, 0.1)', color: '#ea580c', border: '#fdba74' },
-  INTERVIEW_1: { bg: 'rgba(147, 51, 234, 0.1)', color: '#9333ea', border: '#d8b4fe' },
-  INTERVIEW_2: { bg: 'rgba(126, 34, 206, 0.1)', color: '#7e22ce', border: '#c084fc' },
-  HR: { bg: 'rgba(219, 39, 119, 0.1)', color: '#db2777', border: '#f472b6' },
-  OFFER: { bg: 'rgba(22, 163, 74, 0.12)', color: '#16a34a', border: '#86efac' },
-  REJECTED: { bg: 'rgba(156, 163, 175, 0.12)', color: '#9ca3af', border: '#d1d5db' },
+  WISHLIST: {
+    bg: 'color-mix(in srgb, var(--mf-text-secondary) 10%, transparent)',
+    color: 'var(--mf-text-secondary)',
+    border: 'color-mix(in srgb, var(--mf-text-secondary) 30%, transparent)',
+  },
+  APPLIED: {
+    bg: 'var(--mf-primary-subtle)',
+    color: 'var(--mf-primary-text)',
+    border: 'color-mix(in srgb, var(--mf-primary) 40%, transparent)',
+  },
+  SCREENING: {
+    bg: 'var(--mf-info-subtle)',
+    color: 'var(--mf-info-text)',
+    border: 'color-mix(in srgb, var(--mf-info) 40%, transparent)',
+  },
+  INTERVIEW_1: {
+    bg: 'var(--mf-ai-subtle)',
+    color: 'var(--mf-ai-text)',
+    border: 'color-mix(in srgb, var(--mf-ai) 40%, transparent)',
+  },
+  INTERVIEW_2: {
+    bg: 'var(--mf-indigo-subtle)',
+    color: 'var(--mf-indigo-text)',
+    border: 'color-mix(in srgb, var(--mf-indigo) 40%, transparent)',
+  },
+  HR: {
+    bg: 'var(--mf-accent-subtle)',
+    color: 'var(--mf-accent-text)',
+    border: 'color-mix(in srgb, var(--mf-accent) 40%, transparent)',
+  },
+  OFFER: {
+    bg: 'var(--mf-success-subtle)',
+    color: 'var(--mf-success-text)',
+    border: 'color-mix(in srgb, var(--mf-success) 40%, transparent)',
+  },
+  REJECTED: {
+    bg: 'var(--mf-bg-subtle)',
+    color: 'var(--mf-text-tertiary)',
+    border: 'var(--mf-border)',
+  },
+}
+
+/** 公司头像色板：按公司名 hash 到 5 个低饱和色（蓝 / 青 / 紫 / 铜 / 绿） */
+export const COMPANY_TONES: Array<{ bg: string; fg: string }> = [
+  { bg: 'var(--mf-primary-subtle)', fg: 'var(--mf-primary-text)' },
+  { bg: 'var(--mf-info-subtle)', fg: 'var(--mf-info-text)' },
+  { bg: 'var(--mf-ai-subtle)', fg: 'var(--mf-ai-text)' },
+  { bg: 'var(--mf-accent-subtle)', fg: 'var(--mf-accent-text)' },
+  { bg: 'var(--mf-success-subtle)', fg: 'var(--mf-success-text)' },
+]
+
+export function companyTone(seed: string): { bg: string; fg: string } {
+  let hash = 0
+  for (const char of seed || '?') {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  }
+  return COMPANY_TONES[hash % COMPANY_TONES.length]
 }
 
 export function useJobKanban(keywordRef?: Ref<string | undefined>) {

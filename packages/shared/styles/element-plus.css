@@ -40,6 +40,9 @@
   --el-color-info: var(--mf-info);
   --el-color-info-light-9: var(--mf-info-subtle);
 
+  /* EP 标签文字统一走各语义色的 -text 档，浅色主题下也保持浅底深字 */
+  --el-tag-text-color: var(--mf-primary-text);
+
   /* ---------- 底色 ---------- */
   --el-bg-color: var(--mf-bg-surface);
   --el-bg-color-page: var(--mf-bg-page);
@@ -123,6 +126,26 @@
       EP 按需引入的样式跟着组件 chunk 走，加载顺序不可控；
       单写 `.el-card` 会和它同权重，谁后加载谁赢 —— 表现为「有时候生效有时候不」。
    ============================================================ */
+
+:root:root .el-tag--primary {
+  --el-tag-text-color: var(--mf-primary-text);
+}
+
+:root:root .el-tag--success {
+  --el-tag-text-color: var(--mf-success-text);
+}
+
+:root:root .el-tag--warning {
+  --el-tag-text-color: var(--mf-warning-text);
+}
+
+:root:root .el-tag--danger {
+  --el-tag-text-color: var(--mf-danger-text);
+}
+
+:root:root .el-tag--info {
+  --el-tag-text-color: var(--mf-info-text);
+}
 
 /* ---------- 卡片：内容层的主要容器 ----------
    着色用 --mf-glass-card（比玻璃层更实）—— 卡片一屏内可能有 4~6 个，

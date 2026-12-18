@@ -281,7 +281,7 @@ function canFeedback(m: MessageVO): boolean {
   height: 1em;
   margin-left: 2px;
   vertical-align: text-bottom;
-  background-color: var(--mf-primary);
+  background-color: var(--mf-ai);
   animation: blink 1s step-end infinite;
 }
 
@@ -312,9 +312,9 @@ function canFeedback(m: MessageVO): boolean {
   align-items: center;
   padding: 2px var(--mf-space-2);
   font-size: var(--mf-font-xs);
-  color: var(--mf-primary-text);
+  color: var(--mf-ai-text);
   cursor: pointer;
-  background-color: var(--mf-primary-subtle);
+  background-color: var(--mf-ai-subtle);
   border: none;
   border-radius: var(--mf-radius-pill);
   transition: filter var(--mf-duration-fast) var(--mf-ease-out);
@@ -351,11 +351,26 @@ function canFeedback(m: MessageVO): boolean {
 }
 
 .chat-empty {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
+}
+
+.chat-empty::before {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 12px;
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--mf-ai) 18%, transparent) 0%,
+    transparent 72%
+  );
+  border-radius: 50%;
 }
 
 .starter-list {
@@ -383,15 +398,15 @@ function canFeedback(m: MessageVO): boolean {
 }
 
 .starter-chip:hover {
-  background-color: var(--mf-primary-subtle);
-  border-color: var(--mf-primary);
-  color: var(--mf-primary-text);
+  background-color: var(--mf-ai-subtle);
+  border-color: var(--mf-ai);
+  color: var(--mf-ai-text);
   transform: translateX(3px);
 }
 
 .starter-chip__icon {
   font-size: 15px;
-  color: var(--mf-primary);
+  color: var(--mf-ai);
   flex-shrink: 0;
 }
 </style>

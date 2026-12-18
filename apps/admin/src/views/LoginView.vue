@@ -46,6 +46,9 @@ async function onSubmit(): Promise<void> {
 <template>
   <div class="login">
     <el-card class="login__card">
+      <div class="login__brand">
+        <span class="login__logo">M</span>
+      </div>
       <h1 class="login__title">MindForge 管理后台</h1>
       <p class="login__subtitle">请使用管理员账号登录</p>
 
@@ -96,16 +99,38 @@ async function onSubmit(): Promise<void> {
   align-items: center;
   justify-content: center;
   height: 100%;
+  padding: var(--mf-space-6);
 }
 
 .login__card {
   width: 380px;
+  max-width: 100%;
+}
+
+.login__brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--mf-space-4);
+}
+
+/* 与用户端登录页同一套品牌视觉 */
+.login__logo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 26px;
+  font-weight: var(--mf-weight-medium);
+  color: #fff;
+  background: var(--mf-primary);
+  border-radius: var(--mf-radius-lg);
 }
 
 .login__title {
   margin: 0 0 var(--mf-space-1);
-  font-size: var(--mf-font-lg);
+  font-size: var(--mf-font-xl);
   font-weight: var(--mf-weight-medium);
+  letter-spacing: -0.02em;
   text-align: center;
 }
 

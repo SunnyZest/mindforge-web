@@ -379,7 +379,7 @@ async function onCommand(command: string): Promise<void> {
   align-items: center;
 }
 
-/* 品牌蓝紫渐变方章 —— 呼应首页与 Agent 视觉语言 */
+/* 品牌方章 —— 纯蓝单色 */
 .layout__logo {
   display: grid;
   place-items: center;
@@ -388,7 +388,7 @@ async function onCommand(command: string): Promise<void> {
   font-size: 15px;
   font-weight: var(--mf-weight-semibold);
   color: #fff;
-  background: linear-gradient(145deg, var(--mf-primary), #6366f1);
+  background: var(--mf-primary);
   border-radius: 8px;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--mf-primary) 28%, transparent);
 }
@@ -605,7 +605,7 @@ async function onCommand(command: string): Promise<void> {
   flex: none;
   font-size: 13px;
   color: #fff;
-  background: linear-gradient(145deg, var(--mf-primary), #6366f1);
+  background: var(--mf-primary);
 }
 
 /* 昵称太长时截断 —— 预留 line-height 避免 g/y/p/q 等下沉字母被 overflow: hidden 裁掉底部 */

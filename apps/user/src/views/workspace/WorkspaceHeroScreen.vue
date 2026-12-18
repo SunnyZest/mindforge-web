@@ -300,7 +300,7 @@ function onSummonAgent(prompt?: string): void {
 }
 
 .user-gradient {
-  background: var(--mf-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%));
+  background: var(--mf-primary-gradient, linear-gradient(135deg, #0a84ff 0%, #3d9dff 100%));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   display: inline-block;
@@ -597,16 +597,16 @@ function onSummonAgent(prompt?: string): void {
 }
 
 .text-primary {
-  color: #3b82f6;
+  color: var(--mf-primary);
 }
 .text-emerald {
-  color: #10b981;
+  color: var(--mf-success);
 }
 .text-purple {
-  color: #8b5cf6;
+  color: var(--mf-ai);
 }
 .text-rose {
-  color: #f43f5e;
+  color: var(--mf-danger);
 }
 
 .hero-scroll-cue {

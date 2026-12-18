@@ -27,28 +27,22 @@ body {
   color: var(--mf-text-primary);
   background-color: var(--mf-bg-page);
 
-  /* ★ Liquid Glass 的「背景层」—— 多层柔和径向渐变，相当于 macOS 的桌面壁纸。
-     ⚠️ 没有它，玻璃就【没东西可糊】，backdrop-filter 出来是一层死灰，效果全无。
-
-     ★ 用户端和管理端的区别：管理端以浅色为底、深色是覆盖；
-       用户端反过来 —— 以【深色】为底（默认主题），浅色是覆盖。
-       深色是 Liquid Glass 效果最好的场景，所以这里可以比管理端放开一点。 */
+  /* ★ Liquid Glass 的「背景层」—— 左上冷蓝、右下熔铜两团定向光，
+     给玻璃提供可模糊的底质，同时避免四色彩雾糊成一片。
+     颜色变量由 theme-dark / theme-light 提供，跟着主题切换。 */
   background-image:
-    radial-gradient(52% 44% at 12% 6%, rgb(40 90 200 / 30%), transparent 62%),
-    radial-gradient(44% 40% at 88% 4%, rgb(120 60 190 / 26%), transparent 60%),
-    radial-gradient(50% 46% at 80% 94%, rgb(190 70 30 / 20%), transparent 62%),
-    radial-gradient(46% 44% at 14% 90%, rgb(10 110 130 / 24%), transparent 60%);
+    radial-gradient(56% 46% at 8% 4%, var(--mf-ambient-blue), transparent 66%),
+    radial-gradient(50% 44% at 92% 96%, var(--mf-ambient-copper), transparent 66%);
   background-attachment: fixed;
   background-repeat: no-repeat;
 }
 
-/* 切到浅色时的背景壁纸 —— 近白冷灰底 + 顶层一层极淡蓝紫光，
-   不再铺四角彩雾，让标题、数字和细线成为视觉主体。 */
+/* 浅色主题的底色是暖纸感（见 theme-light.css），光晕同样只有蓝 + 铜 */
 [data-theme='light'] body {
-  background-color: #f7f8fa;
+  background-color: var(--mf-bg-page);
   background-image:
-    radial-gradient(76% 46% at 50% -12%, rgb(59 130 246 / 8%), transparent 64%),
-    radial-gradient(48% 34% at 80% -8%, rgb(139 92 246 / 5%), transparent 62%);
+    radial-gradient(56% 46% at 8% 4%, var(--mf-ambient-blue), transparent 66%),
+    radial-gradient(50% 44% at 92% 96%, var(--mf-ambient-copper), transparent 66%);
 }
 
 /* 滚动条也跟主题走 —— 不处理的话深色页面里会挂一条亮色滚动条，很扎眼 */
@@ -239,12 +233,28 @@ body {
   flex: none;
   width: 20px;
   font-size: 18px;
-  color: var(--mf-text-tertiary);
+  color: var(--mf-row-icon, var(--mf-text-tertiary));
   transition: color 0.16s ease;
 }
 
 .mf-row:hover .mf-row__icon {
-  color: var(--mf-primary);
+  color: var(--mf-row-icon, var(--mf-primary));
+}
+
+.mf-row__icon--primary {
+  --mf-row-icon: var(--mf-primary);
+}
+
+.mf-row__icon--ai {
+  --mf-row-icon: var(--mf-ai);
+}
+
+.mf-row__icon--copper {
+  --mf-row-icon: var(--mf-accent);
+}
+
+.mf-row__icon--success {
+  --mf-row-icon: var(--mf-success);
 }
 
 .mf-row--top .mf-row__icon {
@@ -334,6 +344,48 @@ body {
 .mf-tag--danger {
   color: var(--mf-danger-text);
   background-color: var(--mf-danger-subtle);
+}
+
+/* 空状态：按所属模块色相画一团极淡的光斑，不再只有几行灰字 */
+.mf-empty {
+  position: relative;
+  --mf-empty-tone: var(--mf-primary);
+}
+
+.mf-empty::before {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  width: 132px;
+  height: 132px;
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--mf-empty-tone) 16%, transparent) 0%,
+    transparent 70%
+  );
+  transform: translateX(-50%);
+}
+
+.mf-empty--blue {
+  --mf-empty-tone: var(--mf-primary);
+}
+
+.mf-empty--purple {
+  --mf-empty-tone: var(--mf-ai);
+}
+
+.mf-empty--copper {
+  --mf-empty-tone: var(--mf-accent);
+}
+
+.mf-empty--green {
+  --mf-empty-tone: var(--mf-success);
+}
+
+.mf-empty .el-empty__image {
+  opacity: 0.72;
 }
 
 @media (max-width: 720px) {

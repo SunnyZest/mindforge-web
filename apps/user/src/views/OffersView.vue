@@ -278,7 +278,8 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <EmptyGuidePanel v-if="!loading && total === 0 && !hasFilter" title="还没有 Offer">
+      <EmptyGuidePanel v-if="!loading && total === 0 && !hasFilter" title="还没有 Offer" tone="copper">
+        <template #icon><Trophy /></template>
         <div class="demo-offers">
           <div v-for="d in DEMO_OFFERS" :key="d.company" class="demo-offer">
             <span class="demo-offer__tag">示例</span>
@@ -389,7 +390,11 @@ onUnmounted(() => {
           </div>
         </article>
 
-        <el-empty v-if="!loading && rows.length === 0" description="没有找到匹配的 Offer">
+        <el-empty
+          v-if="!loading && rows.length === 0"
+          class="mf-empty mf-empty--copper"
+          description="没有找到匹配的 Offer"
+        >
           <el-button type="primary" @click="openCreate">添加 Offer</el-button>
         </el-empty>
       </div>

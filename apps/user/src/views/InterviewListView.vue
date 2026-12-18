@@ -316,7 +316,7 @@ watch(activeView, (view) => {
               @click.stop
               @change="(val: unknown) => onCardCheck(it.id, val)"
             />
-            <el-icon class="mf-row__icon"><Microphone /></el-icon>
+            <el-icon class="mf-row__icon mf-row__icon--ai"><Microphone /></el-icon>
             <div class="mf-row__main">
               <div class="mf-row__title">
                 <button type="button" class="mf-row__name" @click="openRoom(it)">
@@ -377,7 +377,7 @@ watch(activeView, (view) => {
         </div>
       </section>
 
-      <el-empty v-if="empty" description="还没有面试">
+      <el-empty v-if="empty" class="mf-empty mf-empty--purple" description="还没有面试">
         <el-button type="primary" :icon="Plus" @click="createVisible = true">新建面试</el-button>
       </el-empty>
 

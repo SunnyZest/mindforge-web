@@ -98,42 +98,49 @@ const CAPABILITIES: Array<{
   desc: string
   icon: Component
   path: string
+  tone: 'flow' | 'ai' | 'result'
 }> = [
   {
     title: '简历精修',
     desc: '按目标岗位改写项目经历与关键词，避免空泛的「优化」。',
     icon: Document,
     path: '/resumes',
+    tone: 'ai',
   },
   {
     title: '模拟面试',
     desc: '技术、行为、综合三类面试，题目结合你的简历和岗位。',
     icon: Microphone,
     path: '/interviews',
+    tone: 'ai',
   },
   {
     title: 'Offer 对比',
     desc: '薪酬、技术、品牌、WLB、通勤五维打分，给出可解释的排序。',
     icon: Trophy,
     path: '/offers',
+    tone: 'result',
   },
   {
     title: '知识库与搜索',
     desc: '面经、面试题、技术文档集中管理，检索结果带原文出处。',
     icon: Collection,
     path: '/knowledge',
+    tone: 'flow',
   },
   {
     title: '面试日历',
     desc: '从邀约截图或邮件里识别时间地点，自动加入日程并提醒。',
     icon: Calendar,
     path: '/jobs?view=calendar',
+    tone: 'flow',
   },
   {
     title: '求职助手',
     desc: '基于你的简历、职位和面试记录回答，不用重复交代背景。',
     icon: ChatDotRound,
     path: '/chat',
+    tone: 'ai',
   },
 ]
 
@@ -391,7 +398,7 @@ onUnmounted(() => {
             class="lp-capability"
             @click="goPublic(item.path)"
           >
-            <span class="lp-capability__icon"
+            <span class="lp-capability__icon" :class="`lp-capability__icon--${item.tone}`"
               ><el-icon><component :is="item.icon" /></el-icon
             ></span>
             <span class="lp-capability__body">
@@ -458,16 +465,8 @@ onUnmounted(() => {
   min-height: 100%;
   color: var(--mf-text-primary);
   background:
-    radial-gradient(
-      72% 48% at 50% -8%,
-      color-mix(in srgb, var(--mf-primary) 11%, transparent),
-      transparent 68%
-    ),
-    radial-gradient(
-      42% 34% at 88% 18%,
-      color-mix(in srgb, #8b5cf6 8%, transparent),
-      transparent 70%
-    ),
+    radial-gradient(56% 46% at 6% -4%, var(--mf-ambient-blue), transparent 66%),
+    radial-gradient(50% 44% at 96% 104%, var(--mf-ambient-copper), transparent 66%),
     linear-gradient(180deg, var(--mf-bg-page) 0%, var(--mf-bg-page) 54%, var(--mf-bg-subtle) 100%);
 }
 
@@ -491,10 +490,9 @@ onUnmounted(() => {
   --lp-line-soft: rgb(255 255 255 / 10%);
   --lp-panel: color-mix(in srgb, var(--mf-bg-surface) 84%, #0b0d12);
   background:
-    radial-gradient(70% 46% at 50% -10%, rgb(30 91 210 / 24%), transparent 66%),
-    radial-gradient(40% 34% at 88% 14%, rgb(109 61 190 / 18%), transparent 70%),
-    radial-gradient(46% 38% at 8% 88%, rgb(14 112 134 / 13%), transparent 70%),
-    linear-gradient(180deg, #0b0d12 0%, #0c0f16 58%, #0b0d12 100%);
+    radial-gradient(56% 46% at 6% -4%, var(--mf-ambient-blue), transparent 66%),
+    radial-gradient(50% 44% at 96% 104%, var(--mf-ambient-copper), transparent 66%),
+    linear-gradient(180deg, var(--mf-bg-page) 0%, var(--mf-bg-page) 58%, var(--mf-bg-page) 100%);
 }
 
 /* ---------- 顶栏 ---------- */
@@ -532,7 +530,7 @@ onUnmounted(() => {
   font-size: 16px;
   font-weight: var(--mf-weight-semibold);
   color: #fff;
-  background: linear-gradient(145deg, #3b82f6, #7c5cff);
+  background: var(--mf-primary);
   border-radius: 7px;
 }
 
@@ -773,7 +771,7 @@ onUnmounted(() => {
 .lp-eyebrow__dot {
   width: 6px;
   height: 6px;
-  background: var(--mf-success);
+  background: var(--mf-accent);
   border-radius: 50%;
 }
 
@@ -888,8 +886,19 @@ onUnmounted(() => {
 }
 
 .lp-shot__status {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
   font-size: 12.5px;
-  color: var(--mf-success-text);
+  color: var(--mf-accent-text);
+}
+
+.lp-shot__status::before {
+  width: 5px;
+  height: 5px;
+  content: '';
+  background: var(--mf-accent);
+  border-radius: 50%;
 }
 
 .lp-shot__body {
@@ -932,8 +941,8 @@ onUnmounted(() => {
 }
 
 .lp-shot__item.is-active {
-  color: var(--mf-text-primary);
-  background: var(--mf-bg-subtle);
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
 }
 
 .lp-shot__canvas {
@@ -1041,7 +1050,7 @@ onUnmounted(() => {
 .lp-shot__row-tag {
   flex: none;
   font-size: 12.5px;
-  color: var(--mf-primary-text);
+  color: var(--mf-accent-text);
 }
 
 /* ---------- 通用区块 ---------- */
@@ -1212,10 +1221,37 @@ onUnmounted(() => {
     background-color var(--mf-duration-fast) var(--mf-ease-out);
 }
 
+.lp-capability__icon--flow {
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
+}
+
+.lp-capability__icon--ai {
+  color: var(--mf-ai-text);
+  background: var(--mf-ai-subtle);
+}
+
+.lp-capability__icon--result {
+  color: var(--mf-accent-text);
+  background: var(--mf-accent-subtle);
+}
+
 .lp-capability:hover .lp-capability__icon,
 .lp-capability:focus-visible .lp-capability__icon {
   color: var(--mf-primary-text);
   background: var(--mf-primary-subtle);
+}
+
+.lp-capability:hover .lp-capability__icon--ai,
+.lp-capability:focus-visible .lp-capability__icon--ai {
+  color: var(--mf-ai-text);
+  background: var(--mf-ai-subtle);
+}
+
+.lp-capability:hover .lp-capability__icon--result,
+.lp-capability:focus-visible .lp-capability__icon--result {
+  color: var(--mf-accent-text);
+  background: var(--mf-accent-subtle);
 }
 
 .lp-capability__body {
@@ -1293,7 +1329,7 @@ onUnmounted(() => {
   background:
     radial-gradient(
       60% 120% at 0% 0%,
-      color-mix(in srgb, var(--mf-primary) 10%, transparent),
+      color-mix(in srgb, var(--mf-accent) 10%, transparent),
       transparent 62%
     ),
     var(--lp-panel);

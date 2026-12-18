@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Trophy } from '@element-plus/icons-vue'
+import { Briefcase, Plus, Trophy } from '@element-plus/icons-vue'
 import { toRef } from 'vue'
 import { useRouter } from 'vue-router'
 import type { JobApplicationStage, JobKanbanCardVO } from '@mindforge/shared'
@@ -58,7 +58,9 @@ defineExpose({ refresh: loadData })
     <EmptyGuidePanel
       v-if="!loading && stats.totalTracked === 0"
       title="看板还是空的"
+      tone="blue"
     >
+      <template #icon><Briefcase /></template>
       <div class="demo-board">
         <div v-for="col in DEMO_COLUMNS" :key="col.title" class="demo-board__col">
           <span class="demo-board__head">{{ col.title }}</span>
@@ -114,6 +116,7 @@ defineExpose({ refresh: loadData })
 
           <!-- 空列占位 -->
           <div v-if="col.cards.length === 0" class="column__empty">
+            <span class="column__empty-dot" :style="{ background: STAGE_TONES[col.stage]?.color }" />
             <span>暂无岗位</span>
           </div>
         </div>
@@ -243,7 +246,7 @@ defineExpose({ refresh: loadData })
   gap: 2px;
   align-items: center;
   font-size: 11px;
-  color: #16a34a;
+  color: var(--mf-success-text);
   text-decoration: none;
 }
 
@@ -262,10 +265,18 @@ defineExpose({ refresh: loadData })
 
 .column__empty {
   display: flex;
+  gap: 6px;
   align-items: center;
   justify-content: center;
   height: 90px;
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
+}
+
+.column__empty-dot {
+  width: 6px;
+  height: 6px;
+  opacity: 0.55;
+  border-radius: 50%;
 }
 </style>

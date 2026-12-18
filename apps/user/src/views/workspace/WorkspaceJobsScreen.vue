@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 
 import type { JobApplicationStage, JobKanbanCardVO } from '@mindforge/shared'
 
-import { STAGE_TONES } from '@/features/job/composables/useJobKanban'
+import { companyTone, STAGE_TONES } from '@/features/job/composables/useJobKanban'
 
 const props = defineProps<{
   jobs: JobKanbanCardVO[]
@@ -27,26 +27,13 @@ const STAGE_SHORT: Record<JobApplicationStage, string> = {
 }
 
 /** 公司首字母底色：按公司名取一个固定色调，既区分又不抢主色 */
-const MONOGRAM_TONES = [
-  { bg: 'rgba(59, 130, 246, 0.12)', fg: '#2563eb' },
-  { bg: 'rgba(139, 92, 246, 0.12)', fg: '#7c3aed' },
-  { bg: 'rgba(16, 185, 129, 0.12)', fg: '#059669' },
-  { bg: 'rgba(245, 158, 11, 0.14)', fg: '#b45309' },
-  { bg: 'rgba(244, 63, 94, 0.12)', fg: '#e11d48' },
-]
-
 function monogram(job: JobKanbanCardVO): string {
   const seed = (job.companyName || job.title || '?').trim()
   return seed.charAt(0).toUpperCase()
 }
 
 function toneOf(job: JobKanbanCardVO): { bg: string; fg: string } {
-  const seed = job.companyName || job.title || '?'
-  let hash = 0
-  for (const char of seed) {
-    hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  }
-  return MONOGRAM_TONES[hash % MONOGRAM_TONES.length]
+  return companyTone(job.companyName || job.title || '?')
 }
 
 function stageStyle(job: JobKanbanCardVO): Record<string, string> {

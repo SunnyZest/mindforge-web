@@ -162,8 +162,8 @@ const DIFF_TEXT: Record<string, string> = {
   border-radius: var(--mf-radius-pill);
 }
 
-.badge--warn { background: rgba(245, 158, 11, 0.12); color: #d97706; }
-.badge--ok { background: rgba(34, 197, 94, 0.12); color: #16a34a; }
+.badge--warn { background: var(--mf-warning-subtle); color: var(--mf-warning-text); }
+.badge--ok { background: var(--mf-success-subtle); color: var(--mf-success-text); }
 .badge--neutral { background: var(--mf-bg-subtle); color: var(--mf-text-secondary); }
 
 .mcard__source {
@@ -209,17 +209,17 @@ const DIFF_TEXT: Record<string, string> = {
 }
 
 .ans-box { background: var(--mf-bg-subtle); }
-.diag-box { background: rgba(59, 130, 246, 0.06); }
-.missing-box { background: rgba(245, 158, 11, 0.08); border-left: 2px solid var(--mf-warning); }
-.followup-box { background: rgba(147, 51, 234, 0.06); }
-.expected-box { background: rgba(34, 197, 94, 0.06); border-left: 2px solid var(--mf-success); }
+.diag-box { background: color-mix(in srgb, var(--mf-primary) 6%, transparent); }
+.missing-box { background: color-mix(in srgb, var(--mf-warning) 8%, transparent); border-left: 2px solid var(--mf-warning); }
+.followup-box { background: color-mix(in srgb, var(--mf-ai) 6%, transparent); }
+.expected-box { background: color-mix(in srgb, var(--mf-success) 6%, transparent); border-left: 2px solid var(--mf-success); }
 
 .ans-box__label, .diag-box__label, .missing-box__label, .followup-box__label, .expected-box__label {
   font-weight: var(--mf-weight-medium);
 }
 
-.missing-box__label { color: #d97706; }
-.expected-box__label { color: #16a34a; }
+.missing-box__label { color: var(--mf-warning-text); }
+.expected-box__label { color: var(--mf-success-text); }
 
 .ans-box__text, .diag-box__text, .followup-box__text {
   margin: 0;

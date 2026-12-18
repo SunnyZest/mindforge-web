@@ -102,11 +102,11 @@ defineProps<{
   font-size: 18px;
 }
 
-.stat-item__icon--blue { color: #3b82f6; }
-.stat-item__icon--cyan { color: #06b6d4; }
-.stat-item__icon--purple { color: #9333ea; }
-.stat-item__icon--green { color: #16a34a; }
-.stat-item__icon--orange { color: #f97316; }
+.stat-item__icon--blue { color: var(--mf-primary); }
+.stat-item__icon--cyan { color: var(--mf-info); }
+.stat-item__icon--purple { color: var(--mf-ai); }
+.stat-item__icon--green { color: var(--mf-success); }
+.stat-item__icon--orange { color: var(--mf-accent); }
 
 .stat-item__body {
   display: flex;
@@ -124,8 +124,8 @@ defineProps<{
   color: var(--mf-text-primary);
 }
 
-.stat-item__val--green { color: #16a34a; }
-.stat-item__val--orange { color: #f97316; }
+.stat-item__val--green { color: var(--mf-success-text); }
+.stat-item__val--orange { color: var(--mf-accent-text); }
 
 .stat-divider {
   width: 1px;

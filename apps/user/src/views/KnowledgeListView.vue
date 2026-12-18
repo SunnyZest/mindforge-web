@@ -130,7 +130,12 @@ onMounted(load)
           v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
           class="mf-row mf-row--top"
         >
-          <el-icon class="mf-row__icon"><Collection /></el-icon>
+          <el-icon
+            class="mf-row__icon"
+            :class="kb.isSystem === 1 ? 'mf-row__icon--primary' : 'mf-row__icon--ai'"
+          >
+            <Collection />
+          </el-icon>
           <div class="mf-row__main">
             <div class="mf-row__title">
               <button type="button" class="mf-row__name" @click="openDetail(kb)">
@@ -169,7 +174,8 @@ onMounted(load)
       </div>
     </section>
 
-    <EmptyGuidePanel v-if="empty && !hasFilter" title="还没有知识库">
+    <EmptyGuidePanel v-if="empty && !hasFilter" title="还没有知识库" tone="blue">
+      <template #icon><Collection /></template>
       <div class="demo-qa">
         <div class="demo-qa__q">MySQL 索引失效的常见场景？</div>
         <div class="demo-qa__a">
@@ -182,7 +188,7 @@ onMounted(load)
       </template>
     </EmptyGuidePanel>
 
-    <el-empty v-else-if="empty" description="没有找到匹配的知识库" />
+    <el-empty v-else-if="empty" class="mf-empty mf-empty--blue" description="没有找到匹配的知识库" />
 
     <el-pagination
       v-if="total > query.pageSize"

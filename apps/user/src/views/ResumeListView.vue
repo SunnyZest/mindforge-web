@@ -253,7 +253,7 @@ onMounted(load)
           v-reveal="{ delay: (idx % 3) * 55, duration: 500 }"
           class="mf-row"
         >
-          <el-icon class="mf-row__icon"><Document /></el-icon>
+          <el-icon class="mf-row__icon mf-row__icon--copper"><Document /></el-icon>
           <div class="mf-row__main">
             <div class="mf-row__title">
               <button type="button" class="mf-row__name" @click="onOptimize(r)">
@@ -314,7 +314,7 @@ onMounted(load)
       </div>
     </section>
 
-    <el-empty v-if="empty" description="还没有简历">
+    <el-empty v-if="empty" class="mf-empty mf-empty--copper" description="还没有简历">
       <div class="empty__actions">
         <el-button type="primary" :icon="DocumentAdd" :loading="uploading" @click="pickFile">
           上传简历

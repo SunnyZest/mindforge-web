@@ -210,7 +210,7 @@ async function onSubmit(): Promise<void> {
   font-size: 26px;
   font-weight: var(--mf-weight-medium);
   color: #fff;
-  background: linear-gradient(160deg, #4a9eff, #0071e3);
+  background: var(--mf-primary);
   border-radius: var(--mf-radius-lg);
 }
 

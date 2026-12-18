@@ -31,6 +31,7 @@ import { jobApi } from '@/api/job'
 import { resumeApi } from '@/api/resume'
 import { systemApi } from '@/api/system'
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
+import { companyTone } from '@/features/job/composables/useJobKanban'
 import { formatToday, greetingFor, useNow } from '@/composables/useNow'
 import { useAuthStore } from '@/stores/auth'
 
@@ -163,11 +164,11 @@ const STAGE_SHORT: Record<JobApplicationStage, string> = {
 
 const STAGE_TONE: Record<JobApplicationStage, string> = {
   WISHLIST: 'neutral',
-  APPLIED: 'info',
-  SCREENING: 'warning',
+  APPLIED: 'primary',
+  SCREENING: 'cyan',
   INTERVIEW_1: 'purple',
-  INTERVIEW_2: 'purple',
-  HR: 'rose',
+  INTERVIEW_2: 'indigo',
+  HR: 'accent',
   OFFER: 'success',
   REJECTED: 'neutral',
 }
@@ -240,6 +241,11 @@ function formatEventAt(iso: string): { date: string; time: string; today: boolea
 
 function monogram(job: JobKanbanCardVO): string {
   return (job.companyName || job.title || '?').trim().charAt(0).toUpperCase()
+}
+
+function logoStyle(job: JobKanbanCardVO): Record<string, string> {
+  const tone = companyTone(job.companyName || job.title || '?')
+  return { backgroundColor: tone.bg, color: tone.fg }
 }
 
 function go(path: string): void {
@@ -419,7 +425,7 @@ onMounted(async () => {
       </div>
 
       <section v-reveal="{ delay: 80, duration: 540 }" class="ws-metrics" aria-label="求职概览">
-        <button type="button" class="ws-metric" @click="go('/jobs?view=kanban')">
+        <button type="button" class="ws-metric ws-metric--apply" @click="go('/jobs?view=kanban')">
           <span class="ws-metric__label">在投职位</span>
           <span class="ws-metric__value">
             <AnimatedNumber :value="stats.appliedCount" />
@@ -430,7 +436,7 @@ onMounted(async () => {
           </span>
         </button>
 
-        <button type="button" class="ws-metric" @click="go('/interviews')">
+        <button type="button" class="ws-metric ws-metric--score" @click="go('/interviews')">
           <span class="ws-metric__label">面试均分</span>
           <span class="ws-metric__value">
             <template v-if="stats.averageScore !== null">
@@ -444,7 +450,7 @@ onMounted(async () => {
           </span>
         </button>
 
-        <button type="button" class="ws-metric" @click="go('/interviews?view=mistakes')">
+        <button type="button" class="ws-metric ws-metric--weak" @click="go('/interviews?view=mistakes')">
           <span class="ws-metric__label">待攻克</span>
           <span class="ws-metric__value">
             <AnimatedNumber :value="stats.weakCount" />
@@ -455,7 +461,7 @@ onMounted(async () => {
           </span>
         </button>
 
-        <button type="button" class="ws-metric" @click="go('/offers')">
+        <button type="button" class="ws-metric ws-metric--offer" @click="go('/offers')">
           <span class="ws-metric__label">Offer</span>
           <span class="ws-metric__value">
             <AnimatedNumber :value="stats.offerCount" />
@@ -493,7 +499,9 @@ onMounted(async () => {
                 class="ws-job"
                 @click="go(`/jobs/${job.id}`)"
               >
-                <span class="ws-job__logo">{{ monogram(job) }}</span>
+                <span class="ws-job__logo" :style="logoStyle(job)">
+                  {{ monogram(job) }}
+                </span>
                 <span class="ws-job__body">
                   <span class="ws-job__title">{{ job.title }}</span>
                   <span class="ws-job__meta">
@@ -535,6 +543,7 @@ onMounted(async () => {
                 :key="step.key"
                 type="button"
                 class="ws-step"
+                :class="`ws-step--${step.key}`"
                 @click="go(step.path)"
               >
                 <span class="ws-step__index">0{{ index + 1 }}</span>
@@ -890,10 +899,26 @@ onMounted(async () => {
   padding: 26px 28px 24px;
   text-align: left;
   cursor: pointer;
-  background: transparent;
+  background-color: color-mix(in srgb, var(--ws-metric-tone, transparent) 4%, transparent);
   border: none;
   border-left: 1px solid var(--mf-border-soft);
   transition: background-color var(--mf-duration-fast) var(--mf-ease-out);
+}
+
+.ws-metric--apply {
+  --ws-metric-tone: var(--mf-primary);
+}
+
+.ws-metric--score {
+  --ws-metric-tone: var(--mf-ai);
+}
+
+.ws-metric--weak {
+  --ws-metric-tone: var(--mf-accent);
+}
+
+.ws-metric--offer {
+  --ws-metric-tone: var(--mf-success);
 }
 
 .ws-metric:first-child {
@@ -901,12 +926,23 @@ onMounted(async () => {
 }
 
 .ws-metric:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
+  background-color: color-mix(in srgb, var(--ws-metric-tone, var(--mf-text-primary)) 8%, transparent);
 }
 
 .ws-metric__label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
   font-size: 14px;
   color: var(--mf-text-secondary);
+}
+
+.ws-metric__label::before {
+  width: 6px;
+  height: 6px;
+  content: '';
+  background: var(--ws-metric-tone, var(--mf-text-tertiary));
+  border-radius: 50%;
 }
 
 .ws-metric__value {
@@ -956,6 +992,14 @@ onMounted(async () => {
   border: 1px solid var(--mf-border-soft);
   border-radius: var(--mf-radius-lg);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+/* 今日行动是整页唯一的暖色块：左侧熔铜强调条 + 极淡暖底 */
+.ws-panel--today {
+  background:
+    linear-gradient(90deg, var(--mf-accent-subtle), transparent 42%),
+    color-mix(in srgb, var(--mf-bg-surface) 54%, transparent);
+  border-left: 3px solid var(--mf-accent);
 }
 
 .ws-panel__head {
@@ -1099,24 +1143,29 @@ onMounted(async () => {
   border-color: var(--mf-border-soft);
 }
 
-.ws-tag--info {
+.ws-tag--primary {
+  color: var(--mf-primary-text);
+  background: var(--mf-primary-subtle);
+}
+
+.ws-tag--cyan {
   color: var(--mf-info-text);
   background: var(--mf-info-subtle);
 }
 
-.ws-tag--warning {
-  color: var(--mf-warning-text);
-  background: var(--mf-warning-subtle);
-}
-
 .ws-tag--purple {
-  color: #a78bfa;
-  background: rgb(139 92 246 / 12%);
+  color: var(--mf-ai-text);
+  background: var(--mf-ai-subtle);
 }
 
-.ws-tag--rose {
-  color: #fb7185;
-  background: rgb(244 63 94 / 12%);
+.ws-tag--indigo {
+  color: var(--mf-indigo-text);
+  background: var(--mf-indigo-subtle);
+}
+
+.ws-tag--accent {
+  color: var(--mf-accent-text);
+  background: var(--mf-accent-subtle);
 }
 
 .ws-tag--success {
@@ -1238,16 +1287,33 @@ onMounted(async () => {
   background: color-mix(in srgb, var(--mf-text-primary) 3%, transparent);
 }
 
+.ws-step--resume {
+  --ws-step-tone: var(--mf-primary);
+}
+
+.ws-step--apply {
+  --ws-step-tone: var(--mf-indigo);
+}
+
+.ws-step--interview {
+  --ws-step-tone: var(--mf-ai);
+}
+
+.ws-step--offer {
+  --ws-step-tone: var(--mf-success);
+}
+
 .ws-step__index {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
-  color: var(--mf-text-tertiary);
+  font-weight: var(--mf-weight-semibold);
+  color: var(--ws-step-tone, var(--mf-text-tertiary));
 }
 
 .ws-step__icon {
   margin: 4px 0 2px;
   font-size: 19px;
-  color: var(--mf-text-tertiary);
+  color: var(--ws-step-tone, var(--mf-text-tertiary));
 }
 
 .ws-step__value {

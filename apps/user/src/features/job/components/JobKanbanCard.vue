@@ -210,11 +210,11 @@ function isUpcoming(iso: string | null): boolean {
   border: none;
 }
 
-.pill--match-high { background: rgba(34, 197, 94, 0.12); color: #16a34a; }
-.pill--match-mid { background: rgba(59, 130, 246, 0.12); color: #2563eb; }
-.pill--iv { background: rgba(147, 51, 234, 0.1); color: #7e22ce; }
+.pill--match-high { background: var(--mf-success-subtle); color: var(--mf-success-text); }
+.pill--match-mid { background: var(--mf-primary-subtle); color: var(--mf-primary-text); }
+.pill--iv { background: var(--mf-ai-subtle); color: var(--mf-ai-text); }
 .pill--resume { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pill--salary { background: rgba(245, 158, 11, 0.12); color: #d97706; }
+.pill--salary { background: var(--mf-accent-subtle); color: var(--mf-accent-text); }
 
 .k-card__schedule {
   display: flex;

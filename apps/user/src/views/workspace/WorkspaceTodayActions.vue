@@ -223,7 +223,8 @@ function go(path: string): void {
 
 .today__count {
   font-size: 13.5px;
-  color: var(--mf-text-secondary);
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-accent-text);
 }
 
 .today__hint {
@@ -256,7 +257,7 @@ function go(path: string): void {
 }
 
 .today__item:hover {
-  background: color-mix(in srgb, var(--mf-text-primary) 3.5%, transparent);
+  background: color-mix(in srgb, var(--mf-accent) 6%, transparent);
 }
 
 .today__icon {
@@ -267,8 +268,8 @@ function go(path: string): void {
   width: 34px;
   height: 34px;
   font-size: 16px;
-  color: var(--mf-text-tertiary);
-  background: var(--mf-bg-subtle);
+  color: var(--mf-accent-text);
+  background: var(--mf-accent-subtle);
   border-radius: var(--mf-radius-sm);
 }
 
@@ -293,6 +294,7 @@ function go(path: string): void {
 }
 
 .today__item:hover .today__arrow {
+  color: var(--mf-accent-text);
   opacity: 1;
   transform: translateX(2px);
 }

@@ -1,12 +1,19 @@
 <script setup lang="ts">
-defineProps<{
-  title: string
-  description?: string
-}>()
+withDefaults(
+  defineProps<{
+    title: string
+    description?: string
+    tone?: 'blue' | 'purple' | 'copper' | 'green'
+  }>(),
+  { tone: 'blue' },
+)
 </script>
 
 <template>
-  <div class="empty-guide">
+  <div class="empty-guide" :class="`empty-guide--${tone}`">
+    <div v-if="$slots.icon" class="empty-guide__aura" aria-hidden="true">
+      <el-icon><slot name="icon" /></el-icon>
+    </div>
     <div class="empty-guide__head">
       <h3 class="empty-guide__title">{{ title }}</h3>
       <p v-if="description" class="empty-guide__desc">{{ description }}</p>
@@ -28,6 +35,39 @@ defineProps<{
   flex-direction: column;
   gap: var(--mf-space-5);
   padding: var(--mf-space-6) var(--mf-space-4);
+}
+
+.empty-guide--blue {
+  --empty-tone: var(--mf-primary);
+}
+
+.empty-guide--purple {
+  --empty-tone: var(--mf-ai);
+}
+
+.empty-guide--copper {
+  --empty-tone: var(--mf-accent);
+}
+
+.empty-guide--green {
+  --empty-tone: var(--mf-success);
+}
+
+.empty-guide__aura {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  font-size: 32px;
+  color: var(--empty-tone);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--empty-tone) 18%, transparent) 0%,
+    transparent 72%
+  );
+  border-radius: 50%;
+  opacity: 0.9;
 }
 
 .empty-guide__head {
