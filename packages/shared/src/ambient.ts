@@ -1,7 +1,7 @@
 /**
- * 动态环境极光背景与鼠标跟随微交互
+ * 动态环境背景与卡片聚光微交互
  *
- * 在页面底层挂载 GPU 极光光斑，并监听指针位置以提供丝滑的光影互动。
+ * 背景层只挂两团静态渐变光斑（动画纯 transform，无 blur）；鼠标监听仅用于卡片内流光。
  */
 
 let initialized = false
@@ -10,59 +10,48 @@ export function setupAmbientBackground(): void {
   if (initialized || typeof window === 'undefined') return
   initialized = true
 
-  // 1. 注入背景层 DOM
   const bg = document.createElement('div')
   bg.className = 'mf-ambient-bg'
   bg.setAttribute('aria-hidden', 'true')
   bg.innerHTML = `
     <div class="mf-ambient-blob mf-ambient-blob--1"></div>
     <div class="mf-ambient-blob mf-ambient-blob--2"></div>
-    <div class="mf-ambient-blob mf-ambient-blob--3"></div>
-    <div class="mf-ambient-blob mf-ambient-blob--4"></div>
-    <div class="mf-ambient-cursor-glow"></div>
   `
   document.body.prepend(bg)
 
-  // 2. 指针移动微交互监听（rAF 节流，保证 60fps / 120fps 超丝滑）
+  // 卡片内聚光：只在指针落在交互卡片上时更新坐标，用 rAF 合帧
   let rafId: number | null = null
-  let lastX = -999
-  let lastY = -999
+  let pendingTarget: HTMLElement | null = null
+  let lastX = 0
+  let lastY = 0
 
-  function onPointerMove(e: PointerEvent): void {
-    lastX = e.clientX
-    lastY = e.clientY
-
-    if (rafId === null) {
-      rafId = requestAnimationFrame(() => {
-        document.documentElement.style.setProperty('--cursor-x', `${lastX}px`)
-        document.documentElement.style.setProperty('--cursor-y', `${lastY}px`)
-        rafId = null
-      })
-    }
+  function flushCardSpotlight(): void {
+    rafId = null
+    if (!pendingTarget) return
+    const rect = pendingTarget.getBoundingClientRect()
+    pendingTarget.style.setProperty('--mouse-x', `${lastX - rect.left}px`)
+    pendingTarget.style.setProperty('--mouse-y', `${lastY - rect.top}px`)
+    pendingTarget = null
   }
 
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-
-  // 3. 为交互式卡片绑定局部鼠标位置（Spotlight 流光跟随）
   document.addEventListener(
-    'mousemove',
+    'pointermove',
     (e) => {
-      const target = (e.target as HTMLElement)?.closest?.('.mf-glass-card-interactive') as
-        | HTMLElement
-        | null
-      if (target) {
-        const rect = target.getBoundingClientRect()
-        const x = e.clientX - rect.left
-        const y = e.clientY - rect.top
-        target.style.setProperty('--mouse-x', `${x}px`)
-        target.style.setProperty('--mouse-y', `${y}px`)
+      const target = (e.target as HTMLElement | null)?.closest?.(
+        '.mf-glass-card-interactive',
+      ) as HTMLElement | null
+      if (!target) return
+      lastX = e.clientX
+      lastY = e.clientY
+      pendingTarget = target
+      if (rafId === null) {
+        rafId = requestAnimationFrame(flushCardSpotlight)
       }
     },
     { passive: true },
   )
 }
 
-// 浏览器环境下自动保证环境光斑自启动
 if (typeof window !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => setupAmbientBackground())
@@ -70,4 +59,3 @@ if (typeof window !== 'undefined') {
     queueMicrotask(() => setupAmbientBackground())
   }
 }
-

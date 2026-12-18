@@ -1,14 +1,13 @@
 /**
  * 动态极光环境背景 (Dynamic Ambient Aurora)
  *
- * 为 macOS 液态玻璃提供流动、呼吸的多彩底质，使毛玻璃（backdrop-filter）
- * 能够采样到真实流动的色彩，呈现媲美 macOS Sequoia 动态壁纸的通透液态质感。
+ * 两团定向光晕：左上冷蓝、右下熔铜，为毛玻璃提供可采样的底质。
  *
- * 特性：
- * - 纯 GPU transform 驱动，极低 CPU/GPU 开销
- * - 鼠标指针跟随微光交互 (Interactive Spotlight)
- * - 自动适配浅色 / 深色模式
- * - 严格遵循 prefers-reduced-motion 降级
+ * 性能约束（改之前先看）：
+ * - 不使用 filter: blur()：大面积高斯模糊是最吃 GPU 的一笔，径向渐变本身边缘就是软的
+ * - 不加 will-change: transform：animated transform 已经走合成层，额外声明只会常驻显存
+ * - 只做位移动画，不做 scale：缩放会让整层每帧重新栅格化
+ * - 只有 2 个光斑层，配合 prefers-reduced-motion 降级
  */
 
 .mf-ambient-bg {
@@ -20,174 +19,69 @@
   background-color: var(--mf-bg-page);
 }
 
-/* 极光光斑层 */
 .mf-ambient-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.6;
-  will-change: transform;
+  opacity: 1;
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
   animation-direction: alternate;
 }
 
-/* 两团定向对撞光晕：左上冷蓝、右下熔铜，中间不引入第三色 */
-:root .mf-ambient-blob,
-[data-theme='light'] .mf-ambient-blob {
-  opacity: 1;
-}
-
-[data-theme='dark'] .mf-ambient-blob {
-  opacity: 1;
-}
-
 :root .mf-ambient-blob--1,
 [data-theme='light'] .mf-ambient-blob--1 {
-  top: -12%;
-  left: -6%;
-  width: 56vw;
-  height: 56vw;
+  top: -18%;
+  left: -12%;
+  width: 62vw;
+  height: 62vw;
   background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 68%);
-  animation: mf-float-1 22s infinite alternate ease-in-out;
+  animation: mf-drift-1 34s infinite alternate ease-in-out;
 }
 
 :root .mf-ambient-blob--2,
 [data-theme='light'] .mf-ambient-blob--2 {
-  top: 2%;
-  right: -10%;
-  width: 48vw;
-  height: 48vw;
-  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-blue) 55%, transparent) 0%, transparent 68%);
-  animation: mf-float-2 26s infinite alternate ease-in-out;
-}
-
-:root .mf-ambient-blob--3,
-[data-theme='light'] .mf-ambient-blob--3 {
-  bottom: -15%;
-  right: 10%;
-  width: 52vw;
-  height: 52vw;
+  right: -12%;
+  bottom: -18%;
+  width: 58vw;
+  height: 58vw;
   background: radial-gradient(circle, var(--mf-ambient-copper) 0%, transparent 68%);
-  animation: mf-float-3 20s infinite alternate ease-in-out;
+  animation: mf-drift-2 38s infinite alternate ease-in-out;
 }
 
-:root .mf-ambient-blob--4,
-[data-theme='light'] .mf-ambient-blob--4 {
-  bottom: -10%;
-  left: 5%;
-  width: 46vw;
-  height: 46vw;
-  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-copper) 55%, transparent) 0%, transparent 68%);
-  animation: mf-float-4 24s infinite alternate ease-in-out;
-}
-
-/* 深色主题沿用同一对冷暖光晕，变量在 theme-dark 里切换 */
 [data-theme='dark'] .mf-ambient-blob--1 {
-  top: -12%;
-  left: -6%;
-  width: 55vw;
-  height: 55vw;
-  background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 70%);
-  animation: mf-float-1 22s infinite alternate ease-in-out;
+  top: -18%;
+  left: -12%;
+  width: 62vw;
+  height: 62vw;
+  background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 68%);
+  animation: mf-drift-1 34s infinite alternate ease-in-out;
 }
 
 [data-theme='dark'] .mf-ambient-blob--2 {
-  top: 8%;
-  right: -8%;
-  width: 50vw;
-  height: 50vw;
-  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-blue) 55%, transparent) 0%, transparent 70%);
-  animation: mf-float-2 26s infinite alternate ease-in-out;
+  right: -12%;
+  bottom: -18%;
+  width: 58vw;
+  height: 58vw;
+  background: radial-gradient(circle, var(--mf-ambient-copper) 0%, transparent 68%);
+  animation: mf-drift-2 38s infinite alternate ease-in-out;
 }
 
-[data-theme='dark'] .mf-ambient-blob--3 {
-  bottom: -12%;
-  right: 8%;
-  width: 52vw;
-  height: 52vw;
-  background: radial-gradient(circle, var(--mf-ambient-copper) 0%, transparent 70%);
-  animation: mf-float-3 20s infinite alternate ease-in-out;
-}
-
-[data-theme='dark'] .mf-ambient-blob--4 {
-  bottom: -8%;
-  left: 8%;
-  width: 46vw;
-  height: 46vw;
-  background: radial-gradient(circle, color-mix(in srgb, var(--mf-ambient-copper) 55%, transparent) 0%, transparent 70%);
-  animation: mf-float-4 24s infinite alternate ease-in-out;
-}
-
-/* 跟随鼠标交互的环境光晕 */
-.mf-ambient-cursor-glow {
-  position: absolute;
-  top: var(--cursor-y, -999px);
-  left: var(--cursor-x, -999px);
-  width: 600px;
-  height: 600px;
-  margin-top: -300px;
-  margin-left: -300px;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle, var(--mf-ambient-blue) 0%, transparent 65%);
-  filter: blur(40px);
-  opacity: 0;
-  transition: opacity 400ms ease;
-  will-change: transform;
-}
-
-.mf-ambient-bg:hover .mf-ambient-cursor-glow,
-body:hover .mf-ambient-cursor-glow {
-  opacity: 1;
-}
-
-/* 缓动漂浮关键帧 */
-@keyframes mf-float-1 {
+/* 只位移、不缩放，避免每帧重新栅格化 */
+@keyframes mf-drift-1 {
   0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(6vw, 4vh, 0) scale(1.08);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(-3vw, 8vh, 0) scale(0.96);
+    transform: translate3d(4vw, 3vh, 0);
   }
 }
 
-@keyframes mf-float-2 {
+@keyframes mf-drift-2 {
   0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-5vw, 6vh, 0) scale(0.95);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(-8vw, -3vh, 0) scale(1.06);
-  }
-}
-
-@keyframes mf-float-3 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-6vw, -5vh, 0) scale(1.06);
-  }
-  100% {
-    transform: translate3d(4vw, -7vh, 0) scale(0.94);
-  }
-}
-
-@keyframes mf-float-4 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(7vw, -4vh, 0) scale(0.96);
-  }
-  100% {
-    transform: translate3d(3vw, 5vh, 0) scale(1.08);
+    transform: translate3d(-4vw, -3vh, 0);
   }
 }
 
