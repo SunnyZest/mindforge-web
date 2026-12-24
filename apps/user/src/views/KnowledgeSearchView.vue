@@ -77,6 +77,51 @@ function onClear(): void {
 }
 
 /**
+ * 把 Markdown 正文清洗成适合搜索片段展示的纯文本。
+ *
+ * 知识库文档大多是 Markdown，搜索命中片段里如果直接展示原文，会出现
+ * `[标题](url)`、`**粗体**`、行首 `>` / `#` 等语法，既占地方又影响阅读。
+ * 这里只做展示层清洗：链接保留可读标题、丢掉 URL，其余语法符号也一并去掉。
+ */
+function stripMarkdown(content: string): string {
+  let text = content
+
+  // 图片与链接：保留可读文本，丢掉 URL
+  // 链接文字里不允许再出现 [ ]，避免把外层面包屑的 [ 误当成链接起点
+  for (let i = 0; i < 3; i += 1) {
+    text = text
+      .replace(/!\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+      .replace(/\[([^\[\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+  }
+
+  // 行首面包屑 [A > B > C] 去掉外层方括号
+  text = text.replace(/^\[([^\]\n]*\s>\s[^\]\n]*)\]\s*/gm, '$1 ')
+
+  // 裸 URL
+  text = text.replace(/https?:\/\/[^\s)）\]]+/gi, '')
+
+  // 行首 Markdown 标记：标题 / 引用 / 列表 / 代码块围栏
+  text = text
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s{0,3}(?:[-*+]|\d+\.)\s+/gm, '')
+    .replace(/^\s*```.*$/gm, '')
+
+  // 行内强调 / 代码 / 删除线
+  text = text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/~~(.+?)~~/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+
+  // Markdown 表格分隔线
+  text = text.replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/gm, '')
+
+  return text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/**
  * 把命中的关键词高亮出来。
  *
  * ⚠️ <b>先转义再插标签</b>，顺序不能反：文档正文是用户上传的内容，
@@ -88,7 +133,7 @@ function onClear(): void {
  */
 function highlighted(content: string | null): string {
   if (!content) return ''
-  const escaped = escapeHtml(content)
+  const escaped = escapeHtml(stripMarkdown(content))
 
   const terms = tokenize(query.value)
   if (terms.length === 0) return escaped

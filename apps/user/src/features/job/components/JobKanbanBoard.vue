@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Briefcase, Plus, Trophy } from '@element-plus/icons-vue'
-import { toRef } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useRouter } from 'vue-router'
 import type { JobApplicationStage, JobKanbanCardVO } from '@mindforge/shared'
 import EmptyGuidePanel from '@/components/empty/EmptyGuidePanel.vue'
@@ -28,6 +28,12 @@ const {
   onQuickStageChange,
   openCrmDialog,
 } = useJobKanban(toRef(props, 'keyword'))
+
+/** 默认只显示有职位的阶段，避免 8 列空看板撑出横向滚动 */
+const showEmpty = ref(false)
+const visibleColumns = computed(() =>
+  showEmpty.value ? columns.value : columns.value.filter((col) => col.cards.length > 0),
+)
 
 /** 新用户空状态里的静态示例，不写库、不可交互 */
 const DEMO_COLUMNS = [
@@ -76,48 +82,60 @@ defineExpose({ refresh: loadData })
       </template>
     </EmptyGuidePanel>
 
-    <!-- 8 列横向流动看板 -->
-    <div v-else class="board">
-      <div v-for="col in columns" :key="col.stage" class="column">
-        <!-- 列头 -->
-        <header
-          class="column__head"
-          :style="{ borderTopColor: STAGE_TONES[col.stage]?.color }"
+    <!-- 阶段看板：默认只展示有职位的阶段，全部阶段可手动展开 -->
+    <div v-else class="board-wrap">
+      <div class="board__bar">
+        <span class="board__hint">
+          {{ showEmpty ? '已显示全部阶段' : '默认只展示有职位的阶段' }}
+        </span>
+        <button type="button" class="board__toggle" @click="showEmpty = !showEmpty">
+          {{ showEmpty ? '隐藏空阶段' : '显示全部阶段' }}
+        </button>
+      </div>
+
+      <div v-if="visibleColumns.length === 0" class="board__empty">没有匹配的职位</div>
+
+      <div v-else class="board">
+        <div
+          v-for="col in visibleColumns"
+          :key="col.stage"
+          class="column"
+          :class="{ 'column--empty': col.cards.length === 0 }"
         >
-          <div class="column__title-wrap">
-            <span class="column__title" :style="{ color: STAGE_TONES[col.stage]?.color }">
-              {{ col.title }}
-            </span>
-            <span class="column__badge">{{ col.count }}</span>
-          </div>
-          <!-- 已获 Offer 列专属对比入口 -->
-          <router-link
-            v-if="col.stage === 'OFFER'"
-            to="/offers"
-            class="column__offer-link"
-            title="把拿到的 Offer 录进对比工具"
+          <!-- 列头 -->
+          <header
+            class="column__head"
+            :style="{ borderTopColor: STAGE_TONES[col.stage]?.color }"
           >
-            <el-icon><Trophy /></el-icon>
-            <span>去对比</span>
-          </router-link>
-        </header>
+            <div class="column__title-wrap">
+              <span class="column__title" :style="{ color: STAGE_TONES[col.stage]?.color }">
+                {{ col.title }}
+              </span>
+              <span class="column__badge">{{ col.count }}</span>
+            </div>
+            <!-- 已获 Offer 列专属对比入口 -->
+            <router-link
+              v-if="col.stage === 'OFFER'"
+              to="/offers"
+              class="column__offer-link"
+              title="把拿到的 Offer 录进对比工具"
+            >
+              <el-icon><Trophy /></el-icon>
+              <span>去对比</span>
+            </router-link>
+          </header>
 
-        <!-- 卡片列表（卡片子组件） -->
-        <div class="column__cards">
-          <JobKanbanCard
-            v-for="card in col.cards"
-            :key="card.id"
-            :card="card"
-            @detail="openDetail"
-            @stage-change="(c: JobKanbanCardVO, st: JobApplicationStage) => onQuickStageChange(c, st)"
-            @crm="openCrmDialog"
-            @interview="startMockInterview"
-          />
-
-          <!-- 空列占位 -->
-          <div v-if="col.cards.length === 0" class="column__empty">
-            <span class="column__empty-dot" :style="{ background: STAGE_TONES[col.stage]?.color }" />
-            <span>暂无岗位</span>
+          <!-- 卡片列表（卡片子组件） -->
+          <div v-if="col.cards.length > 0" class="column__cards">
+            <JobKanbanCard
+              v-for="card in col.cards"
+              :key="card.id"
+              :card="card"
+              @detail="openDetail"
+              @stage-change="(c: JobKanbanCardVO, st: JobApplicationStage) => onQuickStageChange(c, st)"
+              @crm="openCrmDialog"
+              @interview="startMockInterview"
+            />
           </div>
         </div>
       </div>
@@ -186,25 +204,63 @@ defineExpose({ refresh: loadData })
   }
 }
 
+.board-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board__bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.board__hint {
+  font-size: var(--mf-font-xs);
+  color: var(--mf-text-tertiary);
+}
+
+.board__toggle {
+  padding: 0;
+  font-size: var(--mf-font-xs);
+  color: var(--mf-primary-text);
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.board__toggle:hover {
+  text-decoration: underline;
+}
+
+.board__empty {
+  padding: 28px 0;
+  font-size: var(--mf-font-sm);
+  color: var(--mf-text-tertiary);
+  text-align: center;
+}
+
 .board {
   display: grid;
-  grid-template-columns: repeat(8, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 14px;
-  overflow-x: auto;
-  padding-bottom: var(--mf-space-3);
-  min-height: 480px;
+  align-items: start;
 }
 
 .column {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--mf-border-soft);
+  min-width: 0;
   overflow: hidden;
-  max-height: 75vh;
+  background-color: color-mix(in srgb, var(--mf-bg-surface) 55%, transparent);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-md);
 }
 
-.column:last-child {
-  border-right: none;
+.column--empty {
+  opacity: 0.78;
 }
 
 .column__head {
@@ -258,25 +314,6 @@ defineExpose({ refresh: loadData })
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px 8px 10px 0;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.column__empty {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  height: 90px;
-  font-size: var(--mf-font-xs);
-  color: var(--mf-text-tertiary);
-}
-
-.column__empty-dot {
-  width: 6px;
-  height: 6px;
-  opacity: 0.55;
-  border-radius: 50%;
+  padding: 10px;
 }
 </style>
