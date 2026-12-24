@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import { MagicStick, Opportunity, Promotion, VideoPause } from '@element-plus/icons-vue'
+import { computed } from 'vue'
 
 import type { PromptOptionVO } from '@mindforge/shared'
 
-defineProps<{
-  modelValue: string
-  sending: boolean
-  enableAgent: boolean
-  enableThinking: boolean
-  promptOptions: PromptOptionVO[]
-  selectedPromptId: string
-  canSend: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    modelValue: string
+    sending: boolean
+    enableAgent: boolean
+    enableThinking: boolean
+    promptOptions: PromptOptionVO[]
+    selectedPromptId: string
+    canSend: boolean
+    /** 是否已有简历：false 时输入提示改为零简历引导，不再假设有看板/岗位数据 */
+    hasResume?: boolean
+  }>(),
+  { hasResume: true },
+)
+
+const placeholder = computed(() => {
+  if (!props.enableAgent) return '问点什么…（Enter 发送，Shift+Enter 换行）'
+  return props.hasResume
+    ? '试试问：帮我看一下最近投了哪些岗位，针对字节跳动出一道高频面试题…（Enter 发送）'
+    : '比如：我想投 Java 后端，还没写过简历，帮我从零起一版…（Enter 发送）'
+})
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: string): void
@@ -37,11 +50,7 @@ function onKeydown(e: Event | KeyboardEvent): void {
       type="textarea"
       :rows="3"
       :disabled="sending"
-      :placeholder="
-        enableAgent
-          ? '试试问：帮我看一下最近投了哪些岗位，针对字节跳动出一道高频面试题…（Enter 发送）'
-          : '问点什么…（Enter 发送，Shift+Enter 换行）'
-      "
+      :placeholder="placeholder"
       @update:model-value="emit('update:modelValue', $event)"
       @keydown="onKeydown"
     />
@@ -100,12 +109,19 @@ function onKeydown(e: Event | KeyboardEvent): void {
           </el-select>
         </div>
         <span v-else-if="enableAgent" class="composer__hint">
-          基于看板、简历、错题本回答{{ enableThinking ? ' · 深度思考' : '' }}
+          {{ hasResume ? '基于看板、简历、错题本回答' : '零简历模式 · 先聊出第一版简历'
+          }}{{ enableThinking ? ' · 深度思考' : '' }}
         </span>
         <span v-else-if="enableThinking" class="composer__hint">
           深度思考已开启，回答会更慢但更深入
         </span>
-        <span v-else class="composer__hint">优先参考你的资料</span>
+        <span
+          v-else
+          class="composer__hint"
+          title="通用顾问只按知识库与通用知识回答，不读取你的简历和职位"
+        >
+          通用顾问 · 不读取简历与职位
+        </span>
       </div>
 
       <div class="composer__right">

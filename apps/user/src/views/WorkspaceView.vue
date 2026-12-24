@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 import WorkspaceHeader from './workspace/WorkspaceHeader.vue'
@@ -7,6 +8,7 @@ import WorkspaceMetrics from './workspace/WorkspaceMetrics.vue'
 import WorkspacePipeline from './workspace/WorkspacePipeline.vue'
 import WorkspaceQuickLinks from './workspace/WorkspaceQuickLinks.vue'
 import WorkspaceSchedulePanel from './workspace/WorkspaceSchedulePanel.vue'
+import WorkspaceStartCard from './workspace/WorkspaceStartCard.vue'
 import WorkspaceTodayActions from './workspace/WorkspaceTodayActions.vue'
 import WorkspaceTrendPanel from './workspace/WorkspaceTrendPanel.vue'
 import { useWorkspaceDashboard } from './workspace/useWorkspaceDashboard'
@@ -45,6 +47,20 @@ function go(path: string): void {
 function askAgent(): void {
   void router.push({ path: '/chat', query: { agent: '1' } })
 }
+
+function startByUpload(): void {
+  void router.push('/resumes')
+}
+
+/** 完全冷启动（注册后的第一屏）：还没有任何简历、职位、面试、Offer 数据 */
+const isColdStart = computed(
+  () =>
+    !loading.value &&
+    stats.resumeCount === 0 &&
+    stats.totalTracked === 0 &&
+    stats.totalAnswered === 0 &&
+    stats.offerCount === 0,
+)
 </script>
 
 <template>
@@ -65,6 +81,8 @@ function askAgent(): void {
         @interviews="go('/interviews')"
         @ask-agent="askAgent"
       />
+
+      <WorkspaceStartCard v-if="isColdStart" @chat="askAgent" @upload="startByUpload" />
 
       <WorkspaceMetrics :stats="stats" :conversion-rate="conversionRate" @go="go" />
 

@@ -6,7 +6,7 @@ import {
   Loading,
   MagicStick,
 } from '@element-plus/icons-vue'
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 import type { ChatToolTraceItem, MessageVO, SourceVO } from '@mindforge/shared'
 
@@ -14,22 +14,48 @@ import AgentToolTraceCard from '@/features/chat/components/AgentToolTraceCard.vu
 import { renderMarkdown } from '@/utils/markdown'
 import type { ChatMessageItem } from '../types/chat.types'
 
+/** 已有简历 / 职位数据时的快捷问题：依赖看板、错题本、简历 */
 const AGENT_STARTER_PROMPTS = [
   '帮我看一下我最近投了哪些岗位，并针对其中一个岗位出一道高频面试题',
   '复盘一下我最近的面试错题薄弱项，给我制定一份本周复习冲刺计划',
   '对比我的简历和最近投递的岗位，指出最需要突击补齐的技术短板',
 ]
 
-defineProps<{
-  messages: ChatMessageItem[]
-  loading: boolean
-  sending: boolean
-  enableAgent: boolean
-  streamingText: string
-  streamingSources: SourceVO[]
-  streamingToolTrace: ChatToolTraceItem[]
-  hasKnowledgeBase?: boolean
-}>()
+/** 零简历新用户的快捷问题：不假设任何已有数据，直接引导写出第一版简历 */
+const NEW_USER_STARTER_PROMPTS = [
+  '我是应届生，想投 Java 后端，帮我从零列一份简历框架',
+  '我有一段实习或项目经历，帮我写成「动作 + 结果」的 STAR 要点',
+  '我贴一段 JD 给你，看看我还缺什么经历',
+]
+
+const props = withDefaults(
+  defineProps<{
+    messages: ChatMessageItem[]
+    loading: boolean
+    sending: boolean
+    enableAgent: boolean
+    streamingText: string
+    streamingSources: SourceVO[]
+    streamingToolTrace: ChatToolTraceItem[]
+    hasKnowledgeBase?: boolean
+    /** 是否已有简历：false 时用零简历文案与快捷问题，不假设用户有投递/错题数据 */
+    hasResume?: boolean
+  }>(),
+  { hasResume: true },
+)
+
+const starterPrompts = computed(() =>
+  props.hasResume ? AGENT_STARTER_PROMPTS : NEW_USER_STARTER_PROMPTS,
+)
+
+const emptyDescription = computed(() => {
+  if (props.enableAgent) {
+    return props.hasResume
+      ? '求职助手已就绪 —— 会自动联动投递看板、简历、错题本和知识库来回答你的问题'
+      : '先不用上传简历 —— 告诉我目标岗位和你的经历，我帮你整理出第一版简历草稿'
+  }
+  return '问点什么吧 —— 优先基于知识库资料回答，未收录时由通用专业顾问为您解答'
+})
 
 const emit = defineEmits<{
   (e: 'open-source', s: SourceVO): void
@@ -159,17 +185,10 @@ function canFeedback(m: MessageVO): boolean {
 
     <!-- 会话内无消息时空态展示 -->
     <div v-if="!loading && !messages.length && !sending" class="chat-empty">
-      <el-empty
-        :image-size="72"
-        :description="
-          enableAgent
-            ? '求职助手已就绪 —— 会自动联动投递看板、简历、错题本和知识库来回答你的问题'
-            : '问点什么吧 —— 优先基于知识库资料回答，未收录时由通用专业顾问为您解答'
-        "
-      />
+      <el-empty :image-size="72" :description="emptyDescription" />
       <div class="starter-list">
         <button
-          v-for="prompt in AGENT_STARTER_PROMPTS"
+          v-for="prompt in starterPrompts"
           :key="prompt"
           type="button"
           class="starter-chip"
@@ -234,36 +253,129 @@ function canFeedback(m: MessageVO): boolean {
   white-space: pre-wrap;
 }
 
-.md :deep(.md__p) {
+/* Markdown 正文（marked 输出真实标签：p / h1-h4 / ul / ol / table / blockquote / pre / hr） */
+.md :deep(p) {
   margin: 0 0 var(--mf-space-2);
 }
 
-.md :deep(.md__p:last-child) {
+.md :deep(p:last-child) {
   margin-bottom: 0;
 }
 
-.md :deep(.md__h) {
+.md :deep(h1),
+.md :deep(h2),
+.md :deep(h3),
+.md :deep(h4),
+.md :deep(h5),
+.md :deep(h6) {
   margin: var(--mf-space-3) 0 var(--mf-space-2);
   font-size: var(--mf-font-md);
-  font-weight: var(--mf-weight-medium);
+  font-weight: var(--mf-weight-semibold);
+  line-height: 1.5;
+  color: var(--mf-text-primary);
 }
 
-.md :deep(.md__ul),
-.md :deep(.md__ol) {
+.md :deep(h1:first-child),
+.md :deep(h2:first-child),
+.md :deep(h3:first-child),
+.md :deep(h4:first-child) {
+  margin-top: 0;
+}
+
+.md :deep(ul),
+.md :deep(ol) {
   margin: 0 0 var(--mf-space-2);
   padding-left: 1.4em;
 }
 
 .md :deep(li) {
-  margin-bottom: 2px;
+  margin-bottom: 3px;
 }
 
-.md :deep(.md__code) {
-  padding: 1px 4px;
+.md :deep(li > p) {
+  margin: 0;
+}
+
+.md :deep(strong) {
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.md :deep(a) {
+  color: var(--mf-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.md :deep(code) {
+  padding: 1px 5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.92em;
+  font-size: 0.9em;
   background-color: var(--mf-glass-tint-strong);
-  border-radius: 4px;
+  border-radius: 5px;
+}
+
+.md :deep(pre) {
+  margin: 0 0 var(--mf-space-3);
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.7;
+  background-color: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-md);
+}
+
+.md :deep(pre code) {
+  padding: 0;
+  font-size: inherit;
+  background: none;
+  border-radius: 0;
+}
+
+.md :deep(blockquote) {
+  margin: 0 0 var(--mf-space-3);
+  padding: 8px 12px;
+  color: var(--mf-text-secondary);
+  background-color: var(--mf-glass-tint);
+  border-left: 2px solid var(--mf-primary);
+  border-radius: 0 var(--mf-radius-sm) var(--mf-radius-sm) 0;
+}
+
+.md :deep(blockquote p:last-child) {
+  margin-bottom: 0;
+}
+
+.md :deep(hr) {
+  margin: var(--mf-space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+/* 表格：横向可滚动，避免窄屏把气泡撑破 */
+.md :deep(table) {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 var(--mf-space-3);
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+
+.md :deep(th),
+.md :deep(td) {
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--mf-border-soft);
+}
+
+.md :deep(th) {
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+  white-space: nowrap;
+  background-color: var(--mf-glass-tint-strong);
 }
 
 .msg__thinking {

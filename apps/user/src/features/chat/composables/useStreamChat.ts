@@ -15,6 +15,15 @@ import type { ChatMessageItem } from '../types/chat.types'
 const AGENT_STORAGE_KEY = 'mf_chat_enable_agent'
 const THINKING_STORAGE_KEY = 'mf_chat_enable_thinking'
 
+/**
+ * 用户是否已经手动选过「求职助手 / 通用顾问」。
+ * 用于首次进入对话页时决定默认模式：没选过 + 零简历的新用户默认进求职助手，
+ * 否则会落进只查文档的通用顾问，被回答「你还没有上传简历」。
+ */
+export function hasStoredAgentPreference(): boolean {
+  return localStorage.getItem(AGENT_STORAGE_KEY) !== null
+}
+
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
 }
@@ -77,8 +86,9 @@ export function useStreamChat() {
     }
   }
 
-  function canSend(activeId: string): boolean {
-    return !!activeId && input.value.trim().length > 0 && !sending.value
+  /** 只要输入框有内容且不在生成中就能发 —— 没有会话时由页面先静默建会话 */
+  function canSend(): boolean {
+    return input.value.trim().length > 0 && !sending.value
   }
 
   async function onSend(
@@ -87,7 +97,7 @@ export function useStreamChat() {
     onNeedScroll?: () => void,
     onRefreshSession?: () => Promise<void>,
   ): Promise<void> {
-    if (!canSend(activeId)) return
+    if (!canSend() || !activeId) return
 
     const text = input.value.trim()
     const useAgent = enableAgent.value

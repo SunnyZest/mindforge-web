@@ -50,10 +50,8 @@ const emit = defineEmits<{
       <el-empty
         v-if="!loading && !conversations.length"
         :image-size="60"
-        description="还没有对话"
-      >
-        <el-button size="small" type="primary" @click="emit('new')">新建对话</el-button>
-      </el-empty>
+        description="还没有历史对话"
+      />
     </div>
   </aside>
 </template>

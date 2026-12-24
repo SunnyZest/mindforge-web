@@ -4,6 +4,7 @@ import {
   Briefcase,
   Calendar,
   Document,
+  MagicStick,
   Microphone,
   Notebook,
   Trophy,
@@ -54,6 +55,13 @@ const isColdStart = computed(
 )
 
 const coldStartActions: ActionItem[] = [
+  {
+    key: 'chat',
+    icon: MagicStick,
+    title: '先和助手聊出第一版简历',
+    path: '/chat?agent=1',
+    permission: 'app:rag:search',
+  },
   {
     key: 'resume',
     icon: Document,

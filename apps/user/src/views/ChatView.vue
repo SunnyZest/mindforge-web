@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ChatDotRound, Plus } from '@element-plus/icons-vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { resumeApi } from '@/api/resume'
 import {
   ChatComposer,
   ChatMessageList,
   ChatNewDialog,
   ChatSidebar,
   ChatSourceDialog,
+  hasStoredAgentPreference,
   useChatSession,
   useStreamChat,
 } from '@/features/chat'
@@ -20,6 +21,11 @@ const session = useChatSession()
 const stream = useStreamChat()
 
 const msgListRef = ref<InstanceType<typeof ChatMessageList>>()
+/** 首次发送时静默建会话的占位状态：期间禁止重复提交，并让消息区显示「正在理解…」 */
+const creating = ref(false)
+/** 简历份数：null = 还没查到 / 查询失败（按「有简历」的通用文案处理，避免误报新用户） */
+const resumeCount = ref<number | null>(null)
+const hasResume = computed(() => resumeCount.value === null || resumeCount.value > 0)
 
 function scrollToBottom(): void {
   msgListRef.value?.scrollToBottom()
@@ -31,13 +37,47 @@ async function selectConversation(id: string): Promise<void> {
   await stream.loadConversationDetail(id, scrollToBottom)
 }
 
+async function loadResumeCount(): Promise<void> {
+  try {
+    const data = await resumeApi.page({ page: 1, pageSize: 1 })
+    resumeCount.value = data.total
+  } catch {
+    resumeCount.value = null
+  }
+}
+
+/**
+ * 零简历新用户首次进入：没手动选过模式时默认进「求职助手」。
+ * 通用顾问只查知识库文档、不读简历和职位，新用户默认落进去只会被回「你还没有上传简历」。
+ */
+function applyNewUserDefaultMode(): void {
+  if (resumeCount.value !== 0) return
+  if (hasStoredAgentPreference()) return
+  stream.enableAgent.value = true
+}
+
 async function handleSend(): Promise<void> {
-  await stream.onSend(
-    session.activeId.value,
-    session.activeConv.value?.knowledgeBaseId,
-    scrollToBottom,
-    session.loadConversations,
-  )
+  if (stream.sending.value || creating.value) return
+  const text = stream.input.value.trim()
+  if (!text) return
+
+  creating.value = true
+  try {
+    // 没有会话也能直接发：先静默建一个（标题取首句），再走原来的流式发送
+    let id = session.activeId.value
+    if (!id) {
+      id = await session.quickCreate(text)
+      if (!id) return
+    }
+    await stream.onSend(
+      id,
+      session.activeConv.value?.knowledgeBaseId,
+      scrollToBottom,
+      session.loadConversations,
+    )
+  } finally {
+    creating.value = false
+  }
 }
 
 function handleStarterPrompt(prompt: string): void {
@@ -80,12 +120,15 @@ watch(
 onMounted(async () => {
   syncAgentQuery()
   void stream.loadPromptOptions()
-  await session.loadConversations()
+  await Promise.all([session.loadConversations(), loadResumeCount()])
+  applyNewUserDefaultMode()
 
   const first = session.conversations.value[0]
   if (first) {
     await selectConversation(first.conversationId)
-  } else if (route.query.kb || route.query.agent === '1') {
+  } else if (route.query.kb) {
+    // 只有从知识库带参进入时才弹「新建对话」让用户确认知识库；
+    // 普通进入（含 /chat?agent=1）直接进入可输入的欢迎态，首次发送自动建会话。
     const kb = typeof route.query.kb === 'string' ? route.query.kb : ''
     void session.openNew(kb, stream.enableAgent.value)
   }
@@ -95,7 +138,8 @@ onUnmounted(() => {
   stream.abort()
 })
 
-const canSend = computed(() => stream.canSend(session.activeId.value))
+const busy = computed(() => stream.sending.value || creating.value)
+const canSend = computed(() => stream.canSend())
 </script>
 
 <template>
@@ -110,49 +154,36 @@ const canSend = computed(() => stream.canSend(session.activeId.value))
       @remove="(c) => session.onRemoveConversation(c, () => (stream.messages.value = []))"
     />
 
-    <!-- 右侧消息主区域 -->
+    <!-- 右侧消息主区域：没有会话也直接渲染欢迎态 + 输入框，首次发送自动建会话 -->
     <section class="main">
-      <template v-if="session.activeId.value">
-        <ChatMessageList
-          ref="msgListRef"
-          :messages="stream.messages.value"
-          :loading="stream.loadingDetail.value"
-          :sending="stream.sending.value"
-          :enable-agent="stream.enableAgent.value"
-          :streaming-text="stream.streamingText.value"
-          :streaming-sources="stream.streamingSources.value"
-          :streaming-tool-trace="stream.streamingToolTrace.value"
-          :has-knowledge-base="!!session.activeConv.value?.knowledgeBaseId"
-          @open-source="stream.openSource"
-          @feedback="stream.onFeedback"
-          @use-starter="handleStarterPrompt"
-        />
+      <ChatMessageList
+        ref="msgListRef"
+        :messages="stream.messages.value"
+        :loading="stream.loadingDetail.value"
+        :sending="busy"
+        :enable-agent="stream.enableAgent.value"
+        :streaming-text="stream.streamingText.value"
+        :streaming-sources="stream.streamingSources.value"
+        :streaming-tool-trace="stream.streamingToolTrace.value"
+        :has-knowledge-base="!!session.activeConv.value?.knowledgeBaseId"
+        :has-resume="hasResume"
+        @open-source="stream.openSource"
+        @feedback="stream.onFeedback"
+        @use-starter="handleStarterPrompt"
+      />
 
-        <ChatComposer
-          v-model="stream.input.value"
-          v-model:enable-agent="stream.enableAgent.value"
-          v-model:enable-thinking="stream.enableThinking.value"
-          v-model:selected-prompt-id="stream.selectedPromptId.value"
-          :sending="stream.sending.value"
-          :prompt-options="stream.promptOptions.value"
-          :can-send="canSend"
-          @send="handleSend"
-          @stop="stream.onStop"
-        />
-      </template>
-
-      <!-- 没选会话空态 -->
-      <div v-else class="blank">
-        <el-icon class="blank__icon"><ChatDotRound /></el-icon>
-        <p class="blank__text">左边选一个对话，或者新建一个</p>
-        <el-button
-          type="primary"
-          :icon="Plus"
-          @click="session.openNew('', stream.enableAgent.value)"
-        >
-          新建对话
-        </el-button>
-      </div>
+      <ChatComposer
+        v-model="stream.input.value"
+        v-model:enable-agent="stream.enableAgent.value"
+        v-model:enable-thinking="stream.enableThinking.value"
+        v-model:selected-prompt-id="stream.selectedPromptId.value"
+        :sending="busy"
+        :prompt-options="stream.promptOptions.value"
+        :can-send="canSend"
+        :has-resume="hasResume"
+        @send="handleSend"
+        @stop="stream.onStop"
+      />
     </section>
 
     <!-- 原文切片抽屉弹窗 -->
@@ -162,7 +193,7 @@ const canSend = computed(() => stream.canSend(session.activeId.value))
       :chunk="stream.chunk.value"
     />
 
-    <!-- 新建对话弹窗 -->
+    <!-- 新建对话弹窗（选了知识库才需要，普通开聊不再强制弹它） -->
     <ChatNewDialog
       v-model="session.newVisible.value"
       :saving="session.newSaving.value"
@@ -197,31 +228,5 @@ const canSend = computed(() => stream.canSend(session.activeId.value))
   flex-direction: column;
   gap: var(--mf-space-4);
   min-height: 0;
-}
-
-.blank {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--mf-space-3);
-  align-items: center;
-  justify-content: center;
-  background-color: var(--mf-glass-card);
-  border: 1px solid var(--mf-glass-border-soft);
-  border-radius: var(--mf-radius-xl);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-}
-
-.blank__icon {
-  font-size: 40px;
-  color: var(--mf-text-tertiary);
-}
-
-.blank__text {
-  margin: 0;
-  font-size: var(--mf-font-sm);
-  color: var(--mf-text-tertiary);
 }
 </style>

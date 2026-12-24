@@ -97,6 +97,24 @@ export function useChatSession() {
     }
   }
 
+  /**
+   * 零门槛开聊：首次发送时静默建会话，不再让新用户先过「新建对话」弹窗。
+   * 标题取首句前 24 个字符；失败返回空串（错误已提示），调用方据此中止发送。
+   */
+  async function quickCreate(firstMessage: string): Promise<string> {
+    const clean = firstMessage.replace(/\s+/g, ' ').trim()
+    const title = clean ? (clean.length > 24 ? `${clean.slice(0, 24)}…` : clean) : '新对话'
+    try {
+      const c = await conversationApi.create({ title })
+      await loadConversations()
+      activeId.value = c.conversationId
+      return c.conversationId
+    } catch (e) {
+      fail(e, '创建对话失败，请重试')
+      return ''
+    }
+  }
+
   return {
     convLoading,
     conversations,
@@ -110,5 +128,6 @@ export function useChatSession() {
     onRemoveConversation,
     openNew,
     onCreateConversation,
+    quickCreate,
   }
 }

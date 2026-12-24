@@ -266,6 +266,113 @@ const nextActions: Array<{ title: string; path: string; icon: Component }> = [
 
 .report__text {
   margin-top: var(--mf-space-2);
+  font-size: var(--mf-font-sm);
+  line-height: 1.85;
+}
+
+/* 报告正文由 marked 渲染为真实标签，补一套排版（标题 / 列表 / 表格 / 引用 / 代码） */
+.report__text :deep(p) {
+  margin: 0 0 var(--mf-space-2);
+}
+
+.report__text :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.report__text :deep(h1),
+.report__text :deep(h2),
+.report__text :deep(h3),
+.report__text :deep(h4) {
+  margin: var(--mf-space-4) 0 var(--mf-space-2);
+  font-size: var(--mf-font-md);
+  font-weight: var(--mf-weight-semibold);
+  line-height: 1.5;
+  color: var(--mf-text-primary);
+}
+
+.report__text :deep(h1:first-child),
+.report__text :deep(h2:first-child),
+.report__text :deep(h3:first-child) {
+  margin-top: 0;
+}
+
+.report__text :deep(ul),
+.report__text :deep(ol) {
+  margin: 0 0 var(--mf-space-2);
+  padding-left: 1.4em;
+}
+
+.report__text :deep(li) {
+  margin-bottom: 3px;
+}
+
+.report__text :deep(strong) {
+  font-weight: var(--mf-weight-semibold);
+  color: var(--mf-text-primary);
+}
+
+.report__text :deep(code) {
+  padding: 1px 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background-color: var(--mf-glass-tint-strong);
+  border-radius: 5px;
+}
+
+.report__text :deep(pre) {
+  margin: 0 0 var(--mf-space-3);
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.7;
+  background-color: var(--mf-bg-subtle);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-md);
+}
+
+.report__text :deep(pre code) {
+  padding: 0;
+  font-size: inherit;
+  background: none;
+}
+
+.report__text :deep(blockquote) {
+  margin: 0 0 var(--mf-space-3);
+  padding: 8px 12px;
+  color: var(--mf-text-secondary);
+  background-color: var(--mf-glass-tint);
+  border-left: 2px solid var(--mf-primary);
+  border-radius: 0 var(--mf-radius-sm) var(--mf-radius-sm) 0;
+}
+
+.report__text :deep(hr) {
+  margin: var(--mf-space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--mf-border-soft);
+}
+
+.report__text :deep(table) {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 var(--mf-space-3);
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+
+.report__text :deep(th),
+.report__text :deep(td) {
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--mf-border-soft);
+}
+
+.report__text :deep(th) {
+  font-weight: var(--mf-weight-medium);
+  color: var(--mf-text-primary);
+  background-color: var(--mf-glass-tint-strong);
 }
 
 .report__time {

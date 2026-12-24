@@ -116,12 +116,13 @@ async function onSubmit(): Promise<void> {
       password: form.password,
     })
 
-    // 注册完直接登录并进简历页 —— 新用户的第一件事就是上传简历，
-    // 少一次「跳登录页重新输账号密码」能明显降低第一次的流失。
+    // 注册完直接登录并进工作台 —— 第一屏是「从哪开始？」二选一：
+    // 先和助手聊出第一版简历，或直接上传已有简历。不再把新用户直接推去上传页，
+    // 也少一次「跳登录页重新输账号密码」的流失。
     try {
       await auth.login({ username: form.username, password: form.password })
       ElMessage.success('注册成功')
-      await router.replace({ name: 'resumes' })
+      await router.replace({ name: 'workspace' })
     } catch {
       ElMessage.success('注册成功，请登录')
       await router.replace({ name: 'login', query: { username: form.username } })

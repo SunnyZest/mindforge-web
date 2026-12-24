@@ -1,60 +1,84 @@
 /**
- * 极简 Markdown 渲染 —— 只覆盖模型实际会输出的那几种语法。
+ * Markdown 渲染（AI 对话回答、面试报告）。
  *
- * ★ 为什么需要它：AI 的回答是 **Markdown**（实测输出里有 `**加粗**`、`- 列表`、
- *   `1. 有序`）。按纯文本渲染的话，用户会直接看到这些符号，像坏了一样。
+ * 之前是手写的极简子集（只认标题 / 列表 / 加粗 / 行内代码），模型输出表格、
+ * 引用块、分隔线、代码块时会原样露出 `|`、`>`、`---`。现在改用 marked + DOMPurify：
+ *   - marked 负责完整 GFM 语法：标题 / 段落 / 列表 / 表格 / 引用 / 代码块 / 分隔线 / 链接；
+ *   - DOMPurify 负责消毒 —— 模型输出属于外部内容，直接丢进 `v-html` 会有 XSS，
+ *     只保留白名单里的标签和属性，并强制外链新窗口打开。
  *
- * ⚠️⚠️ **安全：必须先转义 HTML，再做替换，顺序不能反。**
- *    模型输出属于外部内容，直接丢进 `v-html` 会有 XSS。
- *    先转义 `< > &`，后面所有替换插入的都是我们自己的标签 —— 这样就安全了。
+ * ⚠️⚠️ 安全底线：任何情况下都不能把未经 DOMPurify 消毒的 HTML 交给 `v-html`。
  *
- * ⚠️ 这是**子集**，不是完整实现：只支持 标题 / 无序列表 / 有序列表 /
- *    **加粗** / `行内代码` / 段落。要表格、链接、图片、代码块的话，
- *    请引入 marked + DOMPurify，**别在这里一点点加** ——
- *    手写 Markdown 解析很容易写出漏洞，而且越加越像在重造轮子。
+ * 说明：回答风格已在提示词里要求「纯文本、不用 Markdown 符号」，这里负责兜底 ——
+ * 历史消息、管理端自定义提示词或模型偶发输出的 Markdown 仍能正确显示，而不是露出一堆符号。
  */
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
 
-/** 行内语法 —— 只在已转义的文本上做替换 */
-function inline(escaped: string): string {
-  return escaped
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`]+)`/g, '<code class="md__code">$1</code>')
-}
+marked.setOptions({ gfm: true, breaks: true })
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const ALLOWED_TAGS = [
+  'p',
+  'br',
+  'hr',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'strong',
+  'em',
+  'del',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'code',
+  'pre',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'a',
+  'span',
+  'input',
+]
+
+const ALLOWED_ATTR = [
+  'href',
+  'title',
+  'target',
+  'rel',
+  'class',
+  'align',
+  'colspan',
+  'rowspan',
+  'start',
+  'type',
+  'checked',
+  'disabled',
+]
+
+let hooksInstalled = false
+
+function ensureHooks(): void {
+  if (hooksInstalled) return
+  hooksInstalled = true
+  // 外链一律新窗口打开，且不带 referrer / opener
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.tagName === 'A') {
+      node.setAttribute('target', '_blank')
+      node.setAttribute('rel', 'noopener noreferrer')
+    }
+  })
 }
 
 export function renderMarkdown(text: string): string {
-  const safe = escapeHtml(text)
-
-  // 空行分段 —— 段内换行保留成 <br>
-  return safe
-    .split(/\n{2,}/)
-    .map((block) => {
-      const trimmed = block.trim()
-      if (!trimmed) return ''
-
-      // 标题（模型偶尔会用 # 分节）
-      const heading = trimmed.match(/^(#{1,6})\s+(.*)$/)
-      if (heading) return `<p class="md__h">${inline(heading[2])}</p>`
-
-      const lines = trimmed.split('\n')
-
-      // 无序列表
-      if (lines.every((l) => /^\s*[-*]\s+/.test(l))) {
-        const items = lines.map((l) => `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`).join('')
-        return `<ul class="md__ul">${items}</ul>`
-      }
-
-      // 有序列表
-      if (lines.every((l) => /^\s*\d+\.\s+/.test(l))) {
-        const items = lines.map((l) => `<li>${inline(l.replace(/^\s*\d+\.\s+/, ''))}</li>`).join('')
-        return `<ol class="md__ol">${items}</ol>`
-      }
-
-      // 普通段落：段内换行保留
-      return `<p class="md__p">${inline(trimmed).replace(/\n/g, '<br>')}</p>`
-    })
-    .join('')
+  if (!text) return ''
+  ensureHooks()
+  const html = marked.parse(text, { async: false, gfm: true, breaks: true }) as string
+  return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR })
 }

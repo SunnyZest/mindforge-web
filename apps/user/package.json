@@ -13,8 +13,10 @@
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.0",
     "@mindforge/shared": "workspace:*",
+    "dompurify": "^3.5.2",
     "echarts": "^6.1.0",
     "element-plus": "^2.7.0",
+    "marked": "^18.4.4",
     "pinia": "^2.1.0",
     "vue": "^3.4.0",
     "vue-router": "^4.3.0"
