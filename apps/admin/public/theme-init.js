@@ -3,6 +3,6 @@
 try {
   var t = localStorage.getItem('mf_admin_theme')
   if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t)
-} catch (e) {
+} catch {
   /* 隐私模式下 localStorage 可能直接抛错，忽略即可 */
 }

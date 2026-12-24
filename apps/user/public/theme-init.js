@@ -3,6 +3,6 @@
 try {
   var t = localStorage.getItem('mf_user_theme')
   document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark')
-} catch (e) {
+} catch {
   document.documentElement.setAttribute('data-theme', 'dark')
 }
