@@ -32,3 +32,33 @@ if (typeof Blob !== 'undefined' && typeof Blob.prototype.text !== 'function') {
     },
   })
 }
+
+/**
+ * jsdom 缺的两个浏览器 API（Element Plus 组件与消息列表滚动会用到）：
+ *   - ResizeObserver：el-select / el-dialog 等响应尺寸变化；
+ *   - HTMLElement.prototype.scrollTo：ChatMessageList.scrollToBottom 调用。
+ * 只在缺失时补，不覆盖已有实现。
+ */
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  Object.defineProperty(globalThis, 'ResizeObserver', {
+    configurable: true,
+    writable: true,
+    value: ResizeObserverStub,
+  })
+}
+
+if (
+  typeof HTMLElement !== 'undefined' &&
+  typeof HTMLElement.prototype.scrollTo !== 'function'
+) {
+  Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+    configurable: true,
+    writable: true,
+    value: () => {},
+  })
+}
