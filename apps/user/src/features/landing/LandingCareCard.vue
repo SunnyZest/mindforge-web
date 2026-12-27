@@ -4,15 +4,18 @@ import { computed } from 'vue'
 import type { WeatherCareVO } from '@mindforge/shared'
 
 import CareMetricList from './CareMetricList.vue'
+import CareWarmLine from './CareWarmLine.vue'
 import CareWeatherGlyph from './CareWeatherGlyph.vue'
+import { useCareLine } from './careLine'
 
 /**
  * 首页「天气关怀」卡片：
- *   - 有真实天气数据时：明日地点 / 温度 / 天气 + 指标条 + 关怀语；
- *   - 没有数据（接口未就绪 / 上游失败 / 内网访问）时：只保留「今天辛苦了」这行话，
+ *   - 有真实天气数据时：明日地点 / 温度 / 天气 + 动态指标 + 情境关怀语；
+ *   - 没有数据（接口未就绪 / 上游失败 / 内网访问）时：只保留当前时段的关怀语，
  *     不猜城市、不编数字 —— 关心是真的，数据宁缺毋滥。
  *
- * 文案里的「今天辛苦了 / 路虽长远，行则将至」是固定关怀语，不随天气变化。
+ * 关怀语不是写死的一句：后端按「时段 + 星期 + 明天天气」给候选池，这里每次进入随机挑一句、
+ * 避开最近说过的几句；用户也可以点标题旁的按钮手动换一句。指标同样由后端按天气情境动态挑。
  */
 const props = defineProps<{
   weather: WeatherCareVO | null
@@ -21,6 +24,8 @@ const props = defineProps<{
 const showWeather = computed(
   () => props.weather?.available === true && props.weather.city !== null,
 )
+
+const { line: careLine, hasChoices, next } = useCareLine(() => props.weather?.careLines)
 
 const tempText = computed(() => {
   const w = props.weather
@@ -63,19 +68,13 @@ const placeText = computed(() => {
         </div>
       </div>
 
-      <div class="care__warm">
-        <p class="care__warm-title">今天辛苦了</p>
-        <p class="care__warm-sub">路虽长远，行则将至。</p>
-      </div>
+      <CareWarmLine :line="careLine" :can-swap="hasChoices" @swap="next" />
 
       <CareMetricList :weather="weather" />
     </template>
 
-    <!-- 降级态：只保留关怀语，不展示任何天气数据 -->
-    <div v-else class="care__warm">
-      <p class="care__warm-title">今天辛苦了</p>
-      <p class="care__warm-sub">路虽长远，行则将至。</p>
-    </div>
+    <!-- 降级态：只保留当前时段的关怀语，不展示任何天气数据 -->
+    <CareWarmLine v-else :line="careLine" :can-swap="hasChoices" @swap="next" />
   </aside>
 </template>
 

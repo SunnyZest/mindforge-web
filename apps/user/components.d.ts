@@ -14,6 +14,7 @@ declare module 'vue' {
     AnimatedNumber: typeof import('./src/components/AnimatedNumber.vue')['default']
     CareMetricIcon: typeof import('./src/features/landing/CareMetricIcon.vue')['default']
     CareMetricList: typeof import('./src/features/landing/CareMetricList.vue')['default']
+    CareWarmLine: typeof import('./src/features/landing/CareWarmLine.vue')['default']
     CareWeatherGlyph: typeof import('./src/features/landing/CareWeatherGlyph.vue')['default']
     ChatComposer: typeof import('./src/features/chat/components/ChatComposer.vue')['default']
     ChatMessageList: typeof import('./src/features/chat/components/ChatMessageList.vue')['default']

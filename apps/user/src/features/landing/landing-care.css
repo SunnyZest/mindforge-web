@@ -41,7 +41,7 @@
   opacity: 0.85;
 }
 
-/* ---------- 完整态：左天气 + 左下关怀语，右四项指标（指标列表自带定位） ---------- */
+/* ---------- 完整态：左天气 + 左下关怀语，右动态指标（指标列表自带定位） ---------- */
 .care--full {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -124,22 +124,6 @@
   filter: drop-shadow(0 6px 12px rgb(0 0 0 / 16%));
 }
 
-.care__warm-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--mf-text-primary);
-}
-
-.care__warm-sub {
-  margin: 3px 0 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--mf-text-tertiary);
-  letter-spacing: 0.02em;
-}
-
 /* ---------- 降级态：只有一句话的窄卡片 ---------- */
 .care--quote {
   display: flex;
@@ -148,8 +132,8 @@
   padding: 13px 18px;
 }
 
-.care--quote .care__warm-sub {
-  margin-top: 2px;
+.care--quote .care__warm {
+  flex: 1;
 }
 
 /* ---------- 窄屏：天气 + 关怀语在上，指标 2 列排布 ---------- */

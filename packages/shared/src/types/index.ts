@@ -75,4 +75,4 @@ export type { SessionVO } from './session'
 export type { UserAiTaskVO, UserAiTaskCreateDTO, UserAiTaskUpdateDTO } from './ai-task'
 
 // ---------- 首页天气关怀 ----------
-export type { WeatherCareVO } from './weather'
+export type { WeatherCareVO, CareLineVO, CareMetricVO } from './weather'

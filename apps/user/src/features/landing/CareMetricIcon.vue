@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
- * 天气关怀指标条左侧的小图标（空气质量 / 体感 / 紫外线 / 风力）。
+ * 天气关怀指标条左侧的小图标。
+ * 支持后端动态指标的全部 key：air / feels / uv / wind / precip / range；
+ * 未知 key 走 range 的双箭头兜底，绝不出现空白。
  * 纯 SVG，颜色由外层 kind 对应的语义色决定。
  */
 defineProps<{
-  kind: 'air' | 'feels' | 'uv' | 'wind'
+  kind: string
 }>()
 </script>
 
@@ -49,12 +51,38 @@ defineProps<{
     </svg>
 
     <!-- 风力：三道风线 -->
-    <svg v-else viewBox="0 0 18 18" fill="none" aria-hidden="true">
+    <svg v-else-if="kind === 'wind'" viewBox="0 0 18 18" fill="none" aria-hidden="true">
       <path
         d="M1.8 6h8.5a2.3 2.3 0 1 0-2.3-2.4M1.8 9.3h12.4a2.3 2.3 0 1 1-2.3 2.3M1.8 12.6h5.6"
         stroke="currentColor"
         stroke-width="1.6"
         stroke-linecap="round"
+      />
+    </svg>
+
+    <!-- 降水：雨伞 -->
+    <svg v-else-if="kind === 'precip'" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path
+        d="M9 2.4c-3.7 0-6.7 3-6.8 6.6h13.6C15.7 5.4 12.7 2.4 9 2.4z"
+        fill="currentColor"
+        opacity=".9"
+      />
+      <path
+        d="M9 9v5.1a2 2 0 0 1-4 0M9 1.3v1.3"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+      />
+    </svg>
+
+    <!-- 昼夜温差（以及未知 key 兜底）：上下双向箭头 -->
+    <svg v-else viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path
+        d="M6 14.4V3.8M3.2 6.6L6 3.8l2.8 2.8M12 3.6v10.6M9.2 11.4l2.8 2.8 2.8-2.8"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       />
     </svg>
   </span>
@@ -93,6 +121,16 @@ defineProps<{
 .metric-icon--wind {
   color: var(--mf-info-text);
   background: var(--mf-info-subtle);
+}
+
+.metric-icon--precip {
+  color: var(--mf-warning-text);
+  background: var(--mf-warning-subtle);
+}
+
+.metric-icon--range {
+  color: var(--mf-accent-text, var(--mf-accent));
+  background: var(--mf-accent-subtle);
 }
 
 @media (max-width: 560px) {

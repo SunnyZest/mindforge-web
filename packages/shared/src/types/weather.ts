@@ -35,4 +35,31 @@ export interface WeatherCareVO {
   windDirection: string | null
   /** 风力等级（蒲福风级 0~12） */
   windLevel: number | null
+  /**
+   * 关怀语候选池（后端按当前时段、星期与天气情境挑选）。
+   * 旧版后端没有该字段，前端会退回内置兜底句库。
+   */
+  careLines?: CareLineVO[] | null
+  /**
+   * 动态指标（后端按天气情境挑 2~4 项，前端只渲染）。
+   * 旧版后端没有该字段，前端会退回原来的固定四项口径。
+   */
+  metrics?: CareMetricVO[] | null
+}
+
+/** 一条关怀语（候选池元素），id 用于前端避免连续重复 */
+export interface CareLineVO {
+  id: string
+  title: string
+  sub: string
+}
+
+/** 卡片右侧的一个动态指标 */
+export interface CareMetricVO {
+  /** 图标样式键：air / feels / uv / wind / precip / range */
+  key: string
+  label: string
+  value: string
+  /** 强调级别：normal / warn */
+  tone?: string | null
 }

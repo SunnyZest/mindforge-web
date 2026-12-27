@@ -4,46 +4,31 @@ import { computed } from 'vue'
 import type { WeatherCareVO } from '@mindforge/shared'
 
 import CareMetricIcon from './CareMetricIcon.vue'
+import { resolveCareMetrics } from './careMetrics'
 
 /**
- * 天气关怀卡片右侧指标条：空气质量 / 体感 / 紫外线 / 风力。
+ * 天气关怀卡片右侧指标条：展示后端按情境挑好的 2~4 项（雨雪天优先带伞提醒、
+ * 污染天优先空气质量等），并支持旧版后端退回固定四项。
  * 只列有数据的项，避免出现「null」或空白值；一项都没有时整块不渲染。
  */
 const props = defineProps<{
   weather: WeatherCareVO
 }>()
 
-interface CareMetric {
-  key: 'air' | 'feels' | 'uv' | 'wind'
-  label: string
-  value: string
-}
-
-const metrics = computed<CareMetric[]>(() => {
-  const w = props.weather
-  const items: CareMetric[] = []
-  if (w.aqiLevel) {
-    items.push({ key: 'air', label: '空气质量', value: w.aqiLevel })
-  }
-  if (w.apparentMin !== null && w.apparentMax !== null) {
-    items.push({ key: 'feels', label: '体感', value: `${w.apparentMin}~${w.apparentMax}°C` })
-  }
-  if (w.uvLevel) {
-    items.push({ key: 'uv', label: '紫外线', value: w.uvLevel })
-  }
-  if (w.windDirection && w.windLevel !== null) {
-    items.push({ key: 'wind', label: w.windDirection, value: `${w.windLevel} 级` })
-  }
-  return items
-})
+const metrics = computed(() => resolveCareMetrics(props.weather))
 </script>
 
 <template>
   <ul v-if="metrics.length" class="care__metrics">
-    <li v-for="m in metrics" :key="m.key" class="care__metric">
-      <CareMetricIcon :kind="m.key" />
-      <span class="care__metric-label">{{ m.label }}</span>
-      <span class="care__metric-value">{{ m.value }}</span>
+    <li
+      v-for="item in metrics"
+      :key="item.key"
+      class="care__metric"
+      :class="{ 'care__metric--warn': item.tone === 'warn' }"
+    >
+      <CareMetricIcon :kind="item.key" />
+      <span class="care__metric-label">{{ item.label }}</span>
+      <span class="care__metric-value">{{ item.value }}</span>
     </li>
   </ul>
 </template>
@@ -71,6 +56,14 @@ const metrics = computed<CareMetric[]>(() => {
   background: color-mix(in srgb, var(--mf-bg-surface) 58%, transparent);
   border: 1px solid color-mix(in srgb, var(--mf-text-primary) 8%, transparent);
   border-radius: 999px;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.care__metric--warn {
+  background: color-mix(in srgb, var(--mf-warning-subtle) 58%, transparent);
+  border-color: color-mix(in srgb, var(--mf-warning) 24%, transparent);
 }
 
 .care__metric-label {
@@ -89,6 +82,10 @@ const metrics = computed<CareMetric[]>(() => {
   color: var(--mf-text-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.care__metric--warn .care__metric-value {
+  color: var(--mf-warning-text);
 }
 
 @media (max-width: 560px) {
