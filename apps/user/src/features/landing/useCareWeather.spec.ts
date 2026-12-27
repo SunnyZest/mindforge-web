@@ -78,6 +78,8 @@ describe('useCareWeather（首页天气关怀数据）', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     const { api } = mountCare()
+    // 缓存命中时 setup 阶段就可用，首屏不会先闪兜底句
+    expect(api.weather.value).toEqual(weather)
     await flushPromises()
 
     expect(fetchMock).not.toHaveBeenCalled()

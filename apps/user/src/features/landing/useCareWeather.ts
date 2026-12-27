@@ -60,18 +60,16 @@ export async function fetchCareWeather(): Promise<WeatherCareVO | null> {
 }
 
 /**
- * 首页天气关怀：优先用会话缓存（30 分钟），没有则请求一次。
- * 不阻塞首屏：数据到达前 weather 为 null，卡片显示关怀语；到达后自动补上天气。
+ * 首页天气关怀：同步读会话缓存（30 分钟），没有缓存再请求一次。
+ * 不阻塞首屏：首访数据到达前 weather 为 null，卡片先显示兜底关怀语；到达后自动补上天气。
+ * 缓存命中时在 setup 阶段就拿到值，老访客首屏不会先闪一下兜底句再切换。
  */
 export function useCareWeather() {
-  const weather = ref<WeatherCareVO | null>(null)
+  const cached = readCache()
+  const weather = ref<WeatherCareVO | null>(cached)
 
   onMounted(async () => {
-    const cached = readCache()
-    if (cached) {
-      weather.value = cached
-      return
-    }
+    if (cached) return
     const data = await fetchCareWeather()
     if (data) {
       weather.value = data

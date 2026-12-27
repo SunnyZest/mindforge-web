@@ -16,7 +16,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="care__warm">
+  <div class="care__warm" aria-live="polite">
     <div class="care__warm-head">
       <Transition name="care-swap" mode="out-in">
         <p :key="line.id" class="care__warm-title">{{ line.title }}</p>
