@@ -1,1 +1,5 @@
 export * from './api/salary.api'
+export { useSalaryEstimate } from './composables/useSalaryEstimate'
+export { default as SalaryHistoryTable } from './components/SalaryHistoryTable.vue'
+export { default as SalaryResultPanel } from './components/SalaryResultPanel.vue'
+export * from './salaryMeta'

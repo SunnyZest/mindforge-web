@@ -116,6 +116,8 @@ declare module 'vue' {
     ResumeStudioDialog: typeof import('./src/features/resume/components/ResumeStudioDialog.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SalaryHistoryTable: typeof import('./src/features/salary/components/SalaryHistoryTable.vue')['default']
+    SalaryResultPanel: typeof import('./src/features/salary/components/SalaryResultPanel.vue')['default']
     ShareReportDialog: typeof import('./src/features/interview/components/ShareReportDialog.vue')['default']
     StudioA4Preview: typeof import('./src/features/resume/components/StudioA4Preview.vue')['default']
     StudioFormEditor: typeof import('./src/features/resume/components/StudioFormEditor.vue')['default']

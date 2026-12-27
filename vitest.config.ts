@@ -89,6 +89,8 @@ export default defineConfig({
         'apps/user/src/features/job/composables/useJobDetail.ts',
         'apps/user/src/features/offer/composables/useOffersPage.ts',
         'apps/user/src/features/knowledge/composables/useKnowledgeDetail.ts',
+        'apps/user/src/features/salary/salaryMeta.ts',
+        'apps/user/src/features/salary/composables/useSalaryEstimate.ts',
         'apps/user/src/features/interview/composables/useInterviewSession.ts',
         'apps/user/src/features/interview/composables/useMistakePractice.ts',
         'apps/user/src/features/resume/composables/useResumeExport.ts',
