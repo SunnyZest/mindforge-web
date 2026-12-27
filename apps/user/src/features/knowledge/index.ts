@@ -1,2 +1,5 @@
 export * from './api/knowledge.api'
+export * from './documentMeta'
+export { useKnowledgeDetail } from './composables/useKnowledgeDetail'
 export { default as KnowledgeBaseDialog } from './components/KnowledgeBaseDialog.vue'
+export { default as KnowledgeDocumentTable } from './components/KnowledgeDocumentTable.vue'
