@@ -5,11 +5,14 @@ import { computed } from 'vue'
 import { formatToday, greetingFor, relativeDayLabel, useNow } from '@/composables/useNow'
 import { useAuthStore } from '@/stores/auth'
 
+import LandingCareCard from './LandingCareCard.vue'
+import { useCareWeather } from './useCareWeather'
 import { useLandingActions } from './useLandingActions'
 
 const auth = useAuthStore()
 const now = useNow()
 const { isLoggedIn, start, scrollTo } = useLandingActions()
+const { weather } = useCareWeather()
 
 /**
  * 预览里的问候：有昵称才带称呼，未登录只显示「下午好」。
@@ -76,6 +79,13 @@ const WORKSPACE_PREVIEW = computed(() => [
       <p v-reveal="{ delay: 340, duration: 620 }" class="lp-trust">
         数据仅自己可见 · 简历与面试记录不对外公开
       </p>
+
+      <!-- 天气关怀：拿到天气时展示明日天气，拿不到只保留「今天辛苦了」 -->
+      <LandingCareCard
+        v-reveal="{ delay: 380, duration: 620 }"
+        class="lp-hero__care"
+        :weather="weather"
+      />
     </div>
 
     <div

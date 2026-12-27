@@ -1,0 +1,75 @@
+.glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fill-sun {
+  fill: #f7b267;
+}
+
+.stroke-ray {
+  stroke: #f7b267;
+}
+
+.fill-cloud {
+  fill: #e3ecfa;
+}
+
+.fill-cloud-back {
+  fill: #b9cbe4;
+}
+
+.stroke-rain {
+  stroke: #77b8ff;
+}
+
+.fill-snow {
+  fill: #d9eeff;
+}
+
+.stroke-fog {
+  stroke: #b3c3d8;
+}
+
+.fill-bolt {
+  fill: #f5c84c;
+}
+
+/* 浅色主题下云朵 / 雪点需要压深一些，否则在浅底玻璃上几乎看不见 */
+:global([data-theme='light']) .fill-cloud {
+  fill: #9fb6d4;
+}
+
+:global([data-theme='light']) .fill-cloud-back {
+  fill: #7e97ba;
+}
+
+:global([data-theme='light']) .fill-snow {
+  fill: #7fb2e0;
+}
+
+:global([data-theme='light']) .stroke-fog {
+  stroke: #7e93ad;
+}
+
+.glyph__float {
+  animation: glyph-float 6s ease-in-out infinite;
+}
+
+@keyframes glyph-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph__float {
+    animation: none;
+  }
+}

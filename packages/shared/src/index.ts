@@ -233,6 +233,8 @@ export type {
   UserAiTaskVO,
   UserAiTaskCreateDTO,
   UserAiTaskUpdateDTO,
+  // 首页天气关怀卡片
+  WeatherCareVO,
 } from './types'
 
 // ⚠️ 这两个是【运行时值】（const 映射表，模板里直接要用），不能放进上面的 export type 块

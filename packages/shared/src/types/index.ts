@@ -73,3 +73,6 @@ export type { SessionVO } from './session'
 
 // ---------- 用户端：后台 AI 慢任务 ----------
 export type { UserAiTaskVO, UserAiTaskCreateDTO, UserAiTaskUpdateDTO } from './ai-task'
+
+// ---------- 首页天气关怀 ----------
+export type { WeatherCareVO } from './weather'
