@@ -10,6 +10,7 @@ import './helpers'
  */
 afterEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   document.body.innerHTML = ''
 })
 
