@@ -23,9 +23,9 @@ export interface WeatherCareVO {
   /** 体感最低温 / 最高温（℃，取整） */
   apparentMin: number | null
   apparentMax: number | null
-  /** 当前空气质量指数（US AQI） */
+  /** 明日空气质量指数（US AQI，取明日逐小时最大值）；上游未返回时为空 */
   aqi: number | null
-  /** 空气质量档位：优 / 良 / 轻度污染 / 中度污染 / 重度污染 / 严重污染 */
+  /** 明日空气质量档位：优 / 良 / 轻度污染 / 中度污染 / 重度污染 / 严重污染 */
   aqiLevel: string | null
   /** 紫外线指数（明日最大，取整） */
   uvIndex: number | null
