@@ -7,6 +7,8 @@ import { BizError, formatDateTime, type KnowledgeBaseVO } from '@mindforge/share
 
 import { knowledgeApi } from '@/api/knowledge'
 import EmptyGuidePanel from '@/components/empty/EmptyGuidePanel.vue'
+import ListPage from '@/components/list/ListPage.vue'
+import ListSection from '@/components/list/ListSection.vue'
 import KnowledgeBaseDialog from '@/features/knowledge/components/KnowledgeBaseDialog.vue'
 
 const router = useRouter()
@@ -95,14 +97,15 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="mf-list-page">
-    <header v-reveal="{ duration: 480 }" class="mf-page-head">
-      <div>
-        <h1 class="mf-page-title">知识库</h1>
-        <p class="mf-page-sub">管理你的个人资料库</p>
-      </div>
-
-      <div class="mf-page-actions">
+  <ListPage
+    v-model:page="query.page"
+    v-model:page-size="query.pageSize"
+    title="知识库"
+    subtitle="管理你的个人资料库"
+    :total="total"
+    @change="() => load()"
+  >
+    <template #actions>
         <el-input
           v-model="query.keyword"
           placeholder="搜知识库"
@@ -112,18 +115,9 @@ onMounted(load)
           @clear="onSearch"
         />
         <el-button type="primary" :icon="Plus" @click="onCreate">新建知识库</el-button>
-      </div>
-    </header>
+    </template>
 
-    <section v-if="!empty" class="mf-section">
-      <header class="mf-section__head">
-        <span class="mf-section__title">
-          全部知识库
-          <span class="mf-section__count">{{ total }} 个</span>
-        </span>
-      </header>
-
-      <div v-loading="loading" class="mf-list">
+    <ListSection v-if="!empty" title="全部知识库" :count="total" unit="个" :loading="loading">
         <article
           v-for="(kb, idx) in rows"
           :key="kb.id"
@@ -171,8 +165,7 @@ onMounted(load)
             </el-button>
           </div>
         </article>
-      </div>
-    </section>
+    </ListSection>
 
     <EmptyGuidePanel v-if="empty && !hasFilter" title="还没有知识库" tone="blue">
       <template #icon><Collection /></template>
@@ -190,19 +183,8 @@ onMounted(load)
 
     <el-empty v-else-if="empty" class="mf-empty mf-empty--blue" description="没有找到匹配的知识库" />
 
-    <el-pagination
-      v-if="total > query.pageSize"
-      v-model:current-page="query.page"
-      v-model:page-size="query.pageSize"
-      :total="total"
-      :page-sizes="[12, 24, 48]"
-      layout="total, sizes, prev, pager, next"
-      class="page__pager"
-      @change="() => load()"
-    />
-
     <KnowledgeBaseDialog v-model="dialogVisible" :kb="editing" @saved="load" />
-  </div>
+  </ListPage>
 </template>
 
 <style scoped>
@@ -252,7 +234,4 @@ onMounted(load)
   color: var(--mf-text-secondary);
 }
 
-.page__pager {
-  justify-content: flex-end;
-}
 </style>

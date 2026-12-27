@@ -6,6 +6,8 @@ import { useRouter } from 'vue-router'
 import { BizError, formatBytes, formatDateTime, type ResumeVO } from '@mindforge/shared'
 
 import { resumeApi } from '@/api/resume'
+import ListPage from '@/components/list/ListPage.vue'
+import ListSection from '@/components/list/ListSection.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 
 const router = useRouter()
@@ -202,14 +204,15 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="mf-list-page">
-    <header v-reveal="{ duration: 480 }" class="mf-page-head">
-      <div>
-        <h1 class="mf-page-title">我的简历</h1>
-        <p class="mf-page-sub">管理和优化你的求职简历</p>
-      </div>
-
-      <div class="mf-page-actions">
+  <ListPage
+    v-model:page="query.page"
+    v-model:page-size="query.pageSize"
+    title="我的简历"
+    subtitle="管理和优化你的求职简历"
+    :total="total"
+    @change="() => load()"
+  >
+    <template #actions>
         <!--
           自动刷新指示。只在有简历解析中时才亮 —— 没在解析的时候刷也是白刷。
           复用和管理端文档列表同一套逻辑（composables/useAutoRefresh.ts）。
@@ -235,18 +238,9 @@ onMounted(load)
         <el-button type="primary" :icon="DocumentAdd" :loading="uploading" @click="pickFile">
           上传简历
         </el-button>
-      </div>
-    </header>
+    </template>
 
-    <section v-if="!empty" class="mf-section">
-      <header class="mf-section__head">
-        <span class="mf-section__title">
-          全部简历
-          <span class="mf-section__count">{{ total }} 份</span>
-        </span>
-      </header>
-
-      <div v-loading="loading" class="mf-list">
+    <ListSection v-if="!empty" title="全部简历" :count="total" unit="份" :loading="loading">
         <article
           v-for="(r, idx) in rows"
           :key="r.id"
@@ -311,8 +305,7 @@ onMounted(load)
             </el-button>
           </div>
         </article>
-      </div>
-    </section>
+    </ListSection>
 
     <el-empty v-if="empty" class="mf-empty mf-empty--copper" description="还没有简历">
       <div class="empty__actions">
@@ -323,17 +316,7 @@ onMounted(load)
       </div>
     </el-empty>
 
-    <el-pagination
-      v-if="total > query.pageSize"
-      v-model:current-page="query.page"
-      v-model:page-size="query.pageSize"
-      :total="total"
-      :page-sizes="[12, 24, 48]"
-      layout="total, sizes, prev, pager, next"
-      class="page__pager"
-      @change="() => load()"
-    />
-  </div>
+  </ListPage>
 </template>
 
 <style scoped>
@@ -392,8 +375,4 @@ onMounted(load)
   background-color: var(--mf-border-soft);
 }
 
-/* ---------- 简历列表 ---------- */
-.page__pager {
-  justify-content: flex-end;
-}
 </style>

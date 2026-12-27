@@ -6,6 +6,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { BizError, formatDateTime, type JobVO } from '@mindforge/shared'
 
 import { jobApi } from '@/api/job'
+import ListBatchBar from '@/components/list/ListBatchBar.vue'
+import ListPage from '@/components/list/ListPage.vue'
+import ListSection from '@/components/list/ListSection.vue'
+import { useBatchSelection } from '@/composables/useBatchSelection'
 import JobCalendarBoard from '@/features/job/components/JobCalendarBoard.vue'
 import JobFormDialog from '@/features/job/components/JobFormDialog.vue'
 import JobKanbanBoard from '@/features/job/components/JobKanbanBoard.vue'
@@ -163,73 +167,24 @@ async function onRemove(row: JobVO): Promise<void> {
 }
 
 // ---------- 批量管理 ----------
-const batchMode = ref(false)
-const selectedIds = ref<string[]>([])
-const batchDeleting = ref(false)
-
-function toggleBatchMode(): void {
-  batchMode.value = !batchMode.value
-  if (!batchMode.value) {
-    selectedIds.value = []
-  }
-}
-
-function toggleSelect(id: string, checked?: boolean): void {
-  const isChecked = checked ?? !selectedIds.value.includes(id)
-  if (isChecked) {
-    if (!selectedIds.value.includes(id)) {
-      selectedIds.value.push(id)
-    }
-  } else {
-    selectedIds.value = selectedIds.value.filter((i) => i !== id)
-  }
-}
-
-function onCardCheck(id: string, val: unknown): void {
-  toggleSelect(id, Boolean(val))
-}
-
-function selectAll(): void {
-  selectedIds.value = rows.value.map((j) => j.id)
-}
-
-function clearSelection(): void {
-  selectedIds.value = []
-}
-
-async function onBatchDelete(): Promise<void> {
-  if (!selectedIds.value.length) return
-  const count = selectedIds.value.length
-  try {
-    await ElMessageBox.confirm(
-      `确定批量删除选中的 ${count} 个职位吗？此操作不可恢复。`,
-      '批量删除确认',
-      {
-        type: 'warning',
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
-      },
-    )
-  } catch {
-    return
-  }
-
-  batchDeleting.value = true
-  try {
-    const results = await Promise.allSettled(selectedIds.value.map((id) => jobApi.remove(id)))
-    const successCount = results.filter((r) => r.status === 'fulfilled').length
-    ElMessage.success(`已成功删除 ${successCount} 个职位`)
-    clearSelection()
-    if (rows.value.length === count && query.page > 1) {
-      query.page -= 1
-    }
-    await load()
-  } catch (e) {
-    fail(e, '批量删除失败')
-  } finally {
-    batchDeleting.value = false
-  }
-}
+const {
+  batchMode,
+  selectedIds,
+  batchDeleting,
+  toggleBatchMode,
+  toggleSelect,
+  onCardCheck,
+  selectAll,
+  clearSelection,
+  onBatchDelete,
+} = useBatchSelection({
+  rows,
+  query,
+  remove: (id) => jobApi.remove(id),
+  confirmMessage: (count) => `确定批量删除选中的 ${count} 个职位吗？此操作不可恢复。`,
+  successMessage: (count) => `已成功删除 ${count} 个职位`,
+  reload: load,
+})
 
 function openDetail(row: JobVO): void {
   void router.push({ name: 'job-detail', params: { id: row.id } })
@@ -241,14 +196,16 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="mf-list-page">
-    <header v-reveal="{ duration: 480 }" class="mf-page-head">
-      <div>
-        <h1 class="mf-page-title">目标职位</h1>
-        <p class="mf-page-sub">管理想投的职位与投递进度</p>
-      </div>
-
-      <div class="mf-page-actions">
+  <ListPage
+    v-model:page="query.page"
+    v-model:page-size="query.pageSize"
+    title="目标职位"
+    subtitle="管理想投的职位与投递进度"
+    :total="total"
+    :pager="viewMode === 'grid'"
+    @change="() => load()"
+  >
+    <template #actions>
         <el-input
           v-model="query.keyword"
           placeholder="搜职位或公司"
@@ -265,8 +222,7 @@ onMounted(load)
           {{ batchMode ? '退出批量' : '批量管理' }}
         </el-button>
         <el-button type="primary" :icon="Plus" @click="onCreate">添加职位</el-button>
-      </div>
-    </header>
+    </template>
 
     <div class="mf-tabs">
       <button
@@ -298,34 +254,18 @@ onMounted(load)
 
     <!-- ---------- 传统卡片列表与批量操作 ---------- -->
     <template v-else>
-      <div v-if="batchMode" class="batch-bar">
-        <span class="batch-bar__tip">
-          已选择 <strong>{{ selectedIds.length }}</strong> / {{ rows.length }} 个职位
-        </span>
-        <div class="batch-bar__actions">
-          <el-button size="small" @click="selectAll">全选本页</el-button>
-          <el-button size="small" @click="clearSelection">清空已选</el-button>
-          <el-button
-            type="danger"
-            size="small"
-            :disabled="selectedIds.length === 0"
-            :loading="batchDeleting"
-            @click="onBatchDelete"
-          >
-            批量删除
-          </el-button>
-        </div>
-      </div>
+      <ListBatchBar
+        v-if="batchMode"
+        :selected-count="selectedIds.length"
+        :total-count="rows.length"
+        unit="个职位"
+        :deleting="batchDeleting"
+        @select-all="selectAll"
+        @clear="clearSelection"
+        @remove="onBatchDelete"
+      />
 
-      <section v-if="!empty" class="mf-section">
-        <header class="mf-section__head">
-          <span class="mf-section__title">
-            职位列表
-            <span class="mf-section__count">{{ total }} 个</span>
-          </span>
-        </header>
-
-        <div v-loading="loading" class="mf-list">
+      <ListSection v-if="!empty" title="职位列表" :count="total" unit="个" :loading="loading">
           <article
             v-for="(j, idx) in rows"
             :key="j.id"
@@ -400,56 +340,20 @@ onMounted(load)
               </el-button>
             </div>
           </article>
-        </div>
-      </section>
+      </ListSection>
 
       <el-empty v-if="empty" class="mf-empty mf-empty--blue" description="还没有职位">
         <el-button type="primary" :icon="Plus" @click="onCreate">添加职位</el-button>
       </el-empty>
-
-      <el-pagination
-        v-if="total > query.pageSize"
-        v-model:current-page="query.page"
-        v-model:page-size="query.pageSize"
-        :total="total"
-        :page-sizes="[12, 24, 48]"
-        layout="total, sizes, prev, pager, next"
-        class="page__pager"
-        @change="() => load()"
-      />
     </template>
 
     <JobFormDialog v-model="formVisible" :job="formJob" @saved="onJobSaved" />
-  </div>
+  </ListPage>
 </template>
 
 <style scoped>
 .page__search {
   width: 200px;
-}
-
-.batch-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--mf-space-3) 0;
-  border-top: 1px solid var(--mf-border-soft);
-  border-bottom: 1px solid var(--mf-border-soft);
-}
-
-.batch-bar__tip {
-  font-size: var(--mf-font-size-sm);
-  color: var(--mf-text-primary);
-}
-
-.batch-bar__tip strong {
-  color: var(--mf-primary);
-}
-
-.batch-bar__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mf-space-2);
 }
 
 /* ---------- 职位列表 ---------- */
@@ -459,7 +363,4 @@ onMounted(load)
   color: var(--mf-danger-text);
 }
 
-.page__pager {
-  justify-content: flex-end;
-}
 </style>

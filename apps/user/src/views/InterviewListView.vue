@@ -12,6 +12,10 @@ import {
 } from '@mindforge/shared'
 
 import { interviewApi } from '@/api/interview'
+import ListBatchBar from '@/components/list/ListBatchBar.vue'
+import ListPage from '@/components/list/ListPage.vue'
+import ListSection from '@/components/list/ListSection.vue'
+import { useBatchSelection } from '@/composables/useBatchSelection'
 import InterviewCreateDialog from '@/features/interview/components/InterviewCreateDialog.vue'
 import InterviewMistakeBook from '@/features/interview/components/InterviewMistakeBook.vue'
 
@@ -125,73 +129,25 @@ async function onRemove(row: InterviewVO): Promise<void> {
 const empty = computed(() => !loading.value && rows.value.length === 0)
 
 // ---------- 批量管理 ----------
-const batchMode = ref(false)
-const selectedIds = ref<string[]>([])
-const batchDeleting = ref(false)
-
-function toggleBatchMode(): void {
-  batchMode.value = !batchMode.value
-  if (!batchMode.value) {
-    selectedIds.value = []
-  }
-}
-
-function toggleSelect(id: string, checked?: boolean): void {
-  const isChecked = checked ?? !selectedIds.value.includes(id)
-  if (isChecked) {
-    if (!selectedIds.value.includes(id)) {
-      selectedIds.value.push(id)
-    }
-  } else {
-    selectedIds.value = selectedIds.value.filter((i) => i !== id)
-  }
-}
-
-function onCardCheck(id: string, val: unknown): void {
-  toggleSelect(id, Boolean(val))
-}
-
-function selectAll(): void {
-  selectedIds.value = rows.value.map((it) => it.id)
-}
-
-function clearSelection(): void {
-  selectedIds.value = []
-}
-
-async function onBatchDelete(): Promise<void> {
-  if (!selectedIds.value.length) return
-  const count = selectedIds.value.length
-  try {
-    await ElMessageBox.confirm(
-      `确定批量删除选中的 ${count} 场面试记录？题目和报告会一并清理，此操作不可恢复。`,
-      '批量删除确认',
-      {
-        type: 'warning',
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
-      },
-    )
-  } catch {
-    return
-  }
-
-  batchDeleting.value = true
-  try {
-    const results = await Promise.allSettled(selectedIds.value.map((id) => interviewApi.remove(id)))
-    const successCount = results.filter((r) => r.status === 'fulfilled').length
-    ElMessage.success(`已成功删除 ${successCount} 场面试记录`)
-    clearSelection()
-    if (rows.value.length === count && query.page > 1) {
-      query.page -= 1
-    }
-    await load()
-  } catch (e) {
-    fail(e, '批量删除失败')
-  } finally {
-    batchDeleting.value = false
-  }
-}
+const {
+  batchMode,
+  selectedIds,
+  batchDeleting,
+  toggleBatchMode,
+  toggleSelect,
+  onCardCheck,
+  selectAll,
+  clearSelection,
+  onBatchDelete,
+} = useBatchSelection({
+  rows,
+  query,
+  remove: (id) => interviewApi.remove(id),
+  confirmMessage: (count) =>
+    `确定批量删除选中的 ${count} 场面试记录？题目和报告会一并清理，此操作不可恢复。`,
+  successMessage: (count) => `已成功删除 ${count} 场面试记录`,
+  reload: load,
+})
 
 const FILTERS: { label: string; value?: InterviewStatus }[] = [
   { label: '全部', value: undefined },
@@ -225,14 +181,16 @@ watch(activeView, (view) => {
 </script>
 
 <template>
-  <div class="mf-list-page">
-    <header v-reveal="{ duration: 480 }" class="mf-page-head">
-      <div>
-        <h1 class="mf-page-title">模拟面试与错题特训</h1>
-        <p class="mf-page-sub">按简历和目标岗位出题，面试后自动复盘</p>
-      </div>
-
-      <div class="mf-page-actions">
+  <ListPage
+    v-model:page="query.page"
+    v-model:page-size="query.pageSize"
+    title="模拟面试与错题特训"
+    subtitle="按简历和目标岗位出题，面试后自动复盘"
+    :total="total"
+    :pager="activeView === 'interviews'"
+    @change="() => load()"
+  >
+    <template #actions>
         <el-button
           :type="activeView === 'mistakes' ? 'warning' : 'default'"
           :icon="Notebook"
@@ -251,8 +209,7 @@ watch(activeView, (view) => {
           {{ batchMode ? '退出批量' : '批量管理' }}
         </el-button>
         <el-button type="primary" :icon="Plus" @click="createVisible = true">新建面试</el-button>
-      </div>
-    </header>
+    </template>
 
     <InterviewMistakeBook v-if="activeView === 'mistakes'" @stats-loaded="onMistakeStatsLoaded" />
 
@@ -270,34 +227,18 @@ watch(activeView, (view) => {
         </button>
       </div>
 
-      <div v-if="batchMode" class="batch-bar">
-        <span class="batch-bar__tip">
-          已选择 <strong>{{ selectedIds.length }}</strong> / {{ rows.length }} 场面试
-        </span>
-        <div class="batch-bar__actions">
-          <el-button size="small" @click="selectAll">全选本页</el-button>
-          <el-button size="small" @click="clearSelection">清空已选</el-button>
-          <el-button
-            type="danger"
-            size="small"
-            :disabled="selectedIds.length === 0"
-            :loading="batchDeleting"
-            @click="onBatchDelete"
-          >
-            批量删除
-          </el-button>
-        </div>
-      </div>
+      <ListBatchBar
+        v-if="batchMode"
+        :selected-count="selectedIds.length"
+        :total-count="rows.length"
+        unit="场面试"
+        :deleting="batchDeleting"
+        @select-all="selectAll"
+        @clear="clearSelection"
+        @remove="onBatchDelete"
+      />
 
-      <section v-if="!empty" class="mf-section">
-        <header class="mf-section__head">
-          <span class="mf-section__title">
-            面试记录
-            <span class="mf-section__count">{{ total }} 场</span>
-          </span>
-        </header>
-
-        <div v-loading="loading" class="mf-list">
+      <ListSection v-if="!empty" title="面试记录" :count="total" unit="场" :loading="loading">
           <article
             v-for="(it, idx) in rows"
             :key="it.id"
@@ -374,54 +315,18 @@ watch(activeView, (view) => {
               </el-button>
             </div>
           </article>
-        </div>
-      </section>
+      </ListSection>
 
       <el-empty v-if="empty" class="mf-empty mf-empty--purple" description="还没有面试">
         <el-button type="primary" :icon="Plus" @click="createVisible = true">新建面试</el-button>
       </el-empty>
-
-      <el-pagination
-        v-if="total > query.pageSize"
-        v-model:current-page="query.page"
-        v-model:page-size="query.pageSize"
-        :total="total"
-        :page-sizes="[12, 24, 48]"
-        layout="total, sizes, prev, pager, next"
-        class="page__pager"
-        @change="() => load()"
-      />
     </template>
 
     <InterviewCreateDialog v-model="createVisible" @created="onCreated" />
-  </div>
+  </ListPage>
 </template>
 
 <style scoped>
-.batch-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--mf-space-3) 0;
-  border-top: 1px solid var(--mf-border-soft);
-  border-bottom: 1px solid var(--mf-border-soft);
-}
-
-.batch-bar__tip {
-  font-size: var(--mf-font-size-sm);
-  color: var(--mf-text-primary);
-}
-
-.batch-bar__tip strong {
-  color: var(--mf-primary);
-}
-
-.batch-bar__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mf-space-2);
-}
-
 /* ---------- 得分 ---------- */
 .mf-row__score {
   font-size: var(--mf-font-xs);
@@ -455,11 +360,6 @@ watch(activeView, (view) => {
   flex: none;
   font-size: var(--mf-font-xs);
   color: var(--mf-text-tertiary);
-}
-
-/* ---------- 状态标签 ---------- */
-.page__pager {
-  justify-content: flex-end;
 }
 
 .weak-pill {

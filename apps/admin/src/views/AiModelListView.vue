@@ -22,7 +22,7 @@ const rows = ref<AiModelVO[]>([])
  *
  * ⚠️ 这里是**写死**的三个用途，不是从后端拿的：
  * `AiScene` 是联合类型，新增用途必须同步改
- * `packages/shared/src/types.ts` 和后端 `ai_config.ALL_SCENES`，
+ * `packages/shared/src/types/ai-config.ts` 和后端 `ai_config.ALL_SCENES`，
  * 只靠响应里的 `scenes` 渲染会漏掉「后端加了、前端不认识」的用途，
  * 那种情况应该表现为**类型检查报错**，而不是页面上悄悄少一行。
  */
