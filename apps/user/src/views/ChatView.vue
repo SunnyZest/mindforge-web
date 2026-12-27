@@ -10,6 +10,7 @@ import {
   ChatSidebar,
   ChatSourceDialog,
   hasStoredAgentPreference,
+  shouldEnableAgentForNewUser,
   useChatSession,
   useStreamChat,
 } from '@/features/chat'
@@ -49,11 +50,12 @@ async function loadResumeCount(): Promise<void> {
 /**
  * 零简历新用户首次进入：没手动选过模式时默认进「求职助手」。
  * 通用顾问只查知识库文档、不读简历和职位，新用户默认落进去只会被回「你还没有上传简历」。
+ * 规则本身在 shouldEnableAgentForNewUser 里，有单测覆盖。
  */
 function applyNewUserDefaultMode(): void {
-  if (resumeCount.value !== 0) return
-  if (hasStoredAgentPreference()) return
-  stream.enableAgent.value = true
+  if (shouldEnableAgentForNewUser(resumeCount.value, hasStoredAgentPreference())) {
+    stream.enableAgent.value = true
+  }
 }
 
 async function handleSend(): Promise<void> {

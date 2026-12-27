@@ -24,6 +24,20 @@ export function hasStoredAgentPreference(): boolean {
   return localStorage.getItem(AGENT_STORAGE_KEY) !== null
 }
 
+/**
+ * 零简历新用户首次进入对话页、且从未手动选过模式时，是否应默认进「求职助手」。
+ *
+ * 抽成纯函数是为了能在单测里钉住规则（ChatView 挂载时调用）：
+ *   - 只有明确查到 `resumeCount === 0` 才生效；查询失败（null）按「有简历」处理，不误改；
+ *   - 用户手动点过开关（localStorage 有值，哪怕是 '0'）就不再替他决定。
+ */
+export function shouldEnableAgentForNewUser(
+  resumeCount: number | null,
+  hasStoredPreference: boolean,
+): boolean {
+  return resumeCount === 0 && !hasStoredPreference
+}
+
 function fail(e: unknown, fallback: string): void {
   ElMessage.error(e instanceof BizError ? e.message : fallback)
 }

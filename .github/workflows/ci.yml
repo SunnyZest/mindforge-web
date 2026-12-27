@@ -43,5 +43,8 @@ jobs:
       - name: 类型检查
         run: pnpm typecheck
 
+      - name: 单元测试（Vitest，带覆盖率）
+        run: pnpm test:coverage
+
       - name: 生产构建（两个前端）
         run: pnpm build

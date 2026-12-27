@@ -25,6 +25,8 @@ export default defineConfigWithVueTs(
       // 下面两个是 unplugin 自动生成的，不是我们写的代码，不该被检查
       '**/auto-imports.d.ts',
       '**/components.d.ts',
+      // 单测覆盖率报告（vitest --coverage 生成的 HTML/JS），属于构建产物
+      'coverage/**',
       // 设计原型是独立 HTML，不参与工程构建
       'design/**',
     ],
