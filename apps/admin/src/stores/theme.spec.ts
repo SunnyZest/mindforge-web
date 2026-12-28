@@ -11,7 +11,7 @@ describe('useThemeStore（管理端，默认浅色，key = mf_admin_theme）', (
   })
 
   it('首次使用默认浅色：创建即同步 DOM 并写回 localStorage，不和用户端 key 混用', () => {
-    localStorage.setItem('mf_user_theme', 'dark')
+    localStorage.setItem('mf_user_theme_v2', 'dark')
 
     const theme = useThemeStore()
 
@@ -20,7 +20,7 @@ describe('useThemeStore（管理端，默认浅色，key = mf_admin_theme）', (
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     expect(localStorage.getItem('mf_admin_theme')).toBe('light')
     // 管理端主题变化不会覆盖用户端的偏好
-    expect(localStorage.getItem('mf_user_theme')).toBe('dark')
+    expect(localStorage.getItem('mf_user_theme_v2')).toBe('dark')
   })
 
   it('toggle 在浅 / 深间切换并同步 DOM 与存储', async () => {

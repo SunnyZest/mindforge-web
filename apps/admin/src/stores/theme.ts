@@ -24,7 +24,7 @@ import { applyTheme, persistTheme, readStoredTheme, type ThemeMode } from '@mind
 /** ⚠️ 这个 key 和 index.html 里内联脚本读的必须一致，改一处要改两处 */
 const STORAGE_KEY = 'mf_admin_theme'
 
-/** 管理端默认浅色（用户端相反，默认深色） */
+/** 管理端默认浅色（用户端同样默认浅色，两端只隔离存储 key） */
 const DEFAULT_MODE: ThemeMode = 'light'
 
 export const useThemeStore = defineStore('theme', () => {

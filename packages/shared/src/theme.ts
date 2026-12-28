@@ -3,8 +3,8 @@
  *
  * ★ 为什么放在共享层、且刻意不 import vue：
  *   两个端的主题机制完全一样，只有【storageKey】和【默认值】不同：
- *     管理端  mf_admin_theme  默认浅色
- *     用户端  mf_user_theme   默认深色
+ *     管理端  mf_admin_theme     默认浅色
+ *     用户端  mf_user_theme_v2   默认浅色（旧版默认深色的 key 已弃用）
  *   机制写两份的话，以后修一个 bug 得记得改两处 —— 漏一处就是两端行为不一致。
  *   而 packages/shared 没有 vue 依赖（只有 axios），加 vue 会引入一层
  *   peerDependency 的安装问题，所以这里只放「纯逻辑」，
