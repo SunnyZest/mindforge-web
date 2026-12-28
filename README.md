@@ -256,7 +256,7 @@ pnpm build:admin    # 输出 apps/admin/dist
 - `aurora.css` 背景壁纸
 - `element-plus.css` 把 token 映射到 Element Plus 变量
 
-主题切换三处缺一不可：`index.html` 内联脚本（防首屏闪烁）、`stores/theme.ts`（持久化）、`main.ts`（进应用时创建 store）。用户端默认深色，管理端默认浅色。
+主题切换三处缺一不可：`index.html` 外链脚本（`public/theme-init.js`，防首屏闪烁）、`stores/theme.ts`（持久化）、`main.ts`（进应用时创建 store）。用户端与管理端默认均为浅色；用户端存储键为 `mf_user_theme_v2`（旧版默认深色的 `mf_user_theme` 已弃用，避免老访客被旧默认值锁在深色）。
 
 ---
 
