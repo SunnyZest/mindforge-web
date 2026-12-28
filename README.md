@@ -52,7 +52,7 @@ MindForge 的做法是把这些收进同一个上下文：简历、职位、面�
 
 ### 公开首页
 
-访客不登录也能看完整的产品介绍，可以直接切换主题、再决定是否注册。
+默认浅色主题（可一键切换深色），访客不登录也能看完整的产品介绍；首屏带天气关怀卡片，按访客所在时区、星期与明日天气推荐关怀语和动态指标。
 
 ![公开首页](docs/screenshots/landing-hero.webp)
 
@@ -70,7 +70,7 @@ MindForge 的做法是把这些收进同一个上下文：简历、职位、面�
 
 ### 工作台
 
-问候语按当前时段自动切换，日期跟随系统时间；在投职位、面试均分、待攻克错题与 Offer 转化率集中在一屏，往下是正在推进的职位、今日行动、求职流程漏斗与近期日程。
+问候语按访客当前时段自动切换，日期跟随系统时间；在投职位、面试均分、待攻克错题与 Offer 转化率集中在一屏，往下是正在推进的职位、今日行动、求职流程漏斗与近期日程。
 
 ![工作台](docs/screenshots/workspace.webp)
 
@@ -108,11 +108,11 @@ MindForge 的做法是把这些收进同一个上下文：简历、职位、面�
 
 ## 功能清单
 
-### 用户端（31 个视图文件，11 项进菜单）
+### 用户端（21 个页面视图 + 10 个工作台子组件，11 项进菜单）
 
 | 功能       | 路由          | 说明                                                        |
 | :--------- | :------------ | :---------------------------------------------------------- |
-| 公开首页   | `/`           | Linear 风格深色落地页，访客可见，支持深浅主题切换           |
+| 公开首页   | `/`           | 默认浅色落地页（可切深色），含天气关怀卡片，访客可见        |
 | 工作台     | `/workspace`  | 问候与日期自动更新、备战态势、成长曲线、AI 额度告急提示、慢任务状态 |
 | 我的简历   | `/resumes`    | 上传解析、原文与结构化双栏对照、AI 改写、ATS 跑分、PDF 导出 |
 | 目标职位   | `/jobs`       | 看板 / 日历 / 卡片三视图、JD 解析、简历与 JD 匹配、邀约识别 |
@@ -122,26 +122,29 @@ MindForge 的做法是把这些收进同一个上下文：简历、职位、面�
 | 知识库     | `/knowledge`  | 文档上传、三阶段解析进度、自动刷新、批量操作                |
 | 知识搜索   | `/search`     | 向量语义检索（只查不生成），带相关度与命中高亮              |
 | AI 问答    | `/chat`       | SSE 流式输出、引用溯源、回答风格切换、降级提示              |
+| 最近删除   | `/recycle-bin` | 回收站查看与恢复，低频但救命的删除找回入口                 |
 | 个人资料   | `/profile`    | 昵称与头像，上传即生效                                      |
 
 另有简历 / 职位 / 面试间 / 知识库四个详情页（只能从列表进入）、登录、注册、找回密码、403、404。
 
-### 管理端（15 个视图文件，12 项进菜单）
+### 管理端（17 个视图文件，14 项进菜单）
 
-| 功能     | 路由               | 说明                                         |
-| :------- | :----------------- | :------------------------------------------- |
-| 数据大盘 | `/dashboard`       | 聚合计数、AI 运行态势、告警联动              |
-| 用户管理 | `/users`           | 增删改、分配角色、启禁用、详情抽屉、批量操作 |
-| 角色权限 | `/roles`           | 角色增删改与权限分组勾选                     |
-| 知识库   | `/knowledge-bases` | 官方公域智库管理                             |
-| 文档     | `/documents`       | 状态修改、重试、分块查看、网页导入           |
-| AI 配置  | `/ai-models`       | 供应商、Key、速率上限                        |
-| Prompt   | `/prompts`         | 场景 → 变体 → 版本，支持发布与回滚           |
-| AI 用量  | `/usage`           | 按天、按场景、按模型统计                     |
-| 审计日志 | `/audit-logs`      | 筛选与 CSV 导出                              |
-| 高危告警 | `/alerts`          | 筛选、批量已读、顶栏未读角标                 |
-| Agent    | `/agent`           | 工具与 Skills 配置、MCP 导入                 |
-| 设计规范 | `/style-guide`     | 深浅两套对照，开发自用                       |
+| 功能         | 路由               | 说明                                         |
+| :----------- | :----------------- | :------------------------------------------- |
+| 首页         | `/dashboard`       | 聚合计数、AI 运行态势、告警联动              |
+| 用户管理     | `/users`           | 增删改、分配角色、启禁用、详情抽屉、批量操作 |
+| 角色权限     | `/roles`           | 角色增删改与权限分组勾选                     |
+| 知识库       | `/knowledge-bases` | 官方公域智库管理                             |
+| 文档         | `/documents`       | 状态修改、重试、分块查看、网页导入           |
+| AI 配置      | `/ai-models`       | 供应商、Key、速率上限                        |
+| AI 成本防护  | `/ai-guard`        | 配额、限流与成本防护开关                     |
+| Agent        | `/agent`           | 工具与 Skills 配置、MCP 导入                 |
+| 审计日志     | `/audit-logs`      | 筛选与 CSV 导出                              |
+| Prompt       | `/prompts`         | 场景 → 变体 → 版本，支持发布与回滚           |
+| AI 用量      | `/usage`           | 按天、按场景、按模型统计                     |
+| 性能监控     | `/perf-metrics`    | 接口耗时、类型汇总与趋势                     |
+| 高危告警     | `/alerts`          | 筛选、批量已读、顶栏未读角标                 |
+| 设计规范     | `/style-guide`     | 深浅两套对照，开发自用                       |
 
 ---
 
@@ -166,26 +169,26 @@ MindForge 的做法是把这些收进同一个上下文：简历、职位、面�
 mindforge-web/
 ├── apps/
 │   ├── user/                 求职者端
-│   │   ├── public/           favicon、OG 分享图、示例简历
+│   │   ├── public/           favicon、OG 分享图、示例简历、theme-init.js（首屏主题）
 │   │   └── src/
 │   │       ├── api/          按后端 Controller 分模块
-│   │       ├── components/   跨页面组件（AI 等待面板、慢任务通知）
-│   │       ├── composables/  慢任务、自动刷新、倒计时、二次确认
+│   │       ├── components/   跨页面组件（AI 等待面板、慢任务通知、列表骨架）
+│   │       ├── composables/  慢任务、自动刷新、倒计时、二次确认、批量选择
 │   │       ├── directives/   v-reveal 滚动浮现
-│   │       ├── features/     chat / interview / job / knowledge / motion
+│   │       ├── features/     landing / chat / interview / job / knowledge / motion
 │   │       │                 offer / profile / resume / salary 领域模块
 │   │       ├── layouts/      UserLayout
 │   │       ├── router/       路由与权限守卫
 │   │       ├── stores/       auth / theme
-│   │       ├── styles/       页面级样式
-│   │       └── views/        31 个页面视图（含详情页与认证/错误页）
+│   │       ├── styles/       页面级样式、路由过渡与 v-reveal
+│   │       └── views/        21 个页面视图 + workspace 子组件
 │   └── admin/                运营管理端（结构同上，base 为 /admin/）
 ├── packages/
 │   └── shared/
-│       ├── src/              类型契约、HTTP 内核、权限码、主题与格式化
-│       └── styles/           tokens / theme-light / theme-dark / glass / aurora
+│       ├── src/              类型契约（types 按业务域拆分）、HTTP 内核、权限码、主题与格式化
+│       └── styles/           tokens / theme-light / theme-dark / glass / aurora / element-plus
 ├── deploy/                   nginx 配置与容器编排
-├── docs/                     交接文档与界面截图
+├── docs/                     交接文档与界面截图（亮色主题）
 └── pnpm-workspace.yaml
 ```
 
@@ -217,9 +220,13 @@ pnpm dev:admin    # 仅管理端  http://localhost:5174/admin/
 pnpm typecheck      # vue-tsc 类型检查
 pnpm lint           # ESLint
 pnpm format:check   # Prettier 只检查
+pnpm test           # Vitest 全量单测（47 个文件 / 352 条）
+pnpm test:coverage  # 带 v8 覆盖率门槛（行/语句 95%、分支 86%、函数 90%）
 pnpm build:user     # 输出 apps/user/dist
 pnpm build:admin    # 输出 apps/admin/dist
 ```
+
+CI 会依次执行 lint、typecheck、带覆盖率的 Vitest 和生产构建（见 `.github/workflows/ci.yml`）。
 
 构建产物可用 `npx vite preview` 验证（`apps/user` 下已配好 preview 代理）。
 
@@ -235,6 +242,8 @@ pnpm build:admin    # 输出 apps/admin/dist
 6. **SSE 必须关缓冲**：nginx 层 `proxy_buffering off`，否则前端收不到逐 token 输出。
 7. **注释写「为什么」**：代码本身说明做什么，注释留给「为什么这么定、踩过什么坑」。
 8. **页面颜色用 `var(--mf-*)`**：不写死色值，主题切换才能只换值不换名。
+9. **加载遮罩走 `--mf-mask-color`**：Element Plus 默认遮罩是 90% 白，暗色下切页 `v-loading` 会整块闪白，已映射为 `--mf-mask-color`（暗色 74% 深底 / 浅色 82% 白）。
+10. **路由过渡只用 opacity + transform**：不要给页面根节点加 `filter: blur()`，父级 filter 会让子元素 `backdrop-filter` 失效并加重闪烁。
 
 ---
 
@@ -251,10 +260,10 @@ pnpm build:admin    # 输出 apps/admin/dist
 样式文件在 `packages/shared/styles/`：
 
 - `tokens.css` 间距、圆角、字号、动效、玻璃强度
-- `theme-light.css` / `theme-dark.css` 两套主题变量
+- `theme-light.css` / `theme-dark.css` 两套主题变量（两端默认浅色，用户端可切深色）
 - `glass.css` 玻璃工具类与三档无障碍降级
-- `aurora.css` 背景壁纸
-- `element-plus.css` 把 token 映射到 Element Plus 变量
+- `aurora.css` 背景壁纸（暗色环境光晕已收敛，避免糊成脏棕）
+- `element-plus.css` 把 token 映射到 Element Plus 变量（含 `--el-mask-color` 加载遮罩）
 
 主题切换三处缺一不可：`index.html` 外链脚本（`public/theme-init.js`，防首屏闪烁）、`stores/theme.ts`（持久化）、`main.ts`（进应用时创建 store）。用户端与管理端默认均为浅色；用户端存储键为 `mf_user_theme_v2`（旧版默认深色的 `mf_user_theme` 已弃用，避免老访客被旧默认值锁在深色）。
 
@@ -280,6 +289,7 @@ pnpm build:admin    # 输出 apps/admin/dist
 
 - Java 后端文档：`http://localhost:8080/doc.html`
 - AI 服务文档：`http://localhost:8000/docs`
+- 公开天气关怀：`GET /api/app/weather/care`（免登录，按访客 IP 时区与明日天气返回关怀语候选池和动态指标，失败返回 `available=false`）
 - 统一响应：`{ code, message, data, traceId }`，`code === 0` 为成功
 
 错误码分流：
