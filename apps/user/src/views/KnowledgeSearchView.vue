@@ -42,6 +42,9 @@ async function loadKbs(): Promise<void> {
   }
 }
 
+/** 搜索请求序号：切换筛选条件会连续触发搜索，只认最后一次响应 */
+let searchSeq = 0
+
 async function doSearch(): Promise<void> {
   const q = query.value.trim()
   if (!q) {
@@ -49,6 +52,7 @@ async function doSearch(): Promise<void> {
     return
   }
 
+  const seq = ++searchSeq
   loading.value = true
   try {
     const data = await ragApi.search({
@@ -58,15 +62,18 @@ async function doSearch(): Promise<void> {
       // 不选库就不传 —— 后端按「我的全部知识库 + 官方智库」搜
       knowledgeBaseId: kbId.value || undefined,
     })
+    // 期间又发起了新的搜索，这份响应已经过期，丢掉
+    if (seq !== searchSeq) return
     hits.value = data.results
     reranked.value = data.reranked
     searchedKbCount.value = data.searchedKbCount
     searched.value = true
     Object.keys(expanded).forEach((k) => delete expanded[k])
   } catch (e) {
+    if (seq !== searchSeq) return
     ElMessage.error(e instanceof BizError ? e.message : '搜索失败')
   } finally {
-    loading.value = false
+    if (seq === searchSeq) loading.value = false
   }
 }
 
@@ -201,6 +208,14 @@ watch(
     if (route.name === 'knowledge-search') applyRouteQuery()
   },
 )
+
+// 切换知识库 / 返回条数 / 智能排序时自动重搜：
+// 用户已经在看结果了，改条件还要再点一次「搜索」很反直觉。
+// 未搜索过（还没结果可刷新）时不触发，避免空查询直接弹提示。
+watch([kbId, topK, useRerank], () => {
+  if (!searched.value || !query.value.trim()) return
+  void doSearch()
+})
 </script>
 
 <template>
@@ -280,7 +295,7 @@ watch(
             v-for="(hit, idx) in hits"
             :key="hit.chunkId"
             v-reveal="{ delay: Math.min(idx, 5) * 55, duration: 460, direction: 'left' }"
-            class="hit mf-glass-card-interactive"
+            class="hit"
           >
             <div class="hit__head">
               <div class="hit__source">
@@ -410,7 +425,25 @@ watch(
 }
 
 .hit {
+  position: relative;
   padding: 14px 16px;
+  /* ★ 不用 mf-glass-card-interactive（backdrop-filter）：结果一屏最多 30 条，
+     玻璃层数量远超「一屏 ≤ 5~6 个」的上限。鼠标移动时聚光重绘 + 大量模糊层
+     会让合成层在截图/录屏时整块发白。内容层本来也该不透明，这里用实色卡片。 */
+  background-color: var(--mf-bg-surface);
+  border: 1px solid var(--mf-border-soft);
+  border-radius: var(--mf-radius-lg);
+  box-shadow: var(--mf-shadow-xs);
+  transition:
+    border-color var(--mf-duration) var(--mf-ease-out),
+    box-shadow var(--mf-duration) var(--mf-ease-out),
+    transform var(--mf-duration-fast) var(--mf-ease-spring);
+}
+
+.hit:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--mf-primary) 35%, var(--mf-border));
+  box-shadow: 0 10px 24px rgb(0 122 255 / 8%);
 }
 
 .hit__head {

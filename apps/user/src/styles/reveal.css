@@ -35,13 +35,11 @@
 .mf-reveal-play {
   animation: mf-reveal-up var(--mf-reveal-dur, 780ms) cubic-bezier(0.16, 1, 0.3, 1)
     var(--mf-reveal-delay, 0ms) both;
-  will-change: opacity, transform, filter;
 }
 
 .mf-reveal-play--left {
   animation: mf-reveal-left var(--mf-reveal-dur, 620ms) cubic-bezier(0.16, 1, 0.3, 1)
     var(--mf-reveal-delay, 0ms) both;
-  will-change: opacity, transform, filter;
 }
 
 @keyframes mf-reveal-up {

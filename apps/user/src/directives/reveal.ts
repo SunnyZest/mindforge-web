@@ -21,6 +21,21 @@ interface RevealElement extends HTMLElement {
   __mfRevealFallback__?: number
 }
 
+/**
+ * 元素是否自带 backdrop-filter（玻璃材质）。
+ *
+ * 玻璃元素不做入场动画：transform 动画会把元素提升为独立合成层，
+ * 而 backdrop-filter 层在截图/录屏（尤其鼠标移动触发重绘时）可能整层丢失，
+ * 表现为「整块发白」。跳过动画让玻璃始终按普通图层绘制最稳。
+ */
+export function isGlassElement(el: HTMLElement): boolean {
+  const style = window.getComputedStyle(el) as CSSStyleDeclaration & {
+    webkitBackdropFilter?: string
+  }
+  const raw = style.backdropFilter || style.webkitBackdropFilter || ''
+  return raw !== '' && raw !== 'none'
+}
+
 function normalize(val: RevealValue): Required<RevealOptions> {
   if (typeof val === 'number') {
     return { delay: val, duration: 620, direction: 'up', beam: false, threshold: 0.12 }
@@ -47,7 +62,7 @@ function playReveal(el: RevealElement, opts: Required<RevealOptions>): void {
     el.classList.add('mf-beam-play')
   }
 
-  // 动画结束后清理播放类，释放 will-change，避免影响 backdrop-filter 与 hover transform
+  // 动画结束后清理播放类，避免残留的动画状态影响 hover transform 等交互
   const cleanup = () => {
     el.classList.remove(playClass)
     if (opts.beam) {
@@ -80,6 +95,11 @@ export const vReveal: Directive<RevealElement, RevealValue> = {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduced || typeof IntersectionObserver === 'undefined') {
+      return
+    }
+
+    // 玻璃元素（backdrop-filter）直接省略入场动画 —— 避免合成层在截图时整块丢失
+    if (isGlassElement(el)) {
       return
     }
 
