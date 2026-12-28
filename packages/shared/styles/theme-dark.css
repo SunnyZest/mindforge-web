@@ -19,28 +19,28 @@
 [data-theme='dark'] {
   /* ---------- 底色层级 ----------
      ⚠️ 不要用纯黑（#000）—— 纯黑配白字对比过强，看久了眼睛累。
-     用带一点蓝的深灰，接近 Linear / Vercel 的做法。 */
-  --mf-bg-page: #0b0d12;
-  --mf-bg-surface: #14161c;
-  --mf-bg-subtle: #1b1e26;
-  --mf-bg-hover: #22252e;
-  --mf-bg-elevated: #1f232c; /* 浮在页面上的小色块、chip */
+     用带一点蓝的深灰，接近 Linear / Vercel 的做法。
+     ★ 2026-12 微调：底色从 #0b0d12 提到 #0d1016，偏中性石墨蓝；
+       原来的蓝/铜光晕（13%/12%）在暗色下偏重、右侧容易糊成脏棕，
+       现在收到 10%/6%，整体更干净，玻璃卡片的通透感也更明显。 */
+  --mf-bg-page: #0d1016;
+  --mf-bg-surface: #161a22;
+  --mf-bg-subtle: #1d222c;
+  --mf-bg-hover: #252b37;
+  --mf-bg-elevated: #202530; /* 浮在页面上的小色块、chip */
 
   /* ---------- 文字 ----------
-     ⚠️ 也不要纯白（#fff）—— 用 94% 的白，柔一点。
+     ⚠️ 也不要纯白（#fff）—— 用 94% 的柔白，带一点冷灰更耐看。
      次级文字带透明度，叠在玻璃上会自然透出底色。 */
-  --mf-text-primary: rgb(255 255 255 / 94%);
-  /* ★ 深色下次级文字从 58% / 36% 提到 70% / 48%：
-     原先叠在玻璃面板和渐变上会「发灰消失」，长列表尤其难读。
-     仍保留层次，不会和主文字抢视觉重心。 */
-  --mf-text-secondary: rgb(255 255 255 / 70%);
-  --mf-text-tertiary: rgb(255 255 255 / 48%);
-  --mf-text-inverse: #0b0d12;
+  --mf-text-primary: rgb(248 250 252 / 95%);
+  --mf-text-secondary: rgb(226 232 240 / 68%);
+  --mf-text-tertiary: rgb(203 213 225 / 46%);
+  --mf-text-inverse: #0d1016;
 
-  /* ---------- 边框 ---------- */
-  --mf-border: rgb(255 255 255 / 13%);
-  --mf-border-strong: rgb(255 255 255 / 24%);
-  --mf-border-soft: rgb(255 255 255 / 9%); /* 更轻的分隔线（卡片内部） */
+  /* ---------- 边框（偏冷灰，比纯白描边更克制）---------- */
+  --mf-border: rgb(148 163 184 / 14%);
+  --mf-border-strong: rgb(148 163 184 / 26%);
+  --mf-border-soft: rgb(148 163 184 / 9%); /* 更轻的分隔线（卡片内部） */
 
   /* ---------- 品牌色（Apple 系统蓝 · 深色变体）---------- */
   --mf-primary: #0a84ff;
@@ -65,9 +65,9 @@
   --mf-indigo-subtle: rgb(129 140 248 / 14%);
   --mf-indigo-text: #a5b4fc;
 
-  /* 环境光晕两色：左上冷蓝、右下熔铜 */
-  --mf-ambient-blue: rgb(28 95 220 / 13%);
-  --mf-ambient-copper: rgb(255 122 82 / 12%);
+  /* 环境光晕两色：左上冷蓝、右下熔铜；暗色下压到很低，避免糊成一片 */
+  --mf-ambient-blue: rgb(56 130 246 / 10%);
+  --mf-ambient-copper: rgb(255 132 96 / 6%);
 
   /* ---------- 状态色（Apple 系统色 · 深色变体）---------- */
   --mf-success: #30d158;
@@ -116,9 +116,15 @@
     rgb(255 255 255 / 9%) 100%
   );
 
+  /* ---------- 遮罩 / 加载态 ----------
+     ⚠️ Element Plus 默认 --el-mask-color 是 90% 白：暗色下 v-loading 会直接闪白。
+     这里改成和页面同色系的半透明深底，切页加载只看到轻微压暗 + 蓝色转圈。 */
+  --mf-mask-color: rgb(13 16 22 / 74%);
+  --mf-mask-color-extra-light: rgb(13 16 22 / 48%);
+
   /* ---------- 无障碍降级 ---------- */
-  --mf-solid-tint: #1a1d25;
-  --mf-solid-tint-strong: #20232c;
+  --mf-solid-tint: #1a1f29;
+  --mf-solid-tint-strong: #202632;
 
   --mf-shadow-popover: var(--mf-glass-shadow);
   --mf-shadow-modal: 0 24px 60px rgb(0 0 0 / 65%);

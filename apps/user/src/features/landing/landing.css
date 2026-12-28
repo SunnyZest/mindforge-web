@@ -29,7 +29,7 @@
 :global([data-theme='dark']) .landing {
   --lp-line: rgb(255 255 255 / 17%);
   --lp-line-soft: rgb(255 255 255 / 10%);
-  --lp-panel: color-mix(in srgb, var(--mf-bg-surface) 84%, #0b0d12);
+  --lp-panel: color-mix(in srgb, var(--mf-bg-surface) 84%, var(--mf-bg-page));
   background:
     radial-gradient(56% 46% at 6% -4%, var(--mf-ambient-blue), transparent 66%),
     radial-gradient(50% 44% at 96% 104%, var(--mf-ambient-copper), transparent 66%),

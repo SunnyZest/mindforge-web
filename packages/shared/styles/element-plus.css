@@ -52,6 +52,9 @@
   --el-fill-color-blank: var(--mf-bg-surface);
   --el-fill-color-light: var(--mf-bg-subtle);
   --el-fill-color-lighter: var(--mf-bg-hover);
+  /* 加载遮罩：不映射的话会沿用 EP 默认的 90% 白，暗色切页/加载时闪白 */
+  --el-mask-color: var(--mf-mask-color);
+  --el-mask-color-extra-light: var(--mf-mask-color-extra-light);
 
   /* ---------- 文字 ---------- */
   --el-text-color-primary: var(--mf-text-primary);
